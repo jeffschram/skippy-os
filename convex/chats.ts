@@ -80,11 +80,10 @@ export async function queueTurn(
 }
 
 /**
- * The chat about one record: its newest, archived or not. A project can have
- * many chats, so it has none of its own and this gives undefined for it.
+ * The chat about one record, projects included: its newest, archived or not.
+ * Only Home has many chats.
  */
 export async function chatOfRecord(ctx: QueryCtx, ref: Extract<Scope, { kind: "item" }>): Promise<Doc<"chats"> | undefined> {
-  if (ref.entityRef.entityType === "project") return undefined;
   const row = await ctx.db
     .query("chats")
     .withIndex("by_item", (q) => q.eq("scope.entityRef.entityId", ref.entityRef.entityId))
@@ -94,9 +93,9 @@ export async function chatOfRecord(ctx: QueryCtx, ref: Extract<Scope, { kind: "i
 }
 
 /**
- * Starts a chat with its first message. A record other than a project has one
- * chat: a message about it goes on the end of that chat, which is brought back
- * if it was archived.
+ * Starts a chat with its first message. A record has one chat: a message
+ * about it goes on the end of that chat, which is brought back if it was
+ * archived. Only Home starts a new chat each time.
  */
 export async function startChat(
   ctx: MutationCtx,

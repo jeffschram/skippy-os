@@ -295,7 +295,7 @@ describe("promotion cards accepted in the other order", () => {
 });
 
 describe("chats about a record, the brief, and archiving", () => {
-  it("lists a record's chats, and keeps a brief in the project's notes with the line that names the project", async () => {
+  it("keeps a project's chat, and keeps a brief in the project's notes with the line that names the project", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
     await owner.mutation(api.viewer.createProject, { title: "Garden Shed" });
@@ -304,7 +304,7 @@ describe("chats about a record, the brief, and archiving", () => {
     const { chatId } = await owner.mutation(api.viewerChat.start, { text: "Where should the shed go?", about });
     let claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
     await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "The back corner." });
-    expect((await owner.query(api.viewerChat.chatsAbout, about)).chats.map((chat) => chat.title)).toEqual(["Where should the shed go?"]);
+    expect((await owner.query(api.viewerChat.itemChat, about)).chat).toMatchObject({ id: chatId, title: "Where should the shed go?" });
 
     await owner.mutation(api.viewerChat.continueInClaude, { chatId });
     claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
@@ -320,9 +320,13 @@ describe("chats about a record, the brief, and archiving", () => {
     const page = (await owner.query(api.viewer.project, { slug: "garden-shed", now: NOW }))!;
     expect(page.project.notesPad.startsWith("Earlier notes.\n\nBrief from a dashboard chat, 2026-11-25")).toBe(true);
     expect(page.project.notesPad).toContain("Skippy project: garden-shed.");
+
+    // A project has one chat, like any record: the next message goes on the end of it.
+    const again = await owner.mutation(api.viewerChat.start, { text: "And the door?", about });
+    expect(again.chatId).toBe(chatId);
   });
 
-  it("gives a record other than a project one chat, and brings it back when it was archived", async () => {
+  it("gives a record one chat, and brings it back when it was archived", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
     const { id } = ((await asClaude(t, "upsert_task", { title: "Build the shed" })) as unknown as { task: { id: string } }).task;
@@ -341,7 +345,6 @@ describe("chats about a record, the brief, and archiving", () => {
     expect(chat).toMatchObject({ id: first.chatId, state: "open", title: "Which wood?" });
     expect(chat!.messages.map((message) => message.content)).toEqual(["Which wood?", "Cedar.", "How much of it?", ""]);
     expect(earlier).toEqual([]);
-    expect(await refusal(owner.query(api.viewerChat.itemChat, { type: "project", id: "garden-shed" }))).toBe("invalid_arguments");
 
     // A file sent in the record's chat is one of the record's files too.
     const claimedAgain = (await t.mutation(api.runner.claim, mini)) as Claimed;

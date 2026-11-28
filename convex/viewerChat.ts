@@ -19,7 +19,7 @@ const upload = v.object({ storageId: v.id("_storage"), fileName: v.string() });
 
 /**
  * Starts a chat with its first message. `about` makes it a chat about one
- * record; without it, an idea chat. A record other than a project has one chat,
+ * record; without it, an idea chat. A record, projects included, has one chat,
  * so a message about it goes on the end of that chat when there is one.
  */
 export const start = mutation({
@@ -92,15 +92,14 @@ export const chat = query({
 });
 
 /**
- * The one chat about a record other than a project, in full, or null when
- * nothing has been said about it yet. Chats made before a record had only one
- * are listed under `earlier`, newest first.
+ * The one chat about a record, in full, or null when nothing has been said
+ * about it yet. Chats made before a record had only one are listed under
+ * `earlier`, newest first.
  */
 export const itemChat = query({
   args: { type: entityType, id: v.string() },
   handler: async (ctx, args) => {
     await requireOwner(ctx);
-    if (args.type === "project") throw refuse("invalid_arguments", "A project can have many chats. Use chatsAbout.");
     const record = await findEntity(ctx, args.type, args.id);
     if (!record) return { chat: null, earlier: [] };
     const found = await chatOfRecord(ctx, { kind: "item", entityRef: record.ref });
@@ -309,26 +308,6 @@ export const archive = mutation({
     if (!found) throw refuse("not_found", "That chat is no longer there.");
     await ctx.db.patch(found._id, { state: args.restore ? (found.promotedTo ? "promoted" : "open") : "archived" });
     return null;
-  },
-});
-
-/** The chats about one record, newest first. */
-export const chatsAbout = query({
-  args: { type: entityType, id: v.string() },
-  handler: async (ctx, args) => {
-    await requireOwner(ctx);
-    const record = await findEntity(ctx, args.type, args.id);
-    if (!record) return { chats: [] };
-    const rows = await ctx.db
-      .query("chats")
-      .withIndex("by_item", (q) => q.eq("scope.entityRef.entityId", record.ref.entityId))
-      .order("desc")
-      .take(20);
-    return {
-      chats: rows
-        .filter((row) => row.state !== "archived")
-        .map((row) => ({ id: row._id, title: row.title, updatedAt: new Date(row.updatedAt).toISOString() })),
-    };
   },
 });
 

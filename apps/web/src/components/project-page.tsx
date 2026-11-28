@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { EventRow } from "./calendar-parts";
-import { ChatsAbout } from "./chats-about";
+import { ItemChat } from "./chats-about";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
@@ -158,8 +158,8 @@ function Loaded() {
 
       {plan && page.phases.length === 0 ? null : <Phases project={project.slug} phases={page.phases} />}
 
-      <Panel title="Chats" icon={ChatsCircle}>
-        <ChatsAbout type="project" id={project.slug} />
+      <Panel title="Chat" icon={ChatsCircle}>
+        <ItemChat type="project" id={project.slug} inPage />
       </Panel>
 
       <Panel title="Files" icon={FilesIcon}>
