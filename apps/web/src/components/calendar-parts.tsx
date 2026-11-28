@@ -3,10 +3,12 @@
 import { api } from "@convex/_generated/api";
 import type { RecurrenceRule } from "@skippy/shared";
 import type { FunctionReturnType } from "convex/server";
+import { Check } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { button, doneBox, problem, showClock, showDay } from "./parts";
+import { ToggleButton } from "./details-window";
 import { ItemIcon } from "./item-icon";
 import { PlaceLink } from "./place";
 import { useNow } from "./use-now";
@@ -104,14 +106,13 @@ export function EventRow({ event, showProject = true }: { event: EventItem; show
   );
 }
 
-/** A Done box for an event's window. */
+/** The Done button for an event's window: filled once it is done, and fixed so once it is over. */
 export function EventDoneBox({ event }: { event: EventItem }) {
   const state = useEventDone(event);
   return (
-    <label className={`flex items-center gap-2 text-sm ${state.over ? "" : "cursor-pointer"}`} title={state.error}>
-      <EventBox state={state} />
-      <span className={state.error ? "text-red-700 dark:text-red-300" : ""}>{state.error ? "Not saved" : state.over ? "Over" : "Done"}</span>
-    </label>
+    <ToggleButton active={state.done} fixed={state.over} label={state.label} problem={state.error ? `Not saved: ${state.error}` : undefined} onClick={state.toggle}>
+      <Check aria-hidden size={18} weight={state.done ? "bold" : "regular"} />
+    </ToggleButton>
   );
 }
 

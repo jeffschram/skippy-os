@@ -1,7 +1,7 @@
 "use client";
 
-import { PencilSimple, X } from "@phosphor-icons/react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChatCircle, PencilSimple, X } from "@phosphor-icons/react";
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 /**
  * The window a task, or anything in Memory or on the Agenda, opens in, over
@@ -9,8 +9,9 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
  * the top row (what it is, Edit, Close) stays put, the record's text scrolls
  * in its own short box, and the chat's messages fill whatever height is left
  * (`ChatSection`), so the window itself scrolls only on a screen too short
- * for even a small chat. On a small screen there is not room for both, so a
- * Details / Chat switch under the top row shows one at a time.
+ * for even a small chat. The Chat button in the top row shows or hides the
+ * chat; on a small screen, where there is not room for both, it swaps the
+ * record for the chat.
  */
 export function DetailsWindow({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -28,22 +29,79 @@ export function DetailsWindow({ label, onClose, children }: { label: string; onC
   );
 }
 
-const iconButton =
-  "inline-flex size-10 items-center justify-center rounded-lg border border-foreground/20 text-foreground/70 hover:bg-foreground/5 hover:text-foreground sm:size-9";
+const iconButton = "inline-flex size-10 items-center justify-center rounded-lg border sm:size-9";
+const off = "border-foreground/20 text-foreground/70 hover:bg-foreground/5 hover:text-foreground";
+const on = "border-foreground bg-foreground text-background hover:bg-foreground/85";
 
-/** The window's buttons at the top right: edit, when the record can be edited here, and close. */
-export function WindowButtons({ onEdit, onClose }: { onEdit?: () => void; onClose: () => void }) {
+/**
+ * A square button in the window's top row that is on or off: Done, Chat,
+ * Edit. On, it is filled. `fixed` is for one that shows a state it cannot
+ * change, such as an event that is over.
+ */
+export function ToggleButton({
+  active,
+  label,
+  onClick,
+  fixed,
+  problem,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+  fixed?: boolean;
+  problem?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-2">
-      {onEdit ? (
-        <button type="button" onClick={onEdit} aria-label="Edit" title="Edit" className={iconButton}>
-          <PencilSimple aria-hidden size={18} />
-        </button>
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-disabled={fixed || undefined}
+      aria-label={label}
+      title={problem ?? label}
+      onClick={fixed ? undefined : onClick}
+      className={`${iconButton} ${active ? on : off} ${fixed ? "cursor-default opacity-60" : ""} ${problem ? "ring-2 ring-red-600" : ""}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Whether the window's chat is showing, for its Chat button. Set by `WindowLayout`. */
+const ChatShown = createContext<{ chat: boolean; setChat: (chat: boolean) => void; small: boolean } | null>(null);
+
+/**
+ * The window's buttons at the top right: Chat, when the window has one; Edit,
+ * when the record can be edited here, pressed while the form is open; and
+ * close. A Done button, where there is one, goes just before these.
+ */
+export function WindowButtons({ editing, onEdit, onClose }: { editing?: boolean; onEdit?: () => void; onClose: () => void }) {
+  const shown = useContext(ChatShown);
+  return (
+    <>
+      {shown ? (
+        <ToggleButton active={shown.chat} label={shown.chat ? "Hide the chat" : "Chat"} onClick={() => shown.setChat(!shown.chat)}>
+          <ChatCircle aria-hidden size={18} weight={shown.chat ? "fill" : "regular"} />
+        </ToggleButton>
       ) : null}
-      <button type="button" onClick={onClose} aria-label="Close" title="Close" className={iconButton}>
+      {onEdit ? (
+        <ToggleButton
+          active={Boolean(editing)}
+          label={editing ? "Stop editing" : "Edit"}
+          onClick={() => {
+            // On a small screen the form takes the place of the chat.
+            if (!editing && shown?.small) shown.setChat(false);
+            onEdit();
+          }}
+        >
+          <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
+        </ToggleButton>
+      ) : null}
+      <button type="button" onClick={onClose} aria-label="Close" title="Close" className={`${iconButton} ${off}`}>
         <X aria-hidden size={18} />
       </button>
-    </div>
+    </>
   );
 }
 
@@ -62,13 +120,7 @@ function useSmallScreen(): boolean {
   );
 }
 
-/**
- * Inside the window: the top row, then the record, its chat, and the rest
- * (files, history). On a small screen a switch shows either the record with
- * the rest, or the chat alone with the whole height. Both stay mounted, so a
- * half-written message survives a switch. While editing, the record shows.
- */
-/** The Details / Chat switch: the window's on a small screen, and a project page's. */
+/** The Details / Chat switch at the top of a project's page. */
 export function PaneSwitch({ pane, onPane }: { pane: "details" | "chat"; onPane: (pane: "details" | "chat") => void }) {
   const tab = (value: "details" | "chat", label: string) => (
     <button
@@ -89,26 +141,30 @@ export function PaneSwitch({ pane, onPane }: { pane: "details" | "chat"; onPane:
   );
 }
 
-export function WindowLayout({ header, record, chat, rest, editing }: { header: ReactNode; record: ReactNode; chat: ReactNode; rest: ReactNode; editing?: boolean }) {
+/**
+ * Inside the window: the top row, then the record, its chat, and the rest
+ * (files, history). The top row's Chat button shows the chat or hides it. On a
+ * wide screen the chat starts shown, under the record; on a small screen it
+ * starts hidden, and showing it gives it the whole height in place of the
+ * record. Everything stays mounted, so a half-written message or form
+ * survives a switch.
+ */
+export function WindowLayout({ header, record, chat, rest }: { header: ReactNode; record: ReactNode; chat: ReactNode; rest: ReactNode }) {
   const small = useSmallScreen();
-  const [pane, setPane] = useState<"details" | "chat">("details");
-  const split = small && !editing;
-  const showing = split ? pane : undefined;
+  // Until the owner presses Chat, it follows the screen: shown beside a wide record, hidden on a small screen.
+  const [picked, setChat] = useState<boolean>();
+  const shown = picked ?? !small;
+  const showing = small ? (shown ? "chat" : "details") : shown ? undefined : "details";
   return (
-    <>
+    <ChatShown.Provider value={{ chat: shown, setChat, small }}>
       <div className="flex shrink-0 items-center justify-between gap-4 pb-4">{header}</div>
-      {split ? (
-        <div className="mb-4">
-          <PaneSwitch pane={pane} onPane={setPane} />
-        </div>
-      ) : null}
       {/* `data-pane` lets the record's text drop its height limit when the chat is not beside it. */}
       <div data-pane={showing} className="-mx-6 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6">
         <div className={showing === "chat" ? "hidden" : "contents"}>{record}</div>
         <div className={showing === "details" ? "hidden" : "contents"}>{chat}</div>
         <div className={showing === "chat" ? "hidden" : "contents"}>{rest}</div>
       </div>
-    </>
+    </ChatShown.Provider>
   );
 }
 

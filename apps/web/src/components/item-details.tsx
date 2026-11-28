@@ -86,13 +86,12 @@ function Loaded({ type, id, onClose }: { type: ItemType; id: string; onClose: ()
   const done = () => setEditing(false);
   return (
     <WindowLayout
-      editing={editing}
       header={
         <>
           {editing ? <h2 className="text-lg font-semibold">Edit {kind}</h2> : <p className="text-sm text-foreground/60 first-letter:uppercase">{kind}</p>}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             {type === "event" && !editing ? <EventDoneBox event={bundle.record as EventItem} /> : null}
-            <WindowButtons onEdit={editing ? undefined : () => setEditing(true)} onClose={onClose} />
+            <WindowButtons editing={editing} onEdit={() => setEditing(!editing)} onClose={onClose} />
           </div>
         </>
       }

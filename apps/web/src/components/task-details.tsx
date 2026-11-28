@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
@@ -7,10 +8,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ItemChat } from "./chats-about";
 import { TaskView } from "./details-views";
-import { Background, ChatSection, DetailsWindow, WindowButtons, WindowLayout } from "./details-window";
+import { Background, ChatSection, DetailsWindow, ToggleButton, WindowButtons, WindowLayout } from "./details-window";
 import { Files } from "./files";
 import { button } from "./parts";
-import { doneBox, problem, Quiet, ReminderField, remindText, remindValue, showTime } from "./parts";
+import { problem, Quiet, ReminderField, remindText, remindValue, showTime } from "./parts";
 import { useNow } from "./use-now";
 
 /**
@@ -79,13 +80,12 @@ function Opened({ details, onClose }: { details: Details; onClose: () => void })
   const closed = task.status === "done" || task.status === "cancelled";
   return (
     <WindowLayout
-      editing={editing}
       header={
         <>
           {editing ? <h2 className="text-lg font-semibold">Edit task</h2> : <p className="text-sm text-foreground/60">Task</p>}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             {editing ? null : <DoneBox task={task} />}
-            <WindowButtons onEdit={editing ? undefined : () => setEditing(true)} onClose={onClose} />
+            <WindowButtons editing={editing} onEdit={() => setEditing(!editing)} onClose={onClose} />
           </div>
         </>
       }
@@ -117,28 +117,27 @@ function Opened({ details, onClose }: { details: Details; onClose: () => void })
   );
 }
 
-/** Ticks the task off, or opens it again. */
+/** Ticks the task off, or opens it again: a button in the top row, filled once the task is done. */
 function DoneBox({ task }: { task: Task }) {
   const save = useMutation(api.viewer.saveTask);
   const [error, setError] = useState<string>();
   const done = task.status === "done";
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm" title={error}>
-      <input
-        type="checkbox"
-        checked={done}
-        onChange={async () => {
-          setError(undefined);
-          try {
-            await save({ id: task.id, status: done ? "todo" : "done" });
-          } catch (caught) {
-            setError(problem(caught));
-          }
-        }}
-        className={doneBox(done)}
-      />
-      <span className={error ? "text-red-700 dark:text-red-300" : ""}>{error ? "Not saved" : "Done"}</span>
-    </label>
+    <ToggleButton
+      active={done}
+      label={done ? "Done. Open it again" : "Mark done"}
+      problem={error ? `Not saved: ${error}` : undefined}
+      onClick={async () => {
+        setError(undefined);
+        try {
+          await save({ id: task.id, status: done ? "todo" : "done" });
+        } catch (caught) {
+          setError(problem(caught));
+        }
+      }}
+    >
+      <Check aria-hidden size={18} weight={done ? "bold" : "regular"} />
+    </ToggleButton>
   );
 }
 
