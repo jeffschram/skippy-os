@@ -1,6 +1,6 @@
 "use client";
 
-import { Article, CalendarBlank, CheckSquare, Files as FilesIcon, Flag, NotePencil, Steps } from "@phosphor-icons/react";
+import { Article, CalendarBlank, ChatCircle, CheckSquare, Files as FilesIcon, Flag, NotePencil, PencilSimple, Steps } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
@@ -9,7 +9,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EventRow } from "./calendar-parts";
 import { ItemChat } from "./chats-about";
-import { PaneSwitch } from "./details-window";
+import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
@@ -45,7 +45,15 @@ export function ProjectPage() {
 
 function Loaded() {
   const { slug } = useParams<{ slug: string }>();
+  // Keyed by the project, so moving to another one starts out reading, not editing.
+  return <Opened key={slug} slug={slug} />;
+}
+
+function Opened({ slug }: { slug: string }) {
   const page = useQuery(api.viewer.project, { slug, now: useNow() });
+  // Edit swaps the summary and badges for the form and the selectors.
+  const [editing, setEditing] = useState(false);
+  const pane = useProjectPane();
   if (page === undefined) return <Quiet>Loading…</Quiet>;
   if (page === null) {
     return (
@@ -100,27 +108,56 @@ function Loaded() {
   return (
     <div className="space-y-10">
       <div>
-        <Header project={project} />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
-          <Tag>{project.finish ? FINISHES[project.finish].label : "code"}</Tag>
-          {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
-          {project.finish === "ongoing" ? null : project.targetDate ? (
-            <Tag>{plan ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : `target ${showDay(project.targetDate)}`}</Tag>
-          ) : project.roughDate ? (
-            <Tag>{project.roughDate}</Tag>
-          ) : plan ? (
-            <Tag kind="at_risk">no date yet</Tag>
-          ) : null}
-          <span className="font-mono text-xs text-foreground/60">{project.slug}</span>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="text-2xl font-semibold">{editing ? "Edit project" : project.title}</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <ToggleButton active={pane === "chat"} label={pane === "chat" ? "Back to the details" : "Chat"} onClick={() => setProjectPane(pane === "chat" ? "details" : "chat")}>
+              <ChatCircle aria-hidden size={18} weight={pane === "chat" ? "fill" : "regular"} />
+            </ToggleButton>
+            <ToggleButton
+              active={editing}
+              label={editing ? "Stop editing" : "Edit"}
+              onClick={() => {
+                if (!editing) setProjectPane("details");
+                setEditing(!editing);
+              }}
+            >
+              <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
+            </ToggleButton>
+          </div>
         </div>
+        {editing ? (
+          <div className="mt-4 space-y-6">
+            <HeaderForm project={project} onDone={() => setEditing(false)} />
+            <Settings project={project} />
+          </div>
+        ) : (
+          <>
+            {project.summary ? <Summary text={project.summary} /> : null}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
+              <Tag>{project.finish ? FINISHES[project.finish].label : "code"}</Tag>
+              {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
+              {project.finish === "ongoing" ? null : project.targetDate ? (
+                <Tag>{plan ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : `target ${showDay(project.targetDate)}`}</Tag>
+              ) : project.roughDate ? (
+                <Tag>{project.roughDate}</Tag>
+              ) : plan ? (
+                <Tag kind="at_risk">no date yet</Tag>
+              ) : null}
+              <Tag>{words(project.status)}</Tag>
+              {project.health && project.finish !== "date" ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
+              {project.parts.map((part) => (
+                <Tag key={part}>{PARTS[part]}</Tag>
+              ))}
+              <span className="font-mono text-xs text-foreground/60">{project.slug}</span>
+            </div>
+            <ClaudeHome home={project.claudeHome} />
+          </>
+        )}
       </div>
 
       <Halves slug={project.slug}>
-        <div>
-          <ClaudeHome home={project.claudeHome} />
-          <Settings project={project} />
-        </div>
         <Description project={project} />
 
         {/* Once a plan is set, its itinerary is what matters; until then, what is left to arrange. */}
@@ -174,10 +211,10 @@ function Loaded() {
 }
 
 /**
- * The page under its heading, in two halves with the same Details / Chat
- * switch as a details window: the project's details, or its one chat with the
- * height of the screen. Both stay mounted, so a half-written message survives
- * a switch. Leaving the page, or moving to another project, goes back to Details.
+ * The page under its heading, in two halves that the Chat button beside the
+ * title swaps: the project's details, or its one chat with the height of the
+ * screen. Both stay mounted, so a half-written message survives a switch.
+ * Leaving the page, or moving to another project, goes back to the details.
  */
 function Halves({ slug, children }: { slug: string; children: ReactNode }) {
   const pane = useProjectPane();
@@ -188,7 +225,6 @@ function Halves({ slug, children }: { slug: string; children: ReactNode }) {
   }, [pane]);
   return (
     <div ref={top} className="scroll-mt-4 space-y-10">
-      <PaneSwitch pane={pane} onPane={setProjectPane} />
       <div className={pane === "chat" ? "hidden" : "space-y-10"}>{children}</div>
       <div className={pane === "chat" ? "flex h-[calc(100dvh-6rem)] min-h-96 flex-col" : "hidden"}>
         <ItemChat type="project" id={slug} inPage />
@@ -197,7 +233,6 @@ function Halves({ slug, children }: { slug: string; children: ReactNode }) {
   );
 }
 
-/** The title and summary, with an edit form behind a button. */
 /** The project's events still to come, by day. */
 function Events({ events, title }: { events: Page["events"]; title: string }) {
   const days = new Map<string, Page["events"]>();
@@ -221,40 +256,15 @@ function Events({ events, title }: { events: Page["events"]; title: string }) {
   );
 }
 
-function Header({ project }: { project: Project }) {
+/** The edit form for the title, summary, dates and Claude home. The selectors for type, status and the rest sit under it. */
+function HeaderForm({ project, onDone }: { project: Project; onDone: () => void }) {
   const save = useMutation(api.viewer.saveProject);
-  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(project.title);
   const [summary, setSummary] = useState(project.summary ?? "");
   const [target, setTarget] = useState(project.targetDate ?? "");
   const [rough, setRough] = useState(project.roughDate ?? "");
   const [home, setHome] = useState<HomeDraft>(draftOf(project.claudeHome));
   const [error, setError] = useState<string>();
-
-  if (!editing) {
-    return (
-      <div>
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-semibold">{project.title}</h1>
-          <button
-            type="button"
-            onClick={() => {
-              setTitle(project.title);
-              setSummary(project.summary ?? "");
-              setTarget(project.targetDate ?? "");
-              setRough(project.roughDate ?? "");
-              setHome(draftOf(project.claudeHome));
-              setEditing(true);
-            }}
-            className="mt-1 text-sm text-foreground/60 underline underline-offset-2"
-          >
-            Edit
-          </button>
-        </div>
-        {project.summary ? <Summary text={project.summary} /> : null}
-      </div>
-    );
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -268,7 +278,7 @@ function Header({ project }: { project: Project }) {
         roughDate: rough.trim() ? rough : null,
         claudeHome: homeOf(home),
       });
-      setEditing(false);
+      onDone();
     } catch (caught) {
       setError(problem(caught));
     }
@@ -344,7 +354,7 @@ function Header({ project }: { project: Project }) {
         <button type="submit" className={button}>
           Save
         </button>
-        <button type="button" onClick={() => setEditing(false)} className={button}>
+        <button type="button" onClick={onDone} className={button}>
           Cancel
         </button>
       </div>
@@ -574,7 +584,7 @@ function Settings({ project }: { project: Project }) {
   }
 
   return (
-    <div className="mt-4">
+    <div>
       <div className="flex flex-wrap gap-4">
         <label className="text-sm">
           Type{" "}

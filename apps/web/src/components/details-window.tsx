@@ -120,27 +120,6 @@ function useSmallScreen(): boolean {
   );
 }
 
-/** The Details / Chat switch at the top of a project's page. */
-export function PaneSwitch({ pane, onPane }: { pane: "details" | "chat"; onPane: (pane: "details" | "chat") => void }) {
-  const tab = (value: "details" | "chat", label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={pane === value}
-      onClick={() => onPane(value)}
-      className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${pane === value ? "bg-background text-foreground shadow-sm" : "text-foreground/60 hover:text-foreground"}`}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div role="tablist" aria-label="Show" className="flex shrink-0 gap-1 rounded-lg bg-foreground/10 p-1">
-      {tab("details", "Details")}
-      {tab("chat", "Chat")}
-    </div>
-  );
-}
-
 /**
  * Inside the window: the top row, then the record, its chat, and the rest
  * (files, history). The top row's Chat button shows the chat or hides it. On a
