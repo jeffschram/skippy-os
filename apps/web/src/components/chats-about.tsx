@@ -17,8 +17,8 @@ import { problem, Quiet, showTime } from "./parts";
  * chat; later ones go on the end of it. Only Home has many chats.
  * A task's box also has "Delegate to Skippy": the session works on the task
  * and writes what it finds here as it goes. `delegable` is false for a
- * closed task. `inPage` gives the thread a height of its own, for a page
- * that has no window to fill.
+ * closed task. `inPage` fills the height its place on a page gives it,
+ * there being no window to fill.
  */
 export function ItemChat({ type, id, delegable, inPage }: { type: EntityType; id: string; delegable?: boolean; inPage?: boolean }) {
   const data = useQuery(api.viewerChat.itemChat, { type, id });
@@ -48,7 +48,7 @@ export function ItemChat({ type, id, delegable, inPage }: { type: EntityType; id
   }
 
   return (
-    <div className={`flex flex-1 flex-col justify-end gap-3 ${inPage && chat ? "h-[34rem]" : ""}`}>
+    <div className={`flex flex-1 flex-col justify-end gap-3 ${inPage ? "h-full" : ""}`}>
       {chat ? (
         <>
           <Messages chat={chat} boxed />

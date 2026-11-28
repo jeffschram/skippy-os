@@ -1,19 +1,21 @@
 "use client";
 
-import { Article, CalendarBlank, ChatsCircle, CheckSquare, Files as FilesIcon, Flag, NotePencil, Steps } from "@phosphor-icons/react";
+import { Article, CalendarBlank, CheckSquare, Files as FilesIcon, Flag, NotePencil, Steps } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EventRow } from "./calendar-parts";
 import { ItemChat } from "./chats-about";
+import { PaneSwitch } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
 import { button, FINISHES, PARTS } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
+import { setProjectPane, useProjectPane } from "./project-pane";
 import { BudgetPart, OptionsPart } from "./project-parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
@@ -112,61 +114,85 @@ function Loaded() {
           ) : null}
           <span className="font-mono text-xs text-foreground/60">{project.slug}</span>
         </div>
-        <ClaudeHome home={project.claudeHome} />
-        <Settings project={project} />
       </div>
 
-      <Description project={project} />
+      <Halves slug={project.slug}>
+        <div>
+          <ClaudeHome home={project.claudeHome} />
+          <Settings project={project} />
+        </div>
+        <Description project={project} />
 
-      {/* Once a plan is set, its itinerary is what matters; until then, what is left to arrange. */}
-      {plan && project.stage === "set" ? (
-        <>
-          {events}
-          {tasks}
-          {parts}
-        </>
-      ) : (
-        <>
-          {tasks}
-          {parts}
-          {events}
-        </>
-      )}
+        {/* Once a plan is set, its itinerary is what matters; until then, what is left to arrange. */}
+        {plan && project.stage === "set" ? (
+          <>
+            {events}
+            {tasks}
+            {parts}
+          </>
+        ) : (
+          <>
+            {tasks}
+            {parts}
+            {events}
+          </>
+        )}
 
-      {plan && page.recentUpdates.length === 0 ? null : (
-        <Panel title="Status" icon={Flag}>
-          {page.recentUpdates.length === 0 ? (
-            <Quiet>No status reports yet. Claude adds one when it works on this project.</Quiet>
-          ) : (
-            <ul className="space-y-4">
-              {page.recentUpdates.map((update, index) => (
-                <li key={update.at ?? index}>
-                  <p className="text-sm text-foreground/60">
-                    {update.by}
-                    {update.fromSweep ? " · from the nightly sweep, written from commits" : ""}
-                    {update.at ? ` · ${showTime(update.at)}` : ""}
-                    {update.health ? ` · ${words(update.health)}` : ""}
-                  </p>
-                  {update.milestone ? <p className="mt-1 text-sm font-medium">{update.milestone}</p> : null}
-                  <p className="mt-1 text-base whitespace-pre-wrap">{update.note}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+        {plan && page.recentUpdates.length === 0 ? null : (
+          <Panel title="Status" icon={Flag}>
+            {page.recentUpdates.length === 0 ? (
+              <Quiet>No status reports yet. Claude adds one when it works on this project.</Quiet>
+            ) : (
+              <ul className="space-y-4">
+                {page.recentUpdates.map((update, index) => (
+                  <li key={update.at ?? index}>
+                    <p className="text-sm text-foreground/60">
+                      {update.by}
+                      {update.fromSweep ? " · from the nightly sweep, written from commits" : ""}
+                      {update.at ? ` · ${showTime(update.at)}` : ""}
+                      {update.health ? ` · ${words(update.health)}` : ""}
+                    </p>
+                    {update.milestone ? <p className="mt-1 text-sm font-medium">{update.milestone}</p> : null}
+                    <p className="mt-1 text-base whitespace-pre-wrap">{update.note}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+
+        {plan && page.phases.length === 0 ? null : <Phases project={project.slug} phases={page.phases} />}
+
+        <Panel title="Files" icon={FilesIcon}>
+          <Files type="project" id={project.slug} />
         </Panel>
-      )}
 
-      {plan && page.phases.length === 0 ? null : <Phases project={project.slug} phases={page.phases} />}
+        <Notes project={project} />
+      </Halves>
+    </div>
+  );
+}
 
-      <Panel title="Chat" icon={ChatsCircle}>
-        <ItemChat type="project" id={project.slug} inPage />
-      </Panel>
-
-      <Panel title="Files" icon={FilesIcon}>
-        <Files type="project" id={project.slug} />
-      </Panel>
-
-      <Notes project={project} />
+/**
+ * The page under its heading, in two halves with the same Details / Chat
+ * switch as a details window: the project's details, or its one chat with the
+ * height of the screen. Both stay mounted, so a half-written message survives
+ * a switch. Leaving the page, or moving to another project, goes back to Details.
+ */
+function Halves({ slug, children }: { slug: string; children: ReactNode }) {
+  const pane = useProjectPane();
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => () => setProjectPane("details"), [slug]);
+  useEffect(() => {
+    if (pane === "chat") top.current?.scrollIntoView({ block: "start" });
+  }, [pane]);
+  return (
+    <div ref={top} className="scroll-mt-4 space-y-10">
+      <PaneSwitch pane={pane} onPane={setProjectPane} />
+      <div className={pane === "chat" ? "hidden" : "space-y-10"}>{children}</div>
+      <div className={pane === "chat" ? "flex h-[calc(100dvh-6rem)] min-h-96 flex-col" : "hidden"}>
+        <ItemChat type="project" id={slug} inPage />
+      </div>
     </div>
   );
 }

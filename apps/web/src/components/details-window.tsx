@@ -68,29 +68,38 @@ function useSmallScreen(): boolean {
  * the rest, or the chat alone with the whole height. Both stay mounted, so a
  * half-written message survives a switch. While editing, the record shows.
  */
-export function WindowLayout({ header, record, chat, rest, editing }: { header: ReactNode; record: ReactNode; chat: ReactNode; rest: ReactNode; editing?: boolean }) {
-  const small = useSmallScreen();
-  const [pane, setPane] = useState<"details" | "chat">("details");
-  const split = small && !editing;
-  const showing = split ? pane : undefined;
+/** The Details / Chat switch: the window's on a small screen, and a project page's. */
+export function PaneSwitch({ pane, onPane }: { pane: "details" | "chat"; onPane: (pane: "details" | "chat") => void }) {
   const tab = (value: "details" | "chat", label: string) => (
     <button
       type="button"
       role="tab"
       aria-selected={pane === value}
-      onClick={() => setPane(value)}
+      onClick={() => onPane(value)}
       className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${pane === value ? "bg-background text-foreground shadow-sm" : "text-foreground/60 hover:text-foreground"}`}
     >
       {label}
     </button>
   );
   return (
+    <div role="tablist" aria-label="Show" className="flex shrink-0 gap-1 rounded-lg bg-foreground/10 p-1">
+      {tab("details", "Details")}
+      {tab("chat", "Chat")}
+    </div>
+  );
+}
+
+export function WindowLayout({ header, record, chat, rest, editing }: { header: ReactNode; record: ReactNode; chat: ReactNode; rest: ReactNode; editing?: boolean }) {
+  const small = useSmallScreen();
+  const [pane, setPane] = useState<"details" | "chat">("details");
+  const split = small && !editing;
+  const showing = split ? pane : undefined;
+  return (
     <>
       <div className="flex shrink-0 items-center justify-between gap-4 pb-4">{header}</div>
       {split ? (
-        <div role="tablist" aria-label="Show" className="mb-4 flex shrink-0 gap-1 rounded-lg bg-foreground/10 p-1">
-          {tab("details", "Details")}
-          {tab("chat", "Chat")}
+        <div className="mb-4">
+          <PaneSwitch pane={pane} onPane={setPane} />
         </div>
       ) : null}
       {/* `data-pane` lets the record's text drop its height limit when the chat is not beside it. */}
