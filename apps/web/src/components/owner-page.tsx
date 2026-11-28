@@ -107,10 +107,14 @@ function ForOwner({ wide, dock, children }: { wide?: boolean; dock: boolean; chi
  * with it. On a wider screen none of this applies: the wrappers fold away and
  * the pages sit in the top bar.
  */
+/** How dark the page gets beside the open sheet. */
+const DARKEST = 0.55;
+
 function Sheet({ children }: { children: ReactNode }) {
   const path = usePathname();
   const rail = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
   // Start closed, on the page, before anything is painted.
@@ -122,9 +126,12 @@ function Sheet({ children }: { children: ReactNode }) {
     if (rail.current && page.current) rail.current.scrollTo({ left: page.current.offsetLeft, behavior: "smooth" });
   }
 
+  // The page darkens with the sheet's slide, frame by frame, set straight on the shade so a swipe re-renders nothing.
   function moved() {
     const width = page.current?.offsetLeft ?? 0;
-    setOpen(width > 0 && (rail.current?.scrollLeft ?? width) < width / 2);
+    const shown = width > 0 ? Math.min(Math.max(1 - (rail.current?.scrollLeft ?? width) / width, 0), 1) : 0;
+    if (shade.current) shade.current.style.opacity = String(shown * DARKEST);
+    setOpen(shown > 0.5);
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -167,7 +174,16 @@ function Sheet({ children }: { children: ReactNode }) {
         <div key={path} className="max-sm:h-full max-sm:overflow-x-hidden max-sm:overflow-y-auto max-sm:overscroll-y-contain sm:contents">
           {children}
         </div>
-        {open ? <button type="button" aria-label="Close the pages" onClick={close} className="absolute inset-0 z-[60] bg-black/30 sm:hidden" /> : null}
+        <button
+          ref={shade}
+          type="button"
+          aria-label="Close the pages"
+          aria-hidden={!open}
+          tabIndex={open ? 0 : -1}
+          onClick={close}
+          style={{ opacity: 0 }}
+          className={`absolute inset-0 z-[60] bg-black sm:hidden ${open ? "" : "pointer-events-none"}`}
+        />
       </div>
     </div>
   );
