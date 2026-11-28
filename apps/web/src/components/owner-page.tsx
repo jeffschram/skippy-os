@@ -34,7 +34,7 @@ const NAV = [
   { href: "/settings", label: "Settings" },
 ];
 
-/** `wide` is for list pages; reading pages use the narrower column. A page with its own input turns the capture `dock` off. */
+/** `wide` is for list pages; reading pages use the narrower column. A page with its own input turns the capture `dock` off, as a project page does: its chat has its own box. */
 export function OwnerPage({ wide, dock = true, children }: { wide?: boolean; dock?: boolean; children: ReactNode }) {
   const clerk = useAuth();
   const convex = useConvexAuth();
