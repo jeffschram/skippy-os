@@ -6,7 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EventRow } from "./calendar-parts";
 import { ItemChat } from "./chats-about";
 import { ToggleButton } from "./details-window";
@@ -37,7 +37,7 @@ const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5
 
 export function ProjectPage() {
   return (
-    <OwnerPage>
+    <OwnerPage dock={false}>
       <Loaded />
     </OwnerPage>
   );
@@ -212,21 +212,39 @@ function Opened({ slug }: { slug: string }) {
 
 /**
  * The page under its heading, in two halves that the Chat button beside the
- * title swaps: the project's details, or its one chat with the height of the
- * screen. Both stay mounted, so a half-written message survives a switch.
- * Leaving the page, or moving to another project, goes back to the details.
+ * title swaps: the project's details, or its one chat. The chat keeps the
+ * title and badges above it: the page goes back to its top and the chat takes
+ * the height left on the screen, which it follows as the screen or the
+ * keyboard changes it. Both halves stay mounted, so a half-written message
+ * survives a switch. Leaving the page, or moving to another project, goes
+ * back to the details.
  */
 function Halves({ slug, children }: { slug: string; children: ReactNode }) {
   const pane = useProjectPane();
   const top = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
   useEffect(() => () => setProjectPane("details"), [slug]);
-  useEffect(() => {
-    if (pane === "chat") top.current?.scrollIntoView({ block: "start" });
+  useLayoutEffect(() => {
+    if (pane !== "chat") return;
+    const page = top.current?.closest("main");
+    page?.parentElement?.scrollIntoView({ block: "start", inline: "nearest" });
+    const fit = () => {
+      if (!top.current) return;
+      const screen = window.visualViewport?.height ?? window.innerHeight;
+      setHeight(Math.max(screen - top.current.getBoundingClientRect().top - 24, 320));
+    };
+    fit();
+    window.visualViewport?.addEventListener("resize", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.removeEventListener("resize", fit);
+    };
   }, [pane]);
   return (
-    <div ref={top} className="scroll-mt-4 space-y-10">
+    <div ref={top} className="space-y-10">
       <div className={pane === "chat" ? "hidden" : "space-y-10"}>{children}</div>
-      <div className={pane === "chat" ? "flex h-[calc(100dvh-6rem)] min-h-96 flex-col" : "hidden"}>
+      <div style={pane === "chat" ? { height } : undefined} className={pane === "chat" ? "flex flex-col pb-[env(safe-area-inset-bottom)]" : "hidden"}>
         <ItemChat type="project" id={slug} inPage />
       </div>
     </div>

@@ -31,6 +31,7 @@ New things the app could do, or do differently. Things already set aside on purp
 
 ## Done or decided
 
+- [x] **No docked box on a project page; the title stays above its chat.** Asked and built 2026-11-28. The project's chat box shows only behind the Chat button, with the title and badges kept at the top. Capture and Hold are on every other page.
 - [x] **Chat and Edit buttons on a project page; settings as badges.** Asked and built 2026-11-28. The Details / Chat switch became Chat and Edit buttons beside the title. The type, ending, status, health and parts show as badges, and their selectors only while editing.
 - [x] **Chat, Edit and Done as buttons in a window's top row.** Asked and built 2026-11-28. The Details / Chat switch in windows became a Chat button beside Edit and Close; Chat, Edit and Done are square buttons, filled when on. On a phone Chat swaps the record for the chat; on a wide screen it shows or hides the chat under the record.
 - [x] **Swipe for the pages on a phone (experiment).** Asked and built 2026-11-28. No menu button: the pages sit in a sheet to the left, opened with a swipe right and closed with a swipe left or a tap on the page. CSS scroll snapping, with the page scrolling vertically in its own scroller so reading never drags the sheet. To be judged on the phone; the button can come back.

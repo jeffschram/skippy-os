@@ -11,7 +11,6 @@ import { Composer, ComposerBar, CHAT_FILE_TYPES, MAX_CHAT_FILES } from "./compos
 import { showSize, useUpload } from "./files";
 import { chatHref, itemHref } from "./item-href";
 import { Panel, problem, showDay, showTime } from "./parts";
-import { setProjectPane, useProjectPane } from "./project-pane";
 import { useNow } from "./use-now";
 
 /**
@@ -26,15 +25,6 @@ type Capture = Inbox["pending"][number];
 
 const quiet = "text-sm text-foreground/60 underline underline-offset-2";
 
-/** Which record the page being looked at is about, so a capture made there can be filed under it. */
-function useScope(): { type: "project"; id: string; title: string } | undefined {
-  const now = useNow();
-  const match = /^\/projects\/([^/]+)/.exec(usePathname());
-  const slug = match ? decodeURIComponent(match[1]) : undefined;
-  const page = useQuery(api.viewer.project, slug ? { slug, now } : "skip");
-  return slug && page ? { type: "project", id: slug, title: page.project.title } : undefined;
-}
-
 type Mode = "chat" | "capture" | "hold";
 const MODES: { id: Mode; label: string; send: string }[] = [
   { id: "chat", label: "Chat", send: "Start the chat" },
@@ -46,8 +36,8 @@ const MODES: { id: Mode; label: string; send: string }[] = [
  * The box docked at the bottom of every page. A switch says what sending
  * does: start a chat, capture for the inbox, or hold for seven days. It starts
  * on Chat and goes back to Chat after each send, so it is never left on Hold
- * by accident. On a project's page a chat or a capture is about that project,
- * and says so; that can be dropped. It is as wide as the page it sits under.
+ * by accident. It is as wide as the page it sits under. A project's page has
+ * none: its chat has a box of its own, behind the Chat button.
  */
 export function CaptureDock({ wide }: { wide?: boolean }) {
   const add = useMutation(api.viewer.addCapture);
@@ -55,18 +45,12 @@ export function CaptureDock({ wide }: { wide?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const upload = useUpload();
-  const scope = useScope();
-  // A project's Chat half has its own box, so this one steps aside, kept mounted with whatever is half written.
-  const aside = useProjectPane() === "chat" && scope !== undefined;
-  const [unscoped, setUnscoped] = useState<string>();
   const [mode, setMode] = useState<Mode>("chat");
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string>();
   const [error, setError] = useState<string>();
-  // Dropping the scope lasts until the owner moves to another record.
-  const about = scope && unscoped !== scope.id ? scope : undefined;
   const empty = !text.trim() && files.length === 0;
 
   async function send() {
@@ -81,22 +65,19 @@ export function CaptureDock({ wide }: { wide?: boolean }) {
     try {
       const sent = await Promise.all(files.map((file) => upload(file)));
       if (mode === "chat") {
-        const { chatId } = await startChat({ text, files: sent, ...(about ? { about: { type: about.type, id: about.id } } : {}) });
+        const { chatId } = await startChat({ text, files: sent });
         setText("");
         setFiles([]);
-        // On a project's page its chat is the page's Chat half, not a window.
-        if (about?.type === "project") setProjectPane("chat");
-        else router.push(`${path}${chatHref(chatId)}`, { scroll: false });
+        router.push(`${path}${chatHref(chatId)}`, { scroll: false });
       } else {
         await add({
           ...(text.trim() ? { text } : {}),
           intent: mode === "hold" ? "hold" : "remember",
-          ...(about && mode === "capture" ? { about: { type: about.type, id: about.id } } : {}),
           ...(sent[0] ? { file: sent[0] } : {}),
         });
         setText("");
         setFiles([]);
-        setSaved(mode === "hold" ? "Held for seven days." : about ? `Captured for ${about.title}.` : "Captured.");
+        setSaved(mode === "hold" ? "Held for seven days." : "Captured.");
         setMode("chat");
       }
     } catch (caught) {
@@ -112,85 +93,71 @@ export function CaptureDock({ wide }: { wide?: boolean }) {
   };
   const placeholder =
     mode === "chat"
-      ? about
-        ? `Chat about ${about.title}`
-        : "Talk something through with Skippy"
+      ? "Talk something through with Skippy"
       : mode === "capture"
-        ? about
-          ? `Capture for ${about.title}`
-          : "Capture a thought, a link, something to do"
+        ? "Capture a thought, a link, something to do"
         : "Hold something for seven days, to pick up on another device";
 
   return (
-    <div className={aside ? "hidden" : undefined}>
-      <ComposerBar wide={wide}>
-        <Composer
-          text={text}
-          onText={(value) => {
-            setText(value);
-            change();
-          }}
-          files={files}
-          onFiles={(value) => {
-            setFiles(value);
-            change();
-          }}
-          onSend={send}
-          accept={mode === "chat" ? CHAT_FILE_TYPES : undefined}
-          refusal="A chat reads images and PDFs. Switch to Capture to keep any other file."
-          maxFiles={mode === "chat" ? MAX_CHAT_FILES : 1}
-          label={MODES.find((entry) => entry.id === mode)!.label}
-          placeholder={placeholder}
-          sendLabel={busy ? "Sending" : MODES.find((entry) => entry.id === mode)!.send}
-          canSend={!busy && !empty}
-          tools={
-            <>
-              <fieldset className="button-size inline-flex rounded-full border border-foreground/20 p-0.5">
-                <legend className="sr-only">What sending does</legend>
-                {MODES.map((entry) => (
-                  <label
-                    key={entry.id}
-                    className={`cursor-pointer rounded-full px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground sm:py-1 ${
-                      mode === entry.id ? "bg-foreground font-medium text-background" : "text-foreground/70 hover:text-foreground"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="dock-mode"
-                      value={entry.id}
-                      checked={mode === entry.id}
-                      onChange={() => {
-                        setMode(entry.id);
-                        change();
-                      }}
-                      className="sr-only"
-                    />
-                    {entry.label}
-                  </label>
-                ))}
-              </fieldset>
-              {about && mode !== "hold" ? (
-                <span className="rounded border border-foreground/20 px-1.5 py-0.5 text-xs text-foreground/70">
-                  about {about.title}{" "}
-                  <button type="button" onClick={() => setUnscoped(about.id)} aria-label={`Do not tie this to ${about.title}`} className="underline underline-offset-2">
-                    drop
-                  </button>
-                </span>
-              ) : null}
-            </>
-          }
-          status={
-            busy ? (
-              "Sending…"
-            ) : error ? (
-              <span className="text-red-700 dark:text-red-300">{error}</span>
-            ) : (
-              saved
-            )
-          }
-        />
+    <ComposerBar wide={wide}>
+      <Composer
+        text={text}
+        onText={(value) => {
+          setText(value);
+          change();
+        }}
+        files={files}
+        onFiles={(value) => {
+          setFiles(value);
+          change();
+        }}
+        onSend={send}
+        accept={mode === "chat" ? CHAT_FILE_TYPES : undefined}
+        refusal="A chat reads images and PDFs. Switch to Capture to keep any other file."
+        maxFiles={mode === "chat" ? MAX_CHAT_FILES : 1}
+        label={MODES.find((entry) => entry.id === mode)!.label}
+        placeholder={placeholder}
+        sendLabel={busy ? "Sending" : MODES.find((entry) => entry.id === mode)!.send}
+        canSend={!busy && !empty}
+        tools={
+          <>
+            <fieldset className="button-size inline-flex rounded-full border border-foreground/20 p-0.5">
+              <legend className="sr-only">What sending does</legend>
+              {MODES.map((entry) => (
+                <label
+                  key={entry.id}
+                  className={`cursor-pointer rounded-full px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground sm:py-1 ${
+                    mode === entry.id ? "bg-foreground font-medium text-background" : "text-foreground/70 hover:text-foreground"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="dock-mode"
+                    value={entry.id}
+                    checked={mode === entry.id}
+                    onChange={() => {
+                      setMode(entry.id);
+                      change();
+                    }}
+                    className="sr-only"
+                  />
+                  {entry.label}
+                </label>
+              ))}
+            </fieldset>
+          </>
+        }
+        status={
+          busy ? (
+            "Sending…"
+          ) : error ? (
+            <span className="text-red-700 dark:text-red-300">{error}</span>
+          ) : (
+            saved
+          )
+        }
+      />
     </ComposerBar>
-    </div>
   );
 }
 
