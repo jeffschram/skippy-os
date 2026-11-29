@@ -102,7 +102,9 @@ const DARKEST = 0.55;
 /**
  * Every page has the same three panes. On a wide screen (1024 pixels and up)
  * the pages are in the top bar and the chat is a sidebar on the right, the
- * page's column centred in the room left. Narrower, the three sit side by
+ * page's column centred in the room left. The page and the chat together are
+ * at most 1440 pixels wide, centred, so a wider screen has the same room
+ * before the page as after the chat; the chat stays put as the page scrolls. Narrower, the three sit side by
  * side in one sideways scroller that snaps to each: the pages in a sheet on
  * the left, the page in the middle, where it opens, and the chat on the
  * right, each a swipe away. The page and the chat scroll up and down in
@@ -176,7 +178,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
     <div
       ref={rail}
       onScroll={moved}
-      className="max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-none [scrollbar-width:none] lg:mx-auto lg:flex lg:max-w-[1440px] lg:items-start [&::-webkit-scrollbar]:hidden"
     >
       <nav
         aria-label="Pages"
@@ -204,7 +206,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
           <UserButton />
         </div>
       </nav>
-      <div ref={page} className="max-lg:relative max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always lg:pr-[400px] xl:pr-[440px]">
+      <div ref={page} className="max-lg:relative max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always lg:min-w-0 lg:flex-1">
         <div key={path} className="max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-y-contain">
           <div className="sticky top-0 z-30 border-b border-foreground/15 bg-background pt-[env(safe-area-inset-top)] lg:hidden">
             <PaneBar
@@ -237,7 +239,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
       <aside
         ref={side}
         aria-label="Chat"
-        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:fixed lg:inset-y-0 lg:right-0 lg:z-30 lg:w-[400px] lg:border-l lg:border-foreground/15 xl:w-[440px]"
+        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-foreground/15 xl:w-[440px] min-[1440px]:border-r"
       >
         <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} />
       </aside>
