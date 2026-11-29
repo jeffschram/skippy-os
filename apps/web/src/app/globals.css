@@ -106,6 +106,18 @@ body {
   --a2ui-color-input: var(--background);
   --a2ui-color-on-input: var(--foreground);
   --a2ui-border-radius: 0.5rem;
+  /* A card is a flat outline that sits flush with the reply above it. */
+  --a2ui-card-margin: 0;
+  --a2ui-card-box-shadow: none;
+  /* Buttons line up with the text above them. */
+  --a2ui-button-margin: 0.5rem 0.5rem 0 0;
+  /* Checklist items read like list rows, not bold labels packed together. */
+  --a2ui-checkbox-margin: 0.375rem 0;
+  --a2ui-checkbox-gap: 0.75rem;
+  --a2ui-checkbox-size: 1.125rem;
+  --a2ui-checkbox-label-font-size: 1rem;
+  --a2ui-checkbox-label-font-weight: 400;
+  accent-color: var(--foreground);
   font-family: inherit;
 }
 
@@ -115,5 +127,15 @@ body {
 }
 .skippy-a2ui a2ui-basic-row > a2ui-card {
   min-width: 10rem;
+}
+/* Set on each card, not inherited, so the rule below changes only the outer one. */
+.skippy-a2ui a2ui-card {
+  --a2ui-card-border: 1px solid var(--a2ui-color-border);
+  --a2ui-card-padding: 1rem;
+}
+/* Never a card inside a card: a card that holds others loses its own outline. */
+.skippy-a2ui a2ui-card:has(a2ui-card) {
+  --a2ui-card-border: none;
+  --a2ui-card-padding: 0;
 }
 

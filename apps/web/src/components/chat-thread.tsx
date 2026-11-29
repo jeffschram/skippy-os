@@ -408,7 +408,7 @@ function Screen({ messageId, surface }: { messageId: string; surface: Surface })
     }
   }
   return (
-    <div className="mt-3 rounded-lg border border-foreground/15 p-3">
+    <div className="mt-3">
       <ChatScreen messages={surface.messages} answered={Boolean(surface.answer) || busy} onAction={act} />
       {surface.answer ? <p className="mt-2 text-sm text-foreground/60">Answered: {surface.answer.said}</p> : null}
       {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}

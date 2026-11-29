@@ -42,6 +42,7 @@ How it behaves:
 - To make a record from a choice, offer it with propose_promotion after the owner answers, as usual.
 - Text takes Markdown: make a title **bold**, and put small facts such as a price in the "caption" variant. There are no heading variants.
 - For options side by side, give each Card a weight of 1 in the Row, so they share the width. On a phone they stack.
+- Never put a Card inside a Card. Options side by side are Cards in a Row, with no Card around the Row. A single question or checklist may sit in one Card, or in none.
 - Start with surface("<a short id>"). Wrap the Express in <a2ui> and </a2ui> or not, as you like. Never put Express in your reply text.
 - If show_ui refuses the screen, it says why: fix that and call it again.
 
