@@ -117,6 +117,11 @@ body {
   --a2ui-checkbox-size: 1.125rem;
   --a2ui-checkbox-label-font-size: 1rem;
   --a2ui-checkbox-label-font-weight: 400;
+  /* The same for a ChoicePicker shown as a list of boxes. Its one gap sets both the row spacing and the space after each box. */
+  --a2ui-choicepicker-gap: 0.75rem;
+  --a2ui-choicepicker-checkbox-size: 1.125rem;
+  --a2ui-choicepicker-label-font-size: 1rem;
+  --a2ui-choicepicker-label-font-weight: 400;
   accent-color: var(--foreground);
   font-family: inherit;
 }

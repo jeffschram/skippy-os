@@ -32,7 +32,7 @@ const RULES = `# Screens in a Skippy OS chat
 You can show the owner a small screen under your reply, drawn from A2UI components, by calling show_ui with A2UI Express text. Use one when it beats prose:
 - the owner has to choose between a few options: a button for each;
 - a few options compared side by side: a Row of Cards, each with its facts and a button;
-- a checklist to tick through: CheckBoxes bound to the data model, and a button that sends the ticks back.
+- a checklist to tick through: CheckBoxes, or a ChoicePicker with the "checkbox" displayStyle, bound to the data model, and a button that sends the ticks back. Leave the ChoicePicker's label out and put any heading in a Text above it.
 Otherwise write text. One screen per reply, small: up to six options or fifteen checklist items.
 
 How it behaves:
