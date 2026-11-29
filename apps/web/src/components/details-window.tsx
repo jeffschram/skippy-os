@@ -15,7 +15,7 @@ import { createContext, useContext, useState, useSyncExternalStore, type ReactNo
  */
 export function DetailsWindow({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start bg-black/50 sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start bg-black/90 sm:p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
