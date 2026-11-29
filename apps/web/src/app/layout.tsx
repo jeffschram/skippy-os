@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
+import { Logo } from "@/components/logo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, date: false, address: false, email: false },
 };
 
-// The icons are files beside this one: favicon.ico, icon.svg and apple-icon.png.
+// The icons are files beside this one: favicon.ico, icon.svg and apple-icon.png. scripts/make-icons.mjs draws them.
 
 /** The browser's own chrome takes the page's colour, in light and in dark. */
 export const viewport: Viewport = {
@@ -51,8 +52,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Skippy OS</h1>
-      <p className="mt-3 text-base leading-7">{children}</p>
+      <h1>
+        <Logo size="lg" />
+      </h1>
+      <p className="mt-6 text-base leading-7">{children}</p>
     </main>
   );
 }

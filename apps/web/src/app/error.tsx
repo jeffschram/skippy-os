@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Logo } from "@/components/logo";
 
 export default function PageError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -9,8 +10,10 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Skippy OS</h1>
-      <p className="mt-3 text-base leading-7">Something went wrong while loading this page.</p>
+      <h1>
+        <Logo size="lg" />
+      </h1>
+      <p className="mt-6 text-base leading-7">Something went wrong while loading this page.</p>
       <button
         type="button"
         onClick={() => retry()}

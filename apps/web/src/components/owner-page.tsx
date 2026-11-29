@@ -8,6 +8,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChatSide, PaneBar, PaneLink, type ChatAbout } from "./chat-side";
 import { ItemDetails } from "./item-details";
+import { Logo } from "./logo";
 import { ServiceWorker } from "./notifications";
 import { button } from "./parts";
 import { TaskDetails } from "./task-details";
@@ -184,8 +185,8 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
         aria-label="Pages"
         className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-foreground/15 px-6 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] lg:hidden"
       >
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-          <span className="text-xl font-semibold">Skippy OS</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Logo />
           <TestCopy />
         </div>
         <ul className="mt-8">
@@ -272,8 +273,10 @@ function SignOut() {
 function Wall({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Skippy OS</h1>
-      <div className="mt-3 text-base leading-7">{children}</div>
+      <h1>
+        <Logo size="lg" />
+      </h1>
+      <div className="mt-6 text-base leading-7">{children}</div>
     </main>
   );
 }
@@ -286,9 +289,9 @@ function TopBar() {
     here(href) ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground";
   return (
     <header className="flex items-start justify-between gap-6 max-lg:hidden">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-        <Link href="/" className="text-xl font-semibold">
-          Skippy OS
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Link href="/" className="-my-1 py-1">
+          <Logo />
         </Link>
         <TestCopy />
         <nav aria-label="Pages" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
