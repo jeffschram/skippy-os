@@ -15,8 +15,8 @@ import { MarkdownText } from "./markdown";
 import { button, problem, Tag } from "./parts";
 
 /**
- * The parts of a chat that the chat page and a details window share: the
- * messages with their cards, and the box to write the next one in. The owner's
+ * The parts of a chat that the chat beside every page and a details window
+ * share: the messages with their cards, and the box to write the next one in. The owner's
  * message is saved at once; the reply is written by a Claude Code session on
  * the mini and appears as it comes. When the mini is not there, the message
  * waits and says so.
@@ -43,11 +43,12 @@ export const replyIsComing = (chat: Chat | null) => chat?.turn != null && ["queu
  * The messages of a chat, oldest first, kept scrolled to the newest. On the
  * chat page the page scrolls, with room left at the bottom for the pinned box;
  * in a details window (`boxed`) the messages scroll in a box of their own,
- * which fills the height the window has left and no more. The owner's
+ * which fills the height the window has left and no more; `plain` drops its
+ * border, for the chat beside the page, which is its own frame. The owner's
  * messages are on the right in a shaded box, as typed; the replies are on the
  * left, written in Markdown, with links that open. No names or times.
  */
-export function Messages({ chat, boxed }: { chat: Chat; boxed?: boolean }) {
+export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; plain?: boolean }) {
   const now = useClock();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
@@ -152,7 +153,7 @@ export function Messages({ chat, boxed }: { chat: Chat; boxed?: boolean }) {
   return (
     <>
       {boxed ? (
-        <div ref={box} className="min-h-24 flex-1 basis-0 overflow-y-auto rounded-md border border-foreground/10 p-3">
+        <div ref={box} className={`min-h-24 flex-1 basis-0 overflow-y-auto ${plain ? "px-6 py-4" : "rounded-md border border-foreground/10 p-3"}`}>
           {list}
         </div>
       ) : (
@@ -170,7 +171,18 @@ export function Messages({ chat, boxed }: { chat: Chat; boxed?: boolean }) {
  * record's one chat, which the server starts if there is none yet and brings
  * back if it was archived; `chat` is then that chat, or null before it exists.
  */
-export function ChatBox({ chat, about, tools }: { chat: Chat | null; about?: { type: EntityType; id: string }; tools?: (busy: boolean) => ReactNode }) {
+export function ChatBox({
+  chat,
+  about,
+  tools,
+  placeholder,
+}: {
+  chat: Chat | null;
+  about?: { type: EntityType; id: string };
+  tools?: (busy: boolean) => ReactNode;
+  /** What the empty box says, when the chat is open and no reply is on its way. */
+  placeholder?: string;
+}) {
   const send = useMutation(api.viewerChat.send);
   const start = useMutation(api.viewerChat.start);
   const cancel = useMutation(api.viewerChat.cancel);
@@ -213,9 +225,9 @@ export function ChatBox({ chat, about, tools }: { chat: Chat | null; about?: { t
       onStop={busy && chat ? () => cancel({ chatId: chat.id }) : undefined}
       accept={CHAT_FILE_TYPES}
       tools={tools?.(busy || sending)}
-      refusal={about ? "A chat reads images and PDFs. Add any other file under Files." : "A chat reads images and PDFs. Keep any other file with Capture, from another page."}
+      refusal={about ? "A chat reads images and PDFs. Add any other file under Files." : "A chat reads images and PDFs. Keep any other file with Capture, from the chat list."}
       label="Message"
-      placeholder={closed ? "This chat is archived." : busy ? "Waiting for the reply…" : about && !chat ? "Ask or say something about this" : "Say something"}
+      placeholder={closed ? "This chat is archived." : busy ? "Waiting for the reply…" : (placeholder ?? (about && !chat ? "Ask or say something about this" : "Say something"))}
       sendLabel="Send"
       canSend={!busy && !sending && !closed && (text.trim() !== "" || files.length > 0)}
       disabled={closed}

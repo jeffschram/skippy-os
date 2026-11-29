@@ -31,6 +31,7 @@ New things the app could do, or do differently. Things already set aside on purp
 
 ## Done or decided
 
+- [x] **The chat beside every page.** Designed in Paper and built 2026-11-29. On a wide screen (1024 pixels and up) the chat is a sidebar on the right: the chats started on Home with a line of each, New chat, and the Chat / Capture / Hold box at the foot; a chat opens in place of the list, with All chats to go back. On a project's page it is the project's one chat. Narrower, the pages, the page and the chat are three panes in a row to swipe between, each with a bar naming it and linking to the panes beside. The docked box, the chat window, Home's Chats panel and the project's Chat button are gone. Not yet tried on the iPhone, especially with the keyboard up.
 - [x] **Home's Chats list shows only Home chats.** Asked and built 2026-11-29. A chat about a record is on that record's page and no longer on Home. An idea chat started on Home that became a project's chat still shows, since it began there.
 - [x] **No docked box on a project page; the title stays above its chat.** Asked and built 2026-11-28. The project's chat box shows only behind the Chat button, with the title and badges kept at the top. Capture and Hold are on every other page.
 - [x] **Chat and Edit buttons on a project page; settings as badges.** Asked and built 2026-11-28. The Details / Chat switch became Chat and Edit buttons beside the title. The type, ending, status, health and parts show as badges, and their selectors only while editing.

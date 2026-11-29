@@ -4,10 +4,9 @@ import { SignInButton, SignOutButton, UserButton, useAuth } from "@clerk/nextjs"
 import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { CaptureDock } from "./capture";
-import { ChatWindow } from "./chat-window";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ChatSide, PaneBar, PaneLink, type ChatAbout } from "./chat-side";
 import { ItemDetails } from "./item-details";
 import { ServiceWorker } from "./notifications";
 import { button } from "./parts";
@@ -15,10 +14,9 @@ import { TaskDetails } from "./task-details";
 
 /**
  * The frame every page of the dashboard sits in. Signed out, it is a wall with
- * a sign-in button. Signed in as the owner, it shows the top bar and the page,
- * and mounts the capture input docked at the bottom and the details views
- * that open over any page.
- * Signed in as anyone else, it shows nothing.
+ * a sign-in button. Signed in as the owner, it shows the page with its chat
+ * beside it (`chat-side.tsx`), and mounts the details views that open over
+ * any page. Signed in as anyone else, it shows nothing.
  *
  * The wall is a courtesy. What keeps the data private is that every Convex
  * function checks the sign-in and answers the owner only.
@@ -34,8 +32,12 @@ const NAV = [
   { href: "/settings", label: "Settings" },
 ];
 
-/** `wide` is for list pages; reading pages use the narrower column. A page with its own input turns the capture `dock` off, as a project page does: its chat has its own box. */
-export function OwnerPage({ wide, dock = true, children }: { wide?: boolean; dock?: boolean; children: ReactNode }) {
+/**
+ * `wide` is for list pages; reading pages use the narrower column. `chat` is
+ * the record whose one chat goes beside the page in place of the chat list,
+ * as a project's page has.
+ */
+export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
   const clerk = useAuth();
   const convex = useConvexAuth();
 
@@ -62,13 +64,13 @@ export function OwnerPage({ wide, dock = true, children }: { wide?: boolean; doc
     );
   }
   return (
-    <ForOwner wide={wide} dock={dock}>
+    <ForOwner wide={wide} chat={chat}>
       {children}
     </ForOwner>
   );
 }
 
-function ForOwner({ wide, dock, children }: { wide?: boolean; dock: boolean; children: ReactNode }) {
+function ForOwner({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
   const me = useQuery(api.viewer.me);
   if (me === undefined) return <Wall>Loading…</Wall>;
   if (me.viewer !== "owner") {
@@ -80,70 +82,105 @@ function ForOwner({ wide, dock, children }: { wide?: boolean; dock: boolean; chi
     );
   }
   return (
-    <Sheet>
-      <div className={`mx-auto w-full px-6 pt-8 max-sm:pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] ${dock ? "pb-56" : "pb-8"} ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
-        <TopBar />
-        <main className="mt-10 max-sm:mt-0">{children}</main>
-        <ServiceWorker />
-        {dock ? <CaptureDock wide={wide} /> : null}
-        <TaskDetails />
-        <ItemDetails />
-        <ChatWindow />
-      </div>
-    </Sheet>
+    <>
+      <Panes wide={wide} chat={chat}>
+        {children}
+      </Panes>
+      <ServiceWorker />
+      <TaskDetails />
+      <ItemDetails />
+    </>
   );
 }
 
-/**
- * On a phone, the pages live in a sheet to the left of the page, and there is
- * no menu button: a swipe right opens the sheet and a swipe left, or a tap on
- * the page beside it, closes it. It is one sideways scroller that snaps to
- * either end, with the sheet first and the page second. The page scrolls up
- * and down in a scroller of its own inside it, so the browser locks each
- * swipe to one direction and reading never drags the sheet open.
- *
- * The page's half is given a transform, so what is fixed in it (the docked
- * box, the windows) is placed against the page, not the screen, and moves
- * with it. On a wider screen none of this applies: the wrappers fold away and
- * the pages sit in the top bar.
- */
-/** How dark the page gets beside the open sheet. */
+/** The panes of the row on a phone, left to right. */
+type Pane = "pages" | "page" | "chat";
+
+/** How dark the page gets beside the open sheet of pages. */
 const DARKEST = 0.55;
 
-function Sheet({ children }: { children: ReactNode }) {
+/**
+ * Every page has the same three panes. On a wide screen (1024 pixels and up)
+ * the pages are in the top bar and the chat is a sidebar on the right, the
+ * page's column centred in the room left. Narrower, the three sit side by
+ * side in one sideways scroller that snaps to each: the pages in a sheet on
+ * the left, the page in the middle, where it opens, and the chat on the
+ * right, each a swipe away. The page and the chat scroll up and down in
+ * scrollers of their own, so the browser locks each swipe to one direction
+ * and reading never drags a pane in. A bar at the top of each pane names it
+ * and links to the panes beside, for anyone who does not swipe.
+ *
+ * Opening a chat (`?chat=`) brings the chat pane in. The page darkens with
+ * the sheet's slide, frame by frame, set straight on the shade so a swipe
+ * re-renders nothing. While the keyboard is up the row shrinks to the part of
+ * the screen it leaves, so the chat's box stays above it.
+ */
+function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
   const path = usePathname();
+  const chatId = useSearchParams().get("chat");
   const rail = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const side = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<Pane>("page");
 
-  // Start closed, on the page, before anything is painted.
-  useLayoutEffect(() => {
-    if (rail.current && page.current) rail.current.scrollLeft = page.current.offsetLeft;
-  }, []);
-
-  function close() {
-    if (rail.current && page.current) rail.current.scrollTo({ left: page.current.offsetLeft, behavior: "smooth" });
+  function go(pane: Pane, smooth = true) {
+    const left = pane === "pages" ? 0 : pane === "page" ? page.current?.offsetLeft : side.current?.offsetLeft;
+    if (rail.current && left !== undefined) rail.current.scrollTo({ left, behavior: smooth ? "smooth" : "instant" });
   }
 
-  // The page darkens with the sheet's slide, frame by frame, set straight on the shade so a swipe re-renders nothing.
+  // Start on the page, or on the chat when one is being opened, before anything is painted.
+  useLayoutEffect(() => {
+    go(chatId ? "chat" : "page", false);
+    // Only where the row starts; later chats are brought in below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A chat opened from the page, or just started, slides into view.
+  useEffect(() => {
+    if (chatId) go("chat");
+  }, [chatId]);
+
+  // While the keyboard is up, the row takes only the part of the screen left above it.
+  useEffect(() => {
+    const screen = window.visualViewport;
+    const element = rail.current;
+    if (!screen || !element) return;
+    const fit = () => {
+      const narrow = window.innerWidth < 1024;
+      element.style.top = narrow ? `${screen.offsetTop}px` : "";
+      element.style.height = narrow ? `${screen.height}px` : "";
+      element.style.bottom = narrow ? "auto" : "";
+    };
+    fit();
+    screen.addEventListener("resize", fit);
+    screen.addEventListener("scroll", fit);
+    return () => {
+      screen.removeEventListener("resize", fit);
+      screen.removeEventListener("scroll", fit);
+    };
+  }, []);
+
   function moved() {
-    const width = page.current?.offsetLeft ?? 0;
-    const shown = width > 0 ? Math.min(Math.max(1 - (rail.current?.scrollLeft ?? width) / width, 0), 1) : 0;
+    const left = rail.current?.scrollLeft ?? 0;
+    const pageAt = page.current?.offsetLeft ?? 0;
+    const sideAt = side.current?.offsetLeft ?? pageAt;
+    const shown = pageAt > 0 ? Math.min(Math.max(1 - left / pageAt, 0), 1) : 0;
     if (shade.current) shade.current.style.opacity = String(shown * DARKEST);
-    setOpen(shown > 0.5);
+    setAt(left < pageAt / 2 ? "pages" : left < (pageAt + sideAt) / 2 ? "page" : "chat");
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const pageLabel = path.startsWith("/projects/") ? "Project" : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
   return (
     <div
       ref={rail}
       onScroll={moved}
-      className="max-sm:fixed max-sm:inset-0 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <nav
         aria-label="Pages"
-        className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-foreground/15 px-6 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] sm:hidden"
+        className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-foreground/15 px-6 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] lg:hidden"
       >
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
           <span className="text-xl font-semibold">Skippy OS</span>
@@ -155,7 +192,7 @@ function Sheet({ children }: { children: ReactNode }) {
               <Link
                 href={item.href}
                 aria-current={here(item.href) ? "page" : undefined}
-                onClick={close}
+                onClick={() => go("page")}
                 className={`block py-3 text-lg ${here(item.href) ? "font-semibold" : "text-foreground/70"}`}
               >
                 {item.label}
@@ -167,24 +204,43 @@ function Sheet({ children }: { children: ReactNode }) {
           <UserButton />
         </div>
       </nav>
-      <div
-        ref={page}
-        className="max-sm:relative max-sm:h-full max-sm:w-screen max-sm:shrink-0 max-sm:snap-start max-sm:snap-always max-sm:[transform:translateZ(0)] sm:contents"
-      >
-        <div key={path} className="max-sm:h-full max-sm:overflow-x-hidden max-sm:overflow-y-auto max-sm:overscroll-y-contain sm:contents">
-          {children}
+      <div ref={page} className="max-lg:relative max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always lg:pr-[400px] xl:pr-[440px]">
+        <div key={path} className="max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-y-contain">
+          <div className="sticky top-0 z-30 border-b border-foreground/15 bg-background pt-[env(safe-area-inset-top)] lg:hidden">
+            <PaneBar
+              at={1}
+              title={pageLabel}
+              left={
+                <PaneLink back onClick={() => go("pages")}>
+                  Pages
+                </PaneLink>
+              }
+              right={<PaneLink onClick={() => go("chat")}>{chat ? "Chat" : "Chats"}</PaneLink>}
+            />
+          </div>
+          <div className={`mx-auto w-full px-6 pt-8 pb-16 max-lg:pt-6 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
+            <TopBar />
+            <main className="mt-10 max-lg:mt-0">{children}</main>
+          </div>
         </div>
         <button
           ref={shade}
           type="button"
           aria-label="Close the pages"
-          aria-hidden={!open}
-          tabIndex={open ? 0 : -1}
-          onClick={close}
+          aria-hidden={at !== "pages"}
+          tabIndex={at === "pages" ? 0 : -1}
+          onClick={() => go("page")}
           style={{ opacity: 0 }}
-          className={`absolute inset-0 z-[60] bg-black sm:hidden ${open ? "" : "pointer-events-none"}`}
+          className={`absolute inset-0 z-[60] bg-black lg:hidden ${at === "pages" ? "" : "pointer-events-none"}`}
         />
       </div>
+      <aside
+        ref={side}
+        aria-label="Chat"
+        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:fixed lg:inset-y-0 lg:right-0 lg:z-30 lg:w-[400px] lg:border-l lg:border-foreground/15 xl:w-[440px]"
+      >
+        <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} />
+      </aside>
     </div>
   );
 }
@@ -220,14 +276,14 @@ function Wall({ children }: { children: ReactNode }) {
   );
 }
 
-/** The name, the pages and the account button, in a row. A phone has the sheet instead. */
+/** The name, the pages and the account button, in a row. A narrower screen has the sheet instead. */
 function TopBar() {
   const path = usePathname();
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const look = (href: string) =>
     here(href) ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground";
   return (
-    <header className="flex items-start justify-between gap-6 max-sm:hidden">
+    <header className="flex items-start justify-between gap-6 max-lg:hidden">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
         <Link href="/" className="text-xl font-semibold">
           Skippy OS

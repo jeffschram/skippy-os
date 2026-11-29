@@ -1,12 +1,11 @@
 "use client";
 
-import { CalendarBlank, CalendarDot, ChatsCircle, NewspaperClipping } from "@phosphor-icons/react";
+import { CalendarBlank, CalendarDot, NewspaperClipping } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { AllDayLine, EventRow, RecurrenceRow, type EventItem, type RecurrenceItem } from "./calendar-parts";
 import { BriefingText } from "./briefing-text";
-import { chatHref } from "./item-href";
 import { NeedsYou } from "./needs-you";
 import { OwnerPage } from "./owner-page";
 import { Panel, Quiet, showDay, showTime } from "./parts";
@@ -15,9 +14,9 @@ import { useNow } from "./use-now";
 
 /**
  * Home: what needs the owner, the day's briefing, today and the next seven
- * days in time order, the weekly review, then the latest chats. The inbox and
- * what the passes made are on Activity; the projects have their own page.
- * Each panel is its own live query.
+ * days in time order, then the weekly review. The chats are beside the page,
+ * as on every page. The inbox and what the passes made are on Activity; the
+ * projects have their own page. Each panel is its own live query.
  */
 
 export function Home() {
@@ -29,7 +28,6 @@ export function Home() {
         <Today />
         <Upcoming />
         <WeeklyReview />
-        <Chats />
       </div>
     </OwnerPage>
   );
@@ -82,29 +80,6 @@ function WeeklyReview() {
         {review.by} · {showTime(review.writtenAt)}
       </p>
     </details>
-  );
-}
-
-/** The latest chats started on Home, including any that became a project's chat. Shown once there is one. */
-function Chats() {
-  const data = useQuery(api.viewerChat.chats, { limit: 5 });
-  if (!data || data.chats.length === 0) return null;
-  return (
-    <Panel title="Chats" icon={ChatsCircle}>
-      <ul className="space-y-2">
-        {data.chats.map((chat) => (
-          <li key={chat.id} className="flex flex-wrap items-baseline gap-x-3">
-            <Link href={chatHref(chat.id)} scroll={false} className="text-base underline-offset-2 hover:underline">
-              {chat.title}
-            </Link>
-            <span className="text-xs text-foreground/60">
-              {chat.scope.kind === "item" && chat.scope.record ? `${chat.scope.record.title} · ` : ""}
-              {showTime(chat.updatedAt)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
   );
 }
 

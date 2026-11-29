@@ -12,15 +12,27 @@ import { problem, Quiet, showTime } from "./parts";
 
 /**
  * The one chat about a record: a task, an event or anything else that opens in
- * a details window, shown in the window itself, or a project, shown on its
- * page. It has the same box as the chat page. The first message starts the
+ * a details window, shown in the window itself, or a project, shown beside
+ * its page. It has the same box as every chat. The first message starts the
  * chat; later ones go on the end of it. Only Home has many chats.
  * A task's box also has "Delegate to Skippy": the session works on the task
  * and writes what it finds here as it goes. `delegable` is false for a
- * closed task. `inPage` fills the height its place on a page gives it,
- * there being no window to fill.
+ * closed task. `side` is for the chat beside a page (a project's): it fills
+ * the side's height, its messages without a border, its box at the foot.
  */
-export function ItemChat({ type, id, delegable, inPage }: { type: EntityType; id: string; delegable?: boolean; inPage?: boolean }) {
+export function ItemChat({
+  type,
+  id,
+  delegable,
+  side,
+  placeholder,
+}: {
+  type: EntityType;
+  id: string;
+  delegable?: boolean;
+  side?: boolean;
+  placeholder?: string;
+}) {
   const data = useQuery(api.viewerChat.itemChat, { type, id });
   const brief = useMutation(api.viewerChat.continueInClaude);
   const delegate = useMutation(api.viewerChat.delegate);
@@ -47,8 +59,34 @@ export function ItemChat({ type, id, delegable, inPage }: { type: EntityType; id
     }
   }
 
+  if (side) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        {chat ? (
+          <Messages chat={chat} boxed plain />
+        ) : (
+          <div className="flex-1 px-6 py-4">
+            <Quiet>Nothing said here yet. Ask below.</Quiet>
+          </div>
+        )}
+        <div className="shrink-0 space-y-2 px-4 pt-2 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] lg:px-6 lg:pb-6">
+          {chat ? (
+            <p className="px-1 text-sm">
+              <button type="button" disabled={replyIsComing(chat)} onClick={continueInClaude} className="text-foreground/60 underline underline-offset-2 disabled:opacity-40">
+                Continue in Claude
+              </button>
+            </p>
+          ) : null}
+          {error ? <p className="px-1 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+          <ChatBox chat={chat} about={{ type, id }} placeholder={placeholder} />
+          <Earlier chats={earlier} />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`flex flex-1 flex-col justify-end gap-3 ${inPage ? "h-full" : ""}`}>
+    <div className="flex flex-1 flex-col justify-end gap-3">
       {chat ? (
         <>
           <Messages chat={chat} boxed />
@@ -85,21 +123,27 @@ export function ItemChat({ type, id, delegable, inPage }: { type: EntityType; id
             : undefined
         }
       />
-      {earlier.length > 0 ? (
-        <details>
-          <summary className="cursor-pointer text-sm text-foreground/60">Earlier chats about this</summary>
-          <ul className="mt-2 space-y-1.5">
-            {earlier.map((old) => (
-              <li key={old.id} className="flex flex-wrap items-baseline gap-x-3">
-                <Link href={chatHref(old.id)} scroll={false} className="text-sm underline-offset-2 hover:underline">
-                  {old.title}
-                </Link>
-                <span className="text-xs text-foreground/60">{showTime(old.updatedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      <Earlier chats={earlier} />
     </div>
+  );
+}
+
+/** Chats about the record from before it had only one, folded away. They open beside the page. */
+function Earlier({ chats }: { chats: { id: string; title: string; updatedAt: string }[] }) {
+  if (chats.length === 0) return null;
+  return (
+    <details className="px-1">
+      <summary className="cursor-pointer text-sm text-foreground/60">Earlier chats about this</summary>
+      <ul className="mt-2 space-y-1.5">
+        {chats.map((old) => (
+          <li key={old.id} className="flex flex-wrap items-baseline gap-x-3">
+            <Link href={chatHref(old.id)} scroll={false} className="text-sm underline-offset-2 hover:underline">
+              {old.title}
+            </Link>
+            <span className="text-xs text-foreground/60">{showTime(old.updatedAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

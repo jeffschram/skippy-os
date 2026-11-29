@@ -4,9 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * The old address of a chat, `/chat/<id>`. A chat now opens in a window over
- * Home (`?chat=<id>`, see `chat-window.tsx`), so a bookmark or an old link
- * goes there.
+ * The old address of a chat, `/chat/<id>`. A chat now opens beside the page
+ * (`?chat=<id>`, see `chat-side.tsx`), so a bookmark or an old link opens it
+ * beside Home.
  */
 export function ChatPage() {
   const { id } = useParams<{ id: string }>();

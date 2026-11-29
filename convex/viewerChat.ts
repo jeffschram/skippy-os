@@ -312,9 +312,10 @@ export const archive = mutation({
 });
 
 /**
- * The latest chats started on Home, newest first, for Home's list. A chat
- * about a record lives on that record's page and is left out, unless it began
- * on Home and became a project's chat. Archived ones are left out too.
+ * The latest chats started on Home, newest first, for the chat list beside
+ * every page. A chat about a record lives on that record's page and is left
+ * out, unless it began on Home and became a project's chat. Archived ones are
+ * left out too. Each comes with a line of its latest words to tell it by.
  */
 export const chats = query({
   args: { limit: v.optional(v.number()) },
@@ -335,11 +336,35 @@ export const chats = query({
           state: row.state,
           scope: await describeScope(ctx, row.scope),
           updatedAt: new Date(row.updatedAt).toISOString(),
+          preview: await latestWords(ctx, row._id),
         })),
       ),
     };
   },
 });
+
+/** How much of a chat's latest message the list shows: about two lines, before the list cuts it to one. */
+const PREVIEW_CHARS = 160;
+
+/**
+ * The start of a chat's latest message that has words, flattened to one plain
+ * line: no Markdown marks, no line breaks. Null when nothing has been said.
+ */
+async function latestWords(ctx: QueryCtx, chatId: Id<"chats">): Promise<string | null> {
+  const recent = await ctx.db
+    .query("chatMessages")
+    .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+    .order("desc")
+    .take(4);
+  const words = recent.find((message) => message.content.trim() !== "")?.content;
+  if (!words) return null;
+  const plain = words
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`#>]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain.length > PREVIEW_CHARS ? `${plain.slice(0, PREVIEW_CHARS).trimEnd()}…` : plain;
+}
 
 /**
  * What this chat's cards made before the project existed joins the project,

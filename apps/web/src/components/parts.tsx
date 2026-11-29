@@ -77,6 +77,21 @@ export function showTime(at: string): string {
   return new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+/**
+ * When something last moved, as short as a list row needs: the time today,
+ * "Yesterday", the weekday within the week, and the date before that.
+ */
+export function showWhen(at: string, now = Date.now()): string {
+  const then = new Date(at);
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const days = Math.ceil((midnight.getTime() - then.getTime()) / 86_400_000);
+  if (days <= 0) return then.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (days === 1) return "Yesterday";
+  if (days < 7) return then.toLocaleDateString(undefined, { weekday: "short" });
+  return then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 /** A clock time such as 15:00, shown as "3:00 PM" or "15:00" as the browser's language prefers. */
 export function showClock(time: string): string {
   const [hour, minute] = time.split(":").map(Number);

@@ -1,21 +1,19 @@
 "use client";
 
-import { Article, CalendarBlank, ChatCircle, CheckSquare, Files as FilesIcon, Flag, NotePencil, PencilSimple, Steps } from "@phosphor-icons/react";
+import { Article, CalendarBlank, CheckSquare, Files as FilesIcon, Flag, NotePencil, PencilSimple, Steps } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { EventRow } from "./calendar-parts";
-import { ItemChat } from "./chats-about";
 import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
 import { button, FINISHES, PARTS } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
-import { setProjectPane, useProjectPane } from "./project-pane";
 import { BudgetPart, OptionsPart } from "./project-parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
@@ -25,7 +23,8 @@ import { useNow } from "./use-now";
  * One project: its status and history, phases, tasks and notes, and the parts
  * switched on (options, budget, schedule), all editable by the owner. Code is
  * a type of its own; any other project is ongoing, ends on a date, or ends
- * when its tasks are done.
+ * when its tasks are done. The project's one chat is beside the page, where
+ * other pages have the chat list.
  */
 
 type Page = NonNullable<FunctionReturnType<typeof api.viewer.project>>;
@@ -36,24 +35,19 @@ const HEALTHS = ["on_track", "at_risk", "blocked"] as const;
 const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
 
 export function ProjectPage() {
+  const { slug } = useParams<{ slug: string }>();
   return (
-    <OwnerPage dock={false}>
-      <Loaded />
+    <OwnerPage chat={{ type: "project", id: slug }}>
+      {/* Keyed by the project, so moving to another one starts out reading, not editing. */}
+      <Opened key={slug} slug={slug} />
     </OwnerPage>
   );
-}
-
-function Loaded() {
-  const { slug } = useParams<{ slug: string }>();
-  // Keyed by the project, so moving to another one starts out reading, not editing.
-  return <Opened key={slug} slug={slug} />;
 }
 
 function Opened({ slug }: { slug: string }) {
   const page = useQuery(api.viewer.project, { slug, now: useNow() });
   // Edit swaps the summary and badges for the form and the selectors.
   const [editing, setEditing] = useState(false);
-  const pane = useProjectPane();
   if (page === undefined) return <Quiet>Loading…</Quiet>;
   if (page === null) {
     return (
@@ -111,17 +105,7 @@ function Opened({ slug }: { slug: string }) {
         <div className="flex items-start justify-between gap-4">
           <h1 className="text-2xl font-semibold">{editing ? "Edit project" : project.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
-            <ToggleButton active={pane === "chat"} label={pane === "chat" ? "Back to the details" : "Chat"} onClick={() => setProjectPane(pane === "chat" ? "details" : "chat")}>
-              <ChatCircle aria-hidden size={18} weight={pane === "chat" ? "fill" : "regular"} />
-            </ToggleButton>
-            <ToggleButton
-              active={editing}
-              label={editing ? "Stop editing" : "Edit"}
-              onClick={() => {
-                if (!editing) setProjectPane("details");
-                setEditing(!editing);
-              }}
-            >
+            <ToggleButton active={editing} label={editing ? "Stop editing" : "Edit"} onClick={() => setEditing(!editing)}>
               <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
             </ToggleButton>
           </div>
@@ -157,7 +141,7 @@ function Opened({ slug }: { slug: string }) {
         )}
       </div>
 
-      <Halves slug={project.slug}>
+      <div className="space-y-10">
         <Description project={project} />
 
         {/* Once a plan is set, its itinerary is what matters; until then, what is left to arrange. */}
@@ -205,47 +189,6 @@ function Opened({ slug }: { slug: string }) {
         </Panel>
 
         <Notes project={project} />
-      </Halves>
-    </div>
-  );
-}
-
-/**
- * The page under its heading, in two halves that the Chat button beside the
- * title swaps: the project's details, or its one chat. The chat keeps the
- * title and badges above it: the page goes back to its top and the chat takes
- * the height left on the screen, which it follows as the screen or the
- * keyboard changes it. Both halves stay mounted, so a half-written message
- * survives a switch. Leaving the page, or moving to another project, goes
- * back to the details.
- */
-function Halves({ slug, children }: { slug: string; children: ReactNode }) {
-  const pane = useProjectPane();
-  const top = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number>();
-  useEffect(() => () => setProjectPane("details"), [slug]);
-  useLayoutEffect(() => {
-    if (pane !== "chat") return;
-    const page = top.current?.closest("main");
-    page?.parentElement?.scrollIntoView({ block: "start", inline: "nearest" });
-    const fit = () => {
-      if (!top.current) return;
-      const screen = window.visualViewport?.height ?? window.innerHeight;
-      setHeight(Math.max(screen - top.current.getBoundingClientRect().top - 24, 320));
-    };
-    fit();
-    window.visualViewport?.addEventListener("resize", fit);
-    window.addEventListener("resize", fit);
-    return () => {
-      window.visualViewport?.removeEventListener("resize", fit);
-      window.removeEventListener("resize", fit);
-    };
-  }, [pane]);
-  return (
-    <div ref={top} className="space-y-10">
-      <div className={pane === "chat" ? "hidden" : "space-y-10"}>{children}</div>
-      <div style={pane === "chat" ? { height } : undefined} className={pane === "chat" ? "flex flex-col pb-[env(safe-area-inset-bottom)]" : "hidden"}>
-        <ItemChat type="project" id={slug} inPage />
       </div>
     </div>
   );

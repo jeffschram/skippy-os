@@ -5,8 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type
 import { showSize } from "./files";
 
 /**
- * The box things are typed into: on the chat page and docked at the bottom of
- * every other page. One rounded box, two lines tall to start, that grows with the words, with a row of
+ * The box things are typed into: at the foot of the chat beside every page,
+ * and in a details window's chat. One rounded box, two lines tall to start, that grows with the words, with a row of
  * buttons inside it: add a file on the left, send on the right. Files come in
  * by the button, by pasting, or by being dragged onto the box, and each shows
  * as a chip that can be taken off again before sending.
@@ -19,15 +19,6 @@ import { showSize } from "./files";
 export const CHAT_FILE_TYPES: readonly string[] = ["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"];
 export const MAX_CHAT_FILES = 10;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-
-/** The bar a composer sits in when it is pinned to the bottom of the screen. */
-export function ComposerBar({ wide, children }: { wide?: boolean; children: ReactNode }) {
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-40 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent">
-      <div className={`mx-auto w-full px-6 pt-1 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:pb-6 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>{children}</div>
-    </div>
-  );
-}
 
 // One address per file being shown, made once and given back when the file leaves the box.
 const previews = new Map<File, string>();
@@ -64,6 +55,7 @@ export function Composer({
   disabled,
   tools,
   status,
+  focusSignal,
 }: {
   text: string;
   onText: (text: string) => void;
@@ -86,6 +78,8 @@ export function Composer({
   tools?: ReactNode;
   /** A line about what just happened, or what went wrong. */
   status?: ReactNode;
+  /** Each time this number goes up, the cursor goes into the box: New chat asks for it. */
+  focusSignal?: number;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -113,6 +107,10 @@ export function Composer({
     watcher.observe(element);
     return () => watcher.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (focusSignal) area.current?.focus();
+  }, [focusSignal]);
 
   useEffect(() => forget(files), [files]);
   useEffect(() => () => forget([]), []);
