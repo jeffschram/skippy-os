@@ -311,15 +311,22 @@ export const archive = mutation({
   },
 });
 
-/** The latest chats, newest first. Archived ones are left out. */
+/**
+ * The latest chats started on Home, newest first, for Home's list. A chat
+ * about a record lives on that record's page and is left out, unless it began
+ * on Home and became a project's chat. Archived ones are left out too.
+ */
 export const chats = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await requireOwner(ctx);
     const limit = Math.min(Math.max(Math.floor(args.limit ?? 8), 1), 50);
-    const rows = (await ctx.db.query("chats").withIndex("by_updated").order("desc").take(limit * 3))
-      .filter((row) => row.state !== "archived")
-      .slice(0, limit);
+    const rows: Doc<"chats">[] = [];
+    for await (const row of ctx.db.query("chats").withIndex("by_updated").order("desc")) {
+      if (row.state === "archived" || (row.scope.kind !== "home" && !row.promotedTo)) continue;
+      rows.push(row);
+      if (rows.length === limit) break;
+    }
     return {
       chats: await Promise.all(
         rows.map(async (row) => ({

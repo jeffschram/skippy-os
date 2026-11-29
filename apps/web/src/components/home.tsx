@@ -85,7 +85,7 @@ function WeeklyReview() {
   );
 }
 
-/** The latest chats. Shown once there is one. */
+/** The latest chats started on Home, including any that became a project's chat. Shown once there is one. */
 function Chats() {
   const data = useQuery(api.viewerChat.chats, { limit: 5 });
   if (!data || data.chats.length === 0) return null;

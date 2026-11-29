@@ -241,6 +241,8 @@ describe("promotion cards", () => {
     // The idea chat is now the project's chat, and the cards remember what they made.
     chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
     expect(chat).toMatchObject({ state: "promoted", scope: { kind: "item", record: { type: "project", id: "garden-shed" } } });
+    // It began on Home, so Home still lists it.
+    expect((await owner.query(api.viewerChat.chats, {})).chats.map((row) => row.id)).toEqual([chatId]);
     expect(chat.messages[1].cards.map((card) => [card.state, card.result?.type])).toEqual([
       ["accepted", "project"],
       ["accepted", "task"],
@@ -345,6 +347,9 @@ describe("chats about a record, the brief, and archiving", () => {
     expect(chat).toMatchObject({ id: first.chatId, state: "open", title: "Which wood?" });
     expect(chat!.messages.map((message) => message.content)).toEqual(["Which wood?", "Cedar.", "How much of it?", ""]);
     expect(earlier).toEqual([]);
+    // Home lists only chats started on Home, so a record's chat is not on it.
+    await owner.mutation(api.viewerChat.start, { text: "An idea for the weekend" });
+    expect((await owner.query(api.viewerChat.chats, {})).chats.map((row) => row.title)).toEqual(["An idea for the weekend"]);
 
     // A file sent in the record's chat is one of the record's files too.
     const claimedAgain = (await t.mutation(api.runner.claim, mini)) as Claimed;
