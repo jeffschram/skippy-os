@@ -558,6 +558,17 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     kind: "write",
     idempotent: true,
   },
+  show_ui: {
+    title: "Show a screen in the chat",
+    description:
+      "Only inside a chat in the owner's Skippy OS dashboard, where your instructions give you a chatId. Shows a small screen under your reply, written in A2UI Express: choice buttons, options side by side, or a checklist. Call get_ui_guide first for the rules and the components. Pressing a button sends the owner's answer as their next message. The screen is checked when you send it; a refusal says what to fix.",
+    input: {
+      chatId: z.string().describe("The id of the dashboard chat you are answering in, from your instructions."),
+      express: z.string().max(20000).describe('The screen in A2UI Express, starting with surface("an-id") and assigning the top component to root.'),
+    },
+    kind: "write",
+    idempotent: true,
+  },
   record_briefing: {
     title: "Record briefing",
     description:

@@ -53,6 +53,7 @@ const WRITES: Partial<Record<Phase1Operation, FunctionReference<"mutation", "int
   record_briefing: internal.briefing.record as never,
   flag_for_owner: internal.flags.upsert as never,
   propose_promotion: internal.chats.proposePromotion as never,
+  show_ui: internal.chats.showUi as never,
   capture: internal.captures.add as never,
   resolve_capture: internal.captures.resolve as never,
 };

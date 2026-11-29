@@ -157,6 +157,17 @@ export const cardDraft = v.object({
   nextDue: v.optional(v.string()),
 });
 
+/**
+ * A screen Claude showed under a reply: A2UI messages, kept as JSON text and
+ * drawn by the chat with A2UI's renderer. Pressing one of its buttons answers
+ * it, once.
+ */
+export const chatSurface = v.object({
+  surfaceId: v.string(),
+  messages: v.string(),
+  answer: v.optional(v.object({ at: v.number(), said: v.string() })),
+});
+
 export const promotionCard = v.object({
   cardId: v.string(),
   kind: cardKind,
@@ -544,6 +555,8 @@ export default defineSchema({
     status: v.union(v.literal("done"), v.literal("waiting"), v.literal("writing"), v.literal("failed")),
     /** Records Claude offered to make while writing this message. They live here and nowhere else. */
     cards: v.optional(v.array(promotionCard)),
+    /** Screens Claude showed under this reply, in A2UI. */
+    surfaces: v.optional(v.array(chatSurface)),
     createdAt: v.number(),
   }).index("by_chat", ["chatId", "createdAt"]),
 

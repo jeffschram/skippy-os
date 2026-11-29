@@ -52,6 +52,7 @@ describe("the MCP server", () => {
       "get_project",
       "get_skill",
       "get_today",
+      "get_ui_guide",
       "ingest_objects",
       "link_entities",
       "list_captures",
@@ -63,6 +64,7 @@ describe("the MCP server", () => {
       "record_project_status",
       "resolve_capture",
       "search",
+      "show_ui",
       "sync_calendar",
       "update_phase",
       "upsert_budget_line",
@@ -87,6 +89,7 @@ describe("the MCP server", () => {
       "get_project",
       "get_skill",
       "get_today",
+      "get_ui_guide",
       "list_captures",
       "list_goals",
       "list_projects",
@@ -103,6 +106,36 @@ describe("the MCP server", () => {
     });
     expect(calls).toEqual([]);
     expect(reply.result?.content?.[0].text).toContain("record_project_status");
+  });
+
+  it("compiles a screen's Express before Convex sees it, and refuses one outside the catalog", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const run: RunOperation = async (_operation, args) => {
+      seen.push(args);
+      return { shown: ["pick"] };
+    };
+    const express = 'surface("pick")\nroot = Column([Text("Which one?"), Button(Text("The first"), "primary", Event("choose", {option: "first"}, userMessage="The first one"))])';
+    const shown = await rpc(BOTH, "tools/call", { name: "show_ui", arguments: { chatId: "c1", express } }, run);
+    expect(shown.result?.isError).toBeFalsy();
+    expect(seen).toHaveLength(1);
+    expect(seen[0].express).toBeUndefined();
+    const surfaces = seen[0].surfaces as { surfaceId: string; messages: string }[];
+    expect(surfaces.map((surface) => surface.surfaceId)).toEqual(["pick"]);
+    const messages = JSON.parse(surfaces[0].messages) as { createSurface?: { components: { component: string }[] } }[];
+    expect(messages[0].createSurface?.components.map((component) => component.component)).toContain("Button");
+
+    const refused = await rpc(BOTH, "tools/call", { name: "show_ui", arguments: { chatId: "c1", express: 'surface("x")\nroot = Video("a.mp4")' } }, run);
+    expect(refused.result?.isError).toBe(true);
+    expect(refused.result?.content?.[0].text).toMatch(/not shown[\s\S]*Video/);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("hands over the screen guide, made from the chat catalog", async () => {
+    const reply = await rpc(READ, "tools/call", { name: "get_ui_guide", arguments: {} });
+    const text = reply.result?.content?.[0].text ?? "";
+    expect(text).toContain("userMessage");
+    expect(text).toContain("CheckBox(");
+    expect(text).not.toContain("Video(");
   });
 
   it("will not run a write tool for a read-only caller", async () => {
@@ -184,7 +217,7 @@ describe("the MCP server", () => {
   it("tags every tool with the one scope it needs, for clients that read it when linking", async () => {
     const tools = (await rpc(BOTH, "tools/list", {})).result?.tools ?? [];
     for (const tool of tools) {
-      const scope = tool.name === "get_skill" ? "skippy:read" : OPERATIONS[tool.name as OperationName].scope;
+      const scope = tool.name === "get_skill" || tool.name === "get_ui_guide" ? "skippy:read" : OPERATIONS[tool.name as OperationName].scope;
       expect(tool._meta?.securitySchemes, tool.name).toEqual([{ type: "oauth2", scopes: [scope] }]);
     }
   });

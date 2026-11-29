@@ -5,6 +5,7 @@ import type { EntityType } from "@skippy/shared";
 import { describeRule } from "@skippy/shared";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { FilePdf } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -12,7 +13,11 @@ import { Composer, CHAT_FILE_TYPES } from "./composer";
 import { showSize, useUpload } from "./files";
 import { itemHref } from "./item-href";
 import { MarkdownText } from "./markdown";
+import type { ScreenAction } from "./chat-screen";
 import { button, problem, Tag } from "./parts";
+
+// A2UI's components are web components, so a screen is drawn in the browser only, and its code loads only when a reply has one.
+const ChatScreen = dynamic(() => import("./chat-screen"), { ssr: false, loading: () => <p className="text-sm text-foreground/60">Loading…</p> });
 
 /**
  * The parts of a chat that the chat beside every page and a details window
@@ -139,6 +144,9 @@ export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; 
               </span>
             </p>
           ) : null}
+          {message.surfaces.map((surface) => (
+            <Screen key={surface.surfaceId} messageId={message.id} surface={surface} />
+          ))}
           {message.cards.length > 0 ? (
             <ul className="mt-3 space-y-3">
               {message.cards.map((card) => (
@@ -371,5 +379,39 @@ function CardView({ messageId, card }: { messageId: string; card: Card }) {
         </button>
       </div>
     </li>
+  );
+}
+
+type Surface = Chat["messages"][number]["surfaces"][number];
+
+/** A screen Claude showed under its reply. A press sends the owner's answer as their next message and closes it. */
+function Screen({ messageId, surface }: { messageId: string; surface: Surface }) {
+  const answer = useMutation(api.viewerChat.answerSurface);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  // The screen keeps the first copy of this, so it reads nothing that changes; the server refuses a second answer.
+  async function act(action: ScreenAction) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await answer({
+        messageId,
+        surfaceId: surface.surfaceId,
+        name: action.name,
+        ...(action.context !== undefined ? { context: JSON.stringify(action.context) } : {}),
+        ...(action.said ? { said: action.said } : {}),
+      });
+    } catch (caught) {
+      setError(problem(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-3 rounded-lg border border-foreground/15 p-3">
+      <ChatScreen messages={surface.messages} answered={Boolean(surface.answer) || busy} onAction={act} />
+      {surface.answer ? <p className="mt-2 text-sm text-foreground/60">Answered: {surface.answer.said}</p> : null}
+      {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+    </div>
   );
 }

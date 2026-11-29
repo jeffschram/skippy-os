@@ -45,6 +45,7 @@ export const OPERATIONS = {
   flag_for_owner: { scope: SCOPE_WRITE },
   // Dashboard chats.
   propose_promotion: { scope: SCOPE_WRITE },
+  show_ui: { scope: SCOPE_WRITE },
   // Read.
   search: { scope: SCOPE_READ },
   get_context_bundle: { scope: SCOPE_READ },

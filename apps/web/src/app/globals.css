@@ -84,3 +84,36 @@ body {
     }
   }
 }
+
+/*
+ * Screens Claude shows in a chat are drawn by A2UI's renderer, which takes its
+ * look from these variables. They follow the page's own colours.
+ */
+.skippy-a2ui {
+  --a2ui-color-primary: var(--foreground);
+  --a2ui-color-primary-hover: color-mix(in srgb, var(--foreground) 85%, var(--background));
+  --a2ui-color-primary-dark: var(--foreground);
+  --a2ui-color-primary-light: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --a2ui-color-on-primary: var(--background);
+  --a2ui-color-secondary: color-mix(in srgb, var(--foreground) 60%, transparent);
+  --a2ui-color-background: transparent;
+  --a2ui-color-surface: transparent;
+  --a2ui-color-on-background: var(--foreground);
+  --a2ui-color-on-surface: var(--foreground);
+  --a2ui-text-color-text: var(--foreground);
+  --a2ui-text-caption-color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  --a2ui-color-border: color-mix(in srgb, var(--foreground) 15%, transparent);
+  --a2ui-color-input: var(--background);
+  --a2ui-color-on-input: var(--foreground);
+  --a2ui-border-radius: 0.5rem;
+  font-family: inherit;
+}
+
+/* Options side by side wrap onto new lines on a phone rather than running off the edge. */
+.skippy-a2ui a2ui-basic-row {
+  flex-wrap: wrap;
+}
+.skippy-a2ui a2ui-basic-row > a2ui-card {
+  min-width: 10rem;
+}
+

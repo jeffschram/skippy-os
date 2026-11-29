@@ -1,6 +1,7 @@
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { OPERATIONS, SCOPE_READ, type OperationName, type OAuthPrincipal, type Scope } from "@skippy/shared";
 import { z } from "zod";
+import { chatUiGuide, compileChatUi } from "../a2ui";
 import { GatewayRefusal } from "./gateway";
 import { SKILLS, type SkillName } from "./skills.generated";
 import { TOOLS } from "./tools";
@@ -37,6 +38,15 @@ export function buildServer(principal: Pick<OAuthPrincipal, "scopes">, run: RunO
   const server = new McpServer({ name: "skippy-os", version: "0.2.0" }, { instructions: INSTRUCTIONS });
 
   async function answer(operation: OperationName, args: Record<string, unknown>): Promise<CallToolResult> {
+    // A screen arrives as Express and goes to Convex as checked A2UI messages.
+    if (operation === "show_ui") {
+      const { express, ...rest } = args;
+      try {
+        args = { ...rest, surfaces: compileChatUi(String(express ?? "")) };
+      } catch (error) {
+        return { isError: true, content: [{ type: "text", text: `That screen was not shown. ${error instanceof Error ? error.message : String(error)}` }] };
+      }
+    }
     try {
       const result = await run(operation, args);
       return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
@@ -82,6 +92,22 @@ export function buildServer(principal: Pick<OAuthPrincipal, "scopes">, run: RunO
         _meta: securitySchemes(SCOPE_READ),
       },
       ({ name }): CallToolResult => ({ content: [{ type: "text", text: SKILLS[name] }] }),
+    );
+  }
+
+  // Answered here too: the guide is made from the chat catalog that ships with the site.
+  if (principal.scopes.includes(SCOPE_READ)) {
+    server.registerTool(
+      "get_ui_guide",
+      {
+        title: "Get the screen guide",
+        description:
+          "Returns how to write a screen for show_ui in A2UI Express: when to use one, how buttons answer, and every component and its arguments. Call it once in a dashboard chat before your first show_ui.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true },
+        _meta: securitySchemes(SCOPE_READ),
+      },
+      (): CallToolResult => ({ content: [{ type: "text", text: chatUiGuide() }] }),
     );
   }
 

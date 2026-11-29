@@ -214,6 +214,51 @@ export const proposePromotion = internalMutation({
   },
 });
 
+const MAX_SURFACES = 3;
+const MAX_SURFACE_JSON = 60_000;
+
+/**
+ * Shows screens under the reply being written: A2UI messages the site has
+ * already compiled from Claude's Express and checked against the chat catalog.
+ * A screen with the same id replaces the earlier one in the same reply.
+ */
+export const showUi = internalMutation({
+  args: { actor, chatId: v.string(), surfaces: v.array(v.object({ surfaceId: v.string(), messages: v.string() })) },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("chats", args.chatId);
+    const chat = id ? await ctx.db.get(id) : null;
+    if (!chat) throw refuse("not_found", `There is no chat with the id "${args.chatId}". Screens can only be shown in a dashboard chat.`);
+    const turn = await ctx.db
+      .query("chatTurns")
+      .withIndex("by_chat", (q) => q.eq("chatId", chat._id))
+      .order("desc")
+      .first();
+    if (!turn || (turn.status !== "claimed" && turn.status !== "running")) {
+      throw refuse("invalid_arguments", "A screen can only be shown while you are answering in that chat.");
+    }
+    for (const surface of args.surfaces) {
+      if (surface.messages.length > MAX_SURFACE_JSON) throw refuse("invalid_arguments", "That screen is too big. Show a smaller one.");
+      try {
+        if (!Array.isArray(JSON.parse(surface.messages))) throw new Error();
+      } catch {
+        throw refuse("invalid_arguments", "A screen's messages must be a JSON list of A2UI messages.");
+      }
+    }
+    const message = (await ctx.db.get(turn.assistantMessageId))!;
+    const replaced = new Set(args.surfaces.map((surface) => surface.surfaceId));
+    const surfaces = [...(message.surfaces ?? []).filter((surface) => !replaced.has(surface.surfaceId)), ...args.surfaces];
+    if (surfaces.length > MAX_SURFACES) throw refuse("invalid_arguments", `A reply can show up to ${MAX_SURFACES} screens.`);
+    await ctx.db.patch(message._id, { surfaces });
+    return { shown: args.surfaces.map((surface) => surface.surfaceId) };
+  },
+});
+
+/** What the session is told when the owner presses a button on one of its screens, after the owner's own words. */
+export function surfaceRequest(said: string, surfaceId: string, name: string, context: unknown): string {
+  const sent = context && typeof context === "object" && Object.keys(context).length > 0 ? ` with ${JSON.stringify(context)}` : "";
+  return `${said}\n\n[Sent from your screen "${surfaceId}": the owner pressed "${name}"${sent}.]`;
+}
+
 /** What the task's chat shows when the owner hands the task over. */
 export const DELEGATE_SHOWN = "Work on this task for me.";
 

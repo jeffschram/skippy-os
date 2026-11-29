@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { findEntity, mention, type Ref } from "./lib/entities";
-import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describeScope, failTurn, queueTurn, startChat } from "./chats";
+import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describeScope, failTurn, queueTurn, startChat, surfaceRequest } from "./chats";
 import { filesOnMessage, presentFile } from "./files";
 import { refuse } from "./lib/common";
 import { cardDraft, entityType } from "./schema";
@@ -56,6 +56,37 @@ export const send = mutation({
     if (!chat) throw refuse("not_found", "That chat is no longer there.");
     if (chat.state === "archived") throw refuse("invalid_arguments", "That chat is archived.");
     await queueTurn(ctx, chat._id, args.text, { files: args.files });
+    return null;
+  },
+});
+
+/**
+ * The owner pressed a button on a screen under a reply. Their words go into
+ * the chat as their next message, the button's name and data go to the
+ * session with them, and the screen is closed.
+ */
+export const answerSurface = mutation({
+  args: { messageId: v.string(), surfaceId: v.string(), name: v.string(), context: v.optional(v.string()), said: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<null> => {
+    await requireOwner(ctx);
+    const id = ctx.db.normalizeId("chatMessages", args.messageId);
+    const message = id ? await ctx.db.get(id) : null;
+    const surface = message?.surfaces?.find((entry) => entry.surfaceId === args.surfaceId);
+    if (!message || !surface) throw refuse("not_found", "That screen is no longer there.");
+    if (surface.answer) throw refuse("invalid_arguments", "That screen has been answered.");
+    const chat = (await ctx.db.get(message.chatId))!;
+    if (chat.state === "archived") throw refuse("invalid_arguments", "That chat is archived.");
+    let context: unknown;
+    try {
+      context = args.context ? JSON.parse(args.context) : undefined;
+    } catch {
+      context = args.context;
+    }
+    const said = args.said?.trim() || args.name.replaceAll("_", " ");
+    await queueTurn(ctx, chat._id, said, { prompt: surfaceRequest(said, args.surfaceId, args.name, context) });
+    await ctx.db.patch(message._id, {
+      surfaces: message.surfaces!.map((entry) => (entry.surfaceId === args.surfaceId ? { ...entry, answer: { at: Date.now(), said } } : entry)),
+    });
     return null;
   },
 });
@@ -144,6 +175,11 @@ async function presentChat(ctx: QueryCtx, found: Doc<"chats">) {
         at: new Date(message.createdAt).toISOString(),
         files: message.role === "user" ? await Promise.all((await filesOnMessage(ctx, message._id)).map((file) => presentFile(ctx, file))) : [],
         cards: await Promise.all((message.cards ?? []).map((card) => presentCard(ctx, card))),
+        surfaces: (message.surfaces ?? []).map((surface) => ({
+          surfaceId: surface.surfaceId,
+          messages: surface.messages,
+          answer: surface.answer ? { at: new Date(surface.answer.at).toISOString(), said: surface.answer.said } : undefined,
+        })),
       })),
     ),
     turn: turn ? { status: turn.status, activity: turn.activity, error: turn.error, kind: turn.kind, replyId: turn.assistantMessageId } : null,

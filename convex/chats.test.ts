@@ -255,6 +255,48 @@ describe("promotion cards", () => {
   });
 });
 
+describe("screens in a chat", () => {
+  const screen = (surfaceId: string) =>
+    JSON.stringify([{ version: "1.0", createSurface: { surfaceId, catalogId: "basic", components: [{ id: "root", component: "Text", text: "Which?" }] } }]);
+
+  it("shows a screen under the reply, and a press answers it once as the owner's next message", async () => {
+    const t = start();
+    const owner = t.withIdentity({ subject: OWNER });
+    const { chatId } = await owner.mutation(api.viewerChat.start, { text: "Help me pick a hotel." });
+    // Only while the mini is answering, in a chat that exists, and as a list of messages.
+    expect(await refusal(asClaude(t, "show_ui", { chatId, surfaces: [{ surfaceId: "hotel", messages: screen("hotel") }] }))).toBe("invalid_arguments");
+    const claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
+    expect(await refusal(asClaude(t, "show_ui", { chatId: "nope", surfaces: [{ surfaceId: "hotel", messages: screen("hotel") }] }))).toBe("not_found");
+    expect(await refusal(asClaude(t, "show_ui", { chatId, surfaces: [{ surfaceId: "hotel", messages: "{not json" }] }))).toBe("invalid_arguments");
+    expect(await asClaude(t, "show_ui", { chatId, surfaces: [{ surfaceId: "hotel", messages: screen("hotel") }] })).toEqual({ shown: ["hotel"] });
+    // Showing the same screen again replaces it.
+    await asClaude(t, "show_ui", { chatId, surfaces: [{ surfaceId: "hotel", messages: screen("hotel") }] });
+    await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "Here are three." });
+
+    let chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
+    const reply = chat.messages[1];
+    expect(reply.surfaces).toEqual([{ surfaceId: "hotel", messages: screen("hotel"), answer: undefined }]);
+
+    await owner.mutation(api.viewerChat.answerSurface, {
+      messageId: reply.id,
+      surfaceId: "hotel",
+      name: "choose",
+      context: JSON.stringify({ option: "harbour" }),
+      said: "Let's go with the Harbour Inn",
+    });
+    chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
+    expect(chat.messages[2]).toMatchObject({ role: "user", content: "Let's go with the Harbour Inn" });
+    expect(chat.messages[1].surfaces[0].answer?.said).toBe("Let's go with the Harbour Inn");
+    // The session hears the owner's words and what the button carried.
+    const next = (await t.mutation(api.runner.claim, mini)) as Claimed;
+    expect(next.text).toContain("Let's go with the Harbour Inn");
+    expect(next.text).toContain('pressed "choose" with {"option":"harbour"}');
+    // A screen answers once.
+    expect(await refusal(owner.mutation(api.viewerChat.answerSurface, { messageId: reply.id, surfaceId: "hotel", name: "choose" }))).toBe("invalid_arguments");
+    expect(await refusal(t.mutation(api.viewerChat.answerSurface, { messageId: reply.id, surfaceId: "hotel", name: "choose" }))).toBe("not_signed_in");
+  });
+});
+
 describe("promotion cards accepted in the other order", () => {
   it("puts tasks, events and notes made before the project into it when the project is created", async () => {
     const t = start();
