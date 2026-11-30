@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/loading-screen";
 import { ProjectPage } from "@/components/project-page";
 
 /**
@@ -8,7 +9,7 @@ import { ProjectPage } from "@/components/project-page";
  */
 export default function Page() {
   return (
-    <Suspense fallback={<p className="mx-auto w-full max-w-3xl px-6 py-16">Loading…</p>}>
+    <Suspense fallback={<LoadingScreen />}>
       <ProjectPage />
     </Suspense>
   );

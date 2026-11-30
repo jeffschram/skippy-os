@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="204" height="234" viewBox="0 0 204 234" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Loading</title>
+  <style>
+    .build { animation: cycle 3.6s linear infinite; }
+    .build path { stroke-dasharray: 100 100; animation-duration: 3.6s; animation-timing-function: cubic-bezier(.4,0,.2,1); animation-iteration-count: infinite; }
+    .center { animation-name: center; }
+    .fold { animation-name: fold; }
+    .outline { animation-name: outline; }
+    @keyframes cycle {
+      0%, 4% { opacity: 0; }
+      5%, 84% { opacity: 1; }
+      96%, 100% { opacity: 0; }
+    }
+    @keyframes center {
+      0%, 5% { stroke-dashoffset: 100; opacity: 0; }
+      5.01% { opacity: 1; }
+      33%, 100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes fold {
+      0%, 22% { stroke-dashoffset: 100; opacity: 0; }
+      22.01% { opacity: 1; }
+      48%, 100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes outline {
+      0%, 40% { stroke-dashoffset: 100; opacity: 0; }
+      40.01% { opacity: 1; }
+      72%, 100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .build, .build path { animation: none; opacity: 1; stroke-dashoffset: 0; }
+    }
+  </style>
+  <g class="build" stroke="#10201c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The central diagonal grows toward both ends. -->
+    <path class="center" pathLength="100" d="M102 117 3 60"/>
+    <path class="center" pathLength="100" d="M102 117 201 174"/>
+    <!-- Inner folds grow from the diagonal toward the outer edges. -->
+    <path class="fold" pathLength="100" d="M52.5 88.5 102 60 151.5 88.5"/>
+    <path class="fold" pathLength="100" d="M151.5 145.5 102 174 52.5 145.5"/>
+    <!-- Four branches finish the perimeter, meeting at its top and bottom. -->
+    <path class="outline" pathLength="100" d="M151.5 88.5 201 60 102 3"/>
+    <path class="outline" pathLength="100" d="M151.5 88.5 201 117 201 174 102 231"/>
+    <path class="outline" pathLength="100" d="M52.5 145.5 3 174 102 231"/>
+    <path class="outline" pathLength="100" d="M52.5 145.5 3 117 3 60 102 3"/>
+  </g>
+</svg>

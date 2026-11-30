@@ -8,6 +8,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChatSide, PaneBar, PaneLink, type ChatAbout } from "./chat-side";
 import { ItemDetails } from "./item-details";
+import { LoadingScreen } from "./loading-screen";
 import { Logo } from "./logo";
 import { ServiceWorker } from "./notifications";
 import { button } from "./parts";
@@ -42,7 +43,7 @@ export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: Cha
   const clerk = useAuth();
   const convex = useConvexAuth();
 
-  if (!clerk.isLoaded) return <Wall>Loading…</Wall>;
+  if (!clerk.isLoaded) return <LoadingScreen />;
   if (!clerk.isSignedIn) {
     return (
       <Wall>
@@ -55,7 +56,7 @@ export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: Cha
       </Wall>
     );
   }
-  if (convex.isLoading) return <Wall>Loading…</Wall>;
+  if (convex.isLoading) return <LoadingScreen />;
   if (!convex.isAuthenticated) {
     return (
       <Wall>
@@ -73,7 +74,7 @@ export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: Cha
 
 function ForOwner({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
   const me = useQuery(api.viewer.me);
-  if (me === undefined) return <Wall>Loading…</Wall>;
+  if (me === undefined) return <LoadingScreen />;
   if (me.viewer !== "owner") {
     return (
       <Wall>

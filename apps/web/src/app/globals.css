@@ -149,3 +149,55 @@ body {
   --a2ui-card-background: transparent;
 }
 
+/*
+ * The loading screen's mark draws itself (components/loading-screen.tsx).
+ * Every part runs on one 3.6s cycle; --loading-phase shifts it so a new
+ * loading screen picks up where the last one was.
+ */
+.loading-build {
+  animation: loading-cycle 3.6s linear var(--loading-phase, 0ms) infinite;
+}
+.loading-build path {
+  stroke-dasharray: 100 100;
+  animation-duration: 3.6s;
+  animation-delay: var(--loading-phase, 0ms);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+.loading-center {
+  animation-name: loading-center;
+}
+.loading-fold {
+  animation-name: loading-fold;
+}
+.loading-outline {
+  animation-name: loading-outline;
+}
+@keyframes loading-cycle {
+  0%, 4% { opacity: 0; }
+  5%, 84% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes loading-center {
+  0%, 5% { stroke-dashoffset: 100; opacity: 0; }
+  5.01% { opacity: 1; }
+  33%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes loading-fold {
+  0%, 22% { stroke-dashoffset: 100; opacity: 0; }
+  22.01% { opacity: 1; }
+  48%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes loading-outline {
+  0%, 40% { stroke-dashoffset: 100; opacity: 0; }
+  40.01% { opacity: 1; }
+  72%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-build,
+  .loading-build path {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}

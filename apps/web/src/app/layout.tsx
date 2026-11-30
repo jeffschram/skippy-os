@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Logo } from "@/components/logo";
 import "./globals.css";
 
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         {convexUrl ? (
           <ClerkProvider telemetry={false}>
-            <ConvexClientProvider url={convexUrl} fallback={<Shell>Loading…</Shell>}>
+            <ConvexClientProvider url={convexUrl} fallback={<LoadingScreen />}>
               {children}
             </ConvexClientProvider>
           </ClerkProvider>

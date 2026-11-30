@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Home } from "@/components/home";
 
 export default function Page() {
   // The page reads the address in the browser (`?task=` opens a task), which needs this boundary.
   return (
-    <Suspense fallback={<p className="mx-auto w-full max-w-3xl px-6 py-16">Loading…</p>}>
+    <Suspense fallback={<LoadingScreen />}>
       <Home />
     </Suspense>
   );
