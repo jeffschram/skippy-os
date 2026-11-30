@@ -1,12 +1,12 @@
 /**
  * The Skippy OS mark and the SKIPPY OS wordmark. The mark is drawn in currentColor,
- * so it follows the text colour in light and in dark. Its lines are heavier than the
- * original drawing (docs/brand/skippy-logo.svg) so they hold up at text size.
+ * so it follows the text colour in light and in dark. Its lines are a little heavier
+ * than the original drawing (docs/brand/skippy-logo.svg) so they hold up at text size.
  */
 export function Mark({ className = "h-6 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="-6 -6 216 246" fill="none" aria-hidden="true" className={className}>
-      <g stroke="currentColor" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M102 3 201 60 151.5 88.5 201 117 201 174 102 231 3 174 52.5 145.5 3 117 3 60Z" />
         <path d="M3 60 201 174M52.5 88.5 102 60 151.5 88.5M52.5 145.5 102 174 151.5 145.5" />
       </g>
@@ -14,13 +14,16 @@ export function Mark({ className = "h-6 w-auto" }: { className?: string }) {
   );
 }
 
-/** The mark and the name in a row. Screen readers hear "Skippy OS". */
+/**
+ * The mark, with the name beside it on phones and tablets only: on a wide screen the
+ * mark stands alone. Screen readers hear "Skippy OS" either way.
+ */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
   const big = size === "lg";
   return (
     <span className="inline-flex items-center gap-2.5" aria-label="Skippy OS" role="img">
       <Mark className={big ? "h-8 w-auto" : "h-6 w-auto"} />
-      <span aria-hidden="true" className={`font-semibold tracking-[0.16em] ${big ? "text-lg" : "text-[0.95rem]"}`}>
+      <span aria-hidden="true" className={`font-semibold tracking-[0.16em] lg:hidden ${big ? "text-lg" : "text-[0.95rem]"}`}>
         SKIPPY OS
       </span>
     </span>
