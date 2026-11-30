@@ -15,7 +15,7 @@ export function Mark({ className = "h-6 w-auto" }: { className?: string }) {
 }
 
 /**
- * The mark, with the name beside it on phones and tablets only: on a wide screen the
+ * The mark, with the name beside it on phones only: from tablet width (768px) up the
  * mark stands alone. Screen readers hear "Skippy OS" either way.
  */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
@@ -23,7 +23,7 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <span className="inline-flex items-center gap-2.5" aria-label="Skippy OS" role="img">
       <Mark className={big ? "h-8 w-auto" : "h-6 w-auto"} />
-      <span aria-hidden="true" className={`font-semibold tracking-[0.16em] lg:hidden ${big ? "text-lg" : "text-[0.95rem]"}`}>
+      <span aria-hidden="true" className={`font-semibold tracking-[0.16em] md:hidden ${big ? "text-lg" : "text-[0.95rem]"}`}>
         SKIPPY OS
       </span>
     </span>
