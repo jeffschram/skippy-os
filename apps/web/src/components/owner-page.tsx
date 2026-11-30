@@ -288,9 +288,9 @@ function TopBar() {
   const look = (href: string) =>
     here(href) ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground";
   return (
-    <header className="flex items-start justify-between gap-6 max-lg:hidden">
+    <header className="flex items-center justify-between gap-6 max-lg:hidden">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link href="/" className="-my-1 py-1">
+        <Link href="/" className="flex">
           <Logo />
         </Link>
         <TestCopy />
