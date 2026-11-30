@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { itemHref } from "./item-href";
 import { button, Panel, problem, Quiet, showTime, Tag } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * What ingestion did: the latest passes over the calendar, mail and messages,
@@ -222,7 +223,7 @@ export function IngestionRules() {
     if (await attempt(() => save({ kind, text, ...(source ? { source } : {}) }))) setText("");
   }
 
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   return (
     <div>
       <p className="text-sm text-foreground/70">

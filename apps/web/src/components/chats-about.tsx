@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ChatBox, Messages, replyIsComing } from "./chat-thread";
 import { chatHref } from "./item-href";
 import { problem, Quiet, showTime } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * The one chat about a record: a task, an event or anything else that opens in
@@ -37,7 +38,7 @@ export function ItemChat({
   const brief = useMutation(api.viewerChat.continueInClaude);
   const delegate = useMutation(api.viewerChat.delegate);
   const [error, setError] = useState<string>();
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   const { chat, earlier } = data;
 
   async function handOver() {

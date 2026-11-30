@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { OwnerPage } from "./owner-page";
 import { button, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, words } from "./parts";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * Every project, one row each: labels for how it ends and where it stands, and
@@ -32,7 +33,7 @@ const finished = (project: Project) => project.status === "archived" || project.
 function Board() {
   const data = useQuery(api.viewer.board, { now: useNow() });
   const [showFinished, setShowFinished] = useState(false);
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   const current = data.projects.filter((project) => !finished(project));
   const done = data.projects.filter(finished);
   const projects = current.filter((project) => project.kind !== "code");

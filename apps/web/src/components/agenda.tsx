@@ -9,6 +9,7 @@ import { OwnerPage } from "./owner-page";
 import { problem, Quiet, showDay } from "./parts";
 import { AddTask, TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * Everything with a day, in day order: events, things that recur, and open
@@ -76,7 +77,7 @@ function Days() {
   const [storedView, setView] = useRemembered<View>("skippy.agenda.view", "schedule");
   const [project, setProject] = useRemembered<string>("skippy.agenda.project", "");
   const [area, setArea] = useRemembered<string>("skippy.agenda.area", "");
-  if (all === undefined || whole === undefined) return <Quiet>Loading…</Quiet>;
+  if (all === undefined || whole === undefined) return <Loading />;
   const view = VIEWS.some((item) => item.key === storedView) ? storedView : "schedule";
   const today = all.today;
 

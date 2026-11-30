@@ -12,6 +12,7 @@ import { ChatBox, Messages, replyIsComing, type Chat } from "./chat-thread";
 import { ItemChat } from "./chats-about";
 import { chatHref, itemHref } from "./item-href";
 import { problem, Quiet, showTime, showWhen } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * The chat beside every page: a sidebar on a wide screen, and on a phone the
@@ -170,7 +171,7 @@ function ChatList() {
   if (data === undefined) {
     return (
       <div className="flex-1 px-6 py-4">
-        <Quiet>Loading…</Quiet>
+        <Loading />
       </div>
     );
   }
@@ -212,7 +213,7 @@ function OpenChat({ id }: { id: string }) {
   if (chat === undefined) {
     return (
       <div className="flex-1 px-6 py-4">
-        <Quiet>Loading…</Quiet>
+        <Loading />
       </div>
     );
   }

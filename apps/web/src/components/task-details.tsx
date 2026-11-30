@@ -11,8 +11,9 @@ import { TaskView } from "./details-views";
 import { Background, ChatSection, DetailsWindow, ToggleButton, WindowButtons, WindowLayout } from "./details-window";
 import { Files } from "./files";
 import { button } from "./parts";
-import { problem, Quiet, ReminderField, remindText, remindValue, showTime } from "./parts";
+import { problem, ReminderField, remindText, remindValue, showTime } from "./parts";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * A task's details, opened over whatever page the owner is on by adding
@@ -59,7 +60,7 @@ export function TaskDetails() {
 
 function Loaded({ id, onClose }: { id: string; onClose: () => void }) {
   const details = useQuery(api.viewer.task, { id });
-  if (details === undefined) return <Quiet>Loading…</Quiet>;
+  if (details === undefined) return <Loading />;
   if (details === null) {
     return (
       <div>

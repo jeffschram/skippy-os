@@ -11,6 +11,7 @@ import { OwnerPage } from "./owner-page";
 import { Panel, Quiet, showDay, showTime } from "./parts";
 import { TaskItem, TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * Home: what needs the owner, the day's briefing, today and the next seven
@@ -141,7 +142,7 @@ function Today() {
   if (today === undefined) {
     return (
       <Panel title="Today" icon={CalendarDot}>
-        <Quiet>Loading…</Quiet>
+        <Loading />
       </Panel>
     );
   }

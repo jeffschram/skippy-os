@@ -9,6 +9,7 @@ import { IngestionRules } from "./ingested";
 import { NotificationSettings } from "./notifications";
 import { button, Panel, problem, Quiet, showDay, showTime } from "./parts";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /** The owner-wide settings: the time zone dates are read in, the home address directions start from, and when a quiet project is flagged. */
 
@@ -51,7 +52,7 @@ export function SettingsPage() {
 /** Notifications need the saved quiet hours, so they wait for the settings to load. */
 function NotificationsPanel() {
   const settings = useQuery(api.viewer.settings);
-  if (settings === undefined) return <Quiet>Loading…</Quiet>;
+  if (settings === undefined) return <Loading />;
   return <NotificationSettings quietFrom={settings.quietFrom} quietTo={settings.quietTo} />;
 }
 
@@ -60,7 +61,7 @@ function Loaded() {
   if (settings === undefined) {
     return (
       <div className="mt-6">
-        <Quiet>Loading…</Quiet>
+        <Loading />
       </div>
     );
   }
@@ -148,7 +149,7 @@ function Areas() {
   const [renaming, setRenaming] = useState<{ id: string; name: string }>();
   const [removing, setRemoving] = useState<string>();
   const [error, setError] = useState<string>();
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
 
   async function run(change: () => Promise<unknown>) {
     setError(undefined);
@@ -272,7 +273,7 @@ const AWAY_AFTER_MS = 100_000;
 function Machinery() {
   const data = useQuery(api.viewer.system, {});
   const now = useNow();
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   const { jobs } = data;
   const rows: [string, string][] = [
     [
@@ -323,7 +324,7 @@ function Machinery() {
 function Connections() {
   const data = useQuery(api.viewer.system, {});
   const [copied, setCopied] = useState(false);
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   return (
     <div className="space-y-4">
       {data.mcpUrl ? (

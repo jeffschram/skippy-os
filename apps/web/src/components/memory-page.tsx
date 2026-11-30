@@ -9,6 +9,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { itemHref } from "./item-href";
 import { OwnerPage } from "./owner-page";
 import { button, problem, Quiet, showTime, Tag, words } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * Memory: what is worth remembering, and the people, companies and goals it is
@@ -151,7 +152,7 @@ function Saved({ kind }: { kind?: Kind }) {
       </label>
       {list.status === "LoadingFirstPage" ? (
         <div className="mt-6">
-          <Quiet>Loading…</Quiet>
+          <Loading />
         </div>
       ) : list.results.length === 0 ? (
         <div className="mt-6">
@@ -298,7 +299,7 @@ function People() {
       {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
       {data === undefined ? (
         <div className="mt-6">
-          <Quiet>Loading…</Quiet>
+          <Loading />
         </div>
       ) : data.people.length === 0 ? (
         <div className="mt-6">
@@ -327,7 +328,7 @@ function People() {
 
 function Companies() {
   const data = useQuery(api.viewerMemory.companies);
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   if (data.companies.length === 0) return <Quiet>No companies yet. One is added when a person is said to work there.</Quiet>;
   return (
     <ul className="space-y-3">
@@ -382,7 +383,7 @@ function Goals() {
 }
 
 function GoalList({ goals }: { goals?: FunctionReturnType<typeof api.viewerMemory.goals>["goals"] }) {
-  if (goals === undefined) return <Quiet>Loading…</Quiet>;
+  if (goals === undefined) return <Loading />;
   if (goals.length === 0) return <Quiet>No goals yet.</Quiet>;
   const data = { goals };
   return (

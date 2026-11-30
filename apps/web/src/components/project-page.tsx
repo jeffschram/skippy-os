@@ -18,6 +18,7 @@ import { BudgetPart, OptionsPart } from "./project-parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * One project: its status and history, phases, tasks and notes, and the parts
@@ -48,7 +49,7 @@ function Opened({ slug }: { slug: string }) {
   const page = useQuery(api.viewer.project, { slug, now: useNow() });
   // Edit swaps the summary and badges for the form and the selectors.
   const [editing, setEditing] = useState(false);
-  if (page === undefined) return <Quiet>Loading…</Quiet>;
+  if (page === undefined) return <Loading />;
   if (page === null) {
     return (
       <div>

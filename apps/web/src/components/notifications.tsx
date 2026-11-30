@@ -3,7 +3,8 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
-import { button, problem, Quiet, showTime } from "./parts";
+import { button, problem, showTime } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * Notifications on this device. A device asks for them here; Skippy OS then
@@ -116,7 +117,7 @@ export function NotificationSettings({ quietFrom, quietTo }: { quietFrom: number
       setNote(result.status === "pending" ? "Sent. It should arrive in a few seconds." : `Not sent: ${result.reason ?? result.status}.`);
     });
 
-  if (data === undefined || device === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined || device === undefined) return <Loading />;
   const on = Boolean(device.endpoint && data.devices.some((entry) => entry.endpoint === device.endpoint));
   const hours = [...Array(24).keys()];
   return (

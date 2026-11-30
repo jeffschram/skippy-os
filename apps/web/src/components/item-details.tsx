@@ -15,8 +15,9 @@ import { Background, ChatSection, DetailsWindow, WindowButtons, WindowLayout } f
 import { ITEM_TYPES, itemHref } from "./item-href";
 import { Files } from "./files";
 import { CompanyView, EventView, GoalView, KnowledgeView, PersonView, RecurrenceView } from "./details-views";
-import { button, problem, Quiet, ReminderField, remindText, remindValue, showDay, showTime, Tag, words } from "./parts";
+import { button, problem, ReminderField, remindText, remindValue, showDay, showTime, Tag, words } from "./parts";
 import { useNow } from "./use-now";
+import { Loading } from "./loading-screen";
 
 /**
  * The details of something in Memory (a note, link, memory, decision,
@@ -80,7 +81,7 @@ function Loaded({ type, id, onClose }: { type: ItemType; id: string; onClose: ()
   const bundle = useQuery(api.viewerMemory.item, { type, id, now: useNow() });
   // The window opens for reading. Edit swaps in the form; saving or cancelling comes back here.
   const [editing, setEditing] = useState(false);
-  if (bundle === undefined) return <Quiet>Loading…</Quiet>;
+  if (bundle === undefined) return <Loading />;
   if (bundle === null) return <Missing onClose={onClose} />;
   const kind = type === "knowledge" ? words((bundle.record as Knowledge).kind) : type === "recurrence" ? "repeating" : type;
   const done = () => setEditing(false);

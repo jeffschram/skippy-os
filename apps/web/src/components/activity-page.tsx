@@ -8,6 +8,7 @@ import { InboxPanel } from "./capture";
 import { IngestedPanel } from "./ingested";
 import { OwnerPage } from "./owner-page";
 import { button, Quiet, showTime } from "./parts";
+import { Loading } from "./loading-screen";
 
 /**
  * The inbox of captures waiting to be filed, what the ingestion passes made
@@ -39,7 +40,7 @@ export function ActivityPage() {
 /** Every ingestion pass, newest first: when, what it read, how much it made, and what it said. */
 function Passes() {
   const data = useQuery(api.viewer.ingestion, { runs: 30 });
-  if (data === undefined) return <Quiet>Loading…</Quiet>;
+  if (data === undefined) return <Loading />;
   if (data.runs.length === 0) return <Quiet>No ingestion pass has run yet.</Quiet>;
   return (
     <ul className="space-y-4">
@@ -108,7 +109,7 @@ function Log() {
         {passes ? (
           <Passes />
         ) : data === undefined ? (
-          <Quiet>Loading…</Quiet>
+          <Loading />
         ) : data.events.length === 0 ? (
           <Quiet>Nothing here yet.</Quiet>
         ) : (

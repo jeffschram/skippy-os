@@ -15,9 +15,10 @@ import { itemHref } from "./item-href";
 import { MarkdownText } from "./markdown";
 import type { ScreenAction } from "./chat-screen";
 import { button, problem, Tag } from "./parts";
+import { Loading } from "./loading-screen";
 
 // A2UI's components are web components, so a screen is drawn in the browser only, and its code loads only when a reply has one.
-const ChatScreen = dynamic(() => import("./chat-screen"), { ssr: false, loading: () => <p className="text-sm text-foreground/60">Loading…</p> });
+const ChatScreen = dynamic(() => import("./chat-screen"), { ssr: false, loading: () => <Loading /> });
 
 /**
  * The parts of a chat that the chat beside every page and a details window
