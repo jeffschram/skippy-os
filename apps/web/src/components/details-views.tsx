@@ -31,7 +31,7 @@ const link = "underline underline-offset-2";
 function Title({ children, tags }: { children: ReactNode; tags?: ReactNode }) {
   return (
     <div>
-      <h2 className="text-xl leading-snug font-semibold text-balance">{children}</h2>
+      <h2 className="text-xl leading-snug font-bold tracking-[-0.01em] text-balance">{children}</h2>
       {tags ? <div className="mt-2 flex flex-wrap gap-1.5">{tags}</div> : null}
     </div>
   );

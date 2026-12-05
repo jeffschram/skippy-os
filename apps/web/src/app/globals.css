@@ -1,27 +1,53 @@
 @import "tailwindcss";
 
-/* Placeholder colors only. The visual style has not been decided yet. */
+/*
+ * The look: a warm grey desk with white cards on it, near-black ink, and one
+ * colour per project for its dots and icons. Black marks what is on or chosen
+ * (the current page, Done, send). Plus Jakarta Sans throughout.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3f3f1;
+  --foreground: #111111;
+  --card: #ffffff;
+  --line: #e6e5e1;
+  --muted: #6e6d69;
+  --tag-orange: #f0703a;
+  --tag-yellow: #e9ad26;
+  --tag-green: #3dbe5e;
+  --tag-blue: #4a9df0;
+  --tag-pink: #e35bd8;
+  --tag-violet: #8b6cf0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-tag-orange: var(--tag-orange);
+  --color-tag-yellow: var(--tag-yellow);
+  --color-tag-green: var(--tag-green);
+  --color-tag-blue: var(--tag-blue);
+  --color-tag-pink: var(--tag-pink);
+  --color-tag-violet: var(--tag-violet);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0e0e0d;
+    --foreground: #ededea;
+    --card: #1a1a19;
+    --line: #2d2d2a;
+    --muted: #9c9b96;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /*

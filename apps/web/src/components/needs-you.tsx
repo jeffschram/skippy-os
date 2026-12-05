@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowSquareOut, Check, HandPalm, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, Check, X } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { itemHref } from "./item-href";
-import { fromToday, Panel, Quiet, showDay, showTime } from "./parts";
+import { card, Dot, fromToday, Panel, primaryButton, Quiet, roundButton, showDay, showTime, toneOf } from "./parts";
+import type { ReactNode } from "react";
 import { useNow } from "./use-now";
 
 /**
@@ -22,20 +23,20 @@ export function NeedsYou() {
   const resolve = useMutation(api.viewer.resolveFlag);
   if (!data) return null;
   return (
-    <Panel title="Needs you" icon={HandPalm}>
+    <Panel title="Needs you" note={data.items.length > 0 ? `${data.items.length} open` : undefined} bare>
       {data.items.length === 0 ? (
         <Quiet>Nothing needs you right now.</Quiet>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-2.5">
           {data.items.map((item) => {
             if (item.kind === "flag") {
               const href = item.about ? itemHref(item.about.type, item.about.id) : undefined;
               const close = (status: "done" | "dismissed") => void resolve({ id: item.id as Id<"flags">, status });
               return (
-                <li key={item.id} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{item.title}</p>
-                    {item.detail ? <p className="mt-0.5 text-sm text-foreground/70">{item.detail}</p> : null}
+                <Item key={item.id} tone={toneOf(item.about?.type === "project" ? item.about.id : undefined)}>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{item.title}</p>
+                    {item.detail ? <p className="mt-0.5 text-sm text-muted">{item.detail}</p> : null}
                     {href || item.links.length > 0 ? (
                       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         {href && item.about ? (
@@ -52,80 +53,97 @@ export function NeedsYou() {
                       </p>
                     ) : null}
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <button type="button" onClick={() => close("done")} className={iconButton} aria-label={`Done: ${item.title}`} title="Done">
-                      <Check aria-hidden size={18} />
-                    </button>
+                  <div className="flex shrink-0 items-center gap-2 self-center">
                     <button
                       type="button"
                       onClick={() => close("dismissed")}
-                      className={iconButton}
+                      className={roundButton}
                       aria-label={`Dismiss: ${item.title}`}
                       title="Dismiss"
                     >
-                      <X aria-hidden size={18} />
+                      <X aria-hidden size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => close("done")}
+                      className={`inline-flex items-center gap-1.5 ${primaryButton}`}
+                      aria-label={`Done: ${item.title}`}
+                      title="Done"
+                    >
+                      <Check aria-hidden size={14} weight="bold" />
+                      <span className="max-sm:hidden">Done</span>
                     </button>
                   </div>
-                </li>
+                </Item>
               );
             }
             if (item.kind === "plan_due") {
               return (
-                <li key={`plan:${item.slug}`}>
-                  <Link href={`/projects/${item.slug}`} className="font-medium underline underline-offset-2">
+                <Item key={`plan:${item.slug}`} tone={toneOf(item.slug)}>
+                  <div className="min-w-0 flex-1">
+                  <Link href={`/projects/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
                     {item.title}
                   </Link>{" "}
                   is {fromToday(item.date)}
-                  <span className="text-foreground/60"> · {showDay(item.date)}</span>
-                  <p className="mt-1 text-sm text-foreground/70">
+                  <span className="text-muted"> · {showDay(item.date)}</span>
+                  <p className="mt-1 text-sm text-muted">
                     {item.open === 1 ? "One thing is" : `${item.open} things are`} still to arrange.
                   </p>
-                </li>
+                  </div>
+                </Item>
               );
             }
             if (item.kind === "project_health") {
               return (
-                <li key={`health:${item.slug}`}>
-                  <Link href={`/projects/${item.slug}`} className="font-medium underline underline-offset-2">
+                <Item key={`health:${item.slug}`} tone={toneOf(item.slug)}>
+                  <div className="min-w-0 flex-1">
+                  <Link href={`/projects/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
                     {item.title}
                   </Link>{" "}
                   is {item.health === "blocked" ? "blocked" : "at risk"}
-                  {item.since ? <span className="text-foreground/60"> · since {showTime(item.since)}</span> : null}
-                  {item.note ? <p className="mt-1 line-clamp-2 text-sm text-foreground/70">{item.note}</p> : null}
-                </li>
+                  {item.since ? <span className="text-muted"> · since {showTime(item.since)}</span> : null}
+                  {item.note ? <p className="mt-1 line-clamp-2 text-sm text-muted">{item.note}</p> : null}
+                  </div>
+                </Item>
               );
             }
             if (item.kind === "projects_quiet") {
               const more = item.count - item.titles.length;
               return (
-                <li key="quiet">
-                  <Link href="/projects" className="font-medium underline underline-offset-2">
+                <Item key="quiet">
+                  <div className="min-w-0 flex-1">
+                  <Link href="/projects" className="font-semibold underline-offset-2 hover:underline">
                     {item.count === 1 ? "A project has" : `${item.count} projects have`} gone quiet
                   </Link>
-                  <p className="mt-1 text-sm text-foreground/70">
+                  <p className="mt-1 text-sm text-muted">
                     {item.titles.join(", ")}
                     {more > 0 ? ` and ${more} more` : ""}: no status report lately.
                   </p>
-                </li>
+                  </div>
+                </Item>
               );
             }
             if (item.kind === "pass_failed") {
               return (
-                <li key="pass">
-                  <Link href="/activity" className="font-medium underline underline-offset-2">
+                <Item key="pass" tone="var(--tag-orange)">
+                  <div className="min-w-0 flex-1">
+                  <Link href="/activity" className="font-semibold underline-offset-2 hover:underline">
                     The {item.pass ? `${item.pass} ` : ""}ingestion pass failed
                   </Link>
-                  <span className="text-foreground/60"> · {showTime(item.at)}</span>
-                  {item.note ? <p className="mt-1 line-clamp-2 text-sm text-foreground/70">{item.note}</p> : null}
-                </li>
+                  <span className="text-muted"> · {showTime(item.at)}</span>
+                  {item.note ? <p className="mt-1 line-clamp-2 text-sm text-muted">{item.note}</p> : null}
+                  </div>
+                </Item>
               );
             }
             return (
-              <li key="mini">
-                <span className="font-medium">The Mac mini has not checked in</span>
-                <span className="text-foreground/60"> · since {showTime(item.since)}</span>
-                <p className="mt-1 text-sm text-foreground/70">Chats wait until it is back.</p>
-              </li>
+              <Item key="mini" tone="var(--tag-orange)">
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold">The Mac mini has not checked in</span>
+                  <span className="text-muted"> · since {showTime(item.since)}</span>
+                  <p className="mt-1 text-sm text-muted">Chats wait until it is back.</p>
+                </div>
+              </Item>
             );
           })}
         </ul>
@@ -134,4 +152,12 @@ export function NeedsYou() {
   );
 }
 
-const iconButton = "grid size-8 place-items-center rounded-md border border-foreground/20 text-foreground/70 hover:bg-foreground/5 hover:text-foreground";
+/** One thing that needs the owner, on its own card, with its project's dot level with the first line. */
+function Item({ tone, children }: { tone?: string; children: ReactNode }) {
+  return (
+    <li className={`flex items-start gap-3.5 py-4 pr-4 pl-5 ${card}`}>
+      <Dot tone={tone ?? "var(--foreground)"} />
+      {children}
+    </li>
+  );
+}

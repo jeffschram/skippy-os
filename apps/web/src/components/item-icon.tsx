@@ -85,7 +85,8 @@ export function WorkMark({ className = "size-4" }: { className?: string }) {
 
 /**
  * The small icon before an item's title: the work mark for a work meeting,
- * else one picked from its words, else its kind's own. Sized to sit in a line of text.
+ * else one picked from its words, else its kind's own. Sized to sit in a line
+ * of text, or as a `mark`: filled, in its project's `tone`, beside a card.
  */
 export function ItemIcon({
   kind,
@@ -93,16 +94,26 @@ export function ItemIcon({
   location,
   work,
   size = "row",
+  tone,
 }: {
   kind: keyof typeof FALLBACK;
   title: string;
   location?: string;
   work?: boolean;
-  size?: "row" | "small" | "title";
+  size?: "row" | "small" | "title" | "mark";
+  tone?: string;
 }) {
-  const box = size === "title" ? "mr-2 size-5 align-[-0.1em]" : size === "small" ? "mr-1 size-3.5 align-[-0.15em]" : "mr-1.5 size-4 align-[-0.15em]";
+  const box =
+    size === "mark"
+      ? "size-[22px]"
+      : size === "title"
+        ? "mr-2 size-5 align-[-0.1em]"
+        : size === "small"
+          ? "mr-1 size-3.5 align-[-0.15em]"
+          : "mr-1.5 size-4 align-[-0.15em]";
   if (work) return <WorkMark className={box} />;
   const picked = iconKind(title, location);
   const Shown = picked ? ICONS[picked] : FALLBACK[kind];
+  if (size === "mark") return <Shown aria-hidden weight="fill" className={`shrink-0 ${box}`} style={{ color: tone ?? "var(--foreground)" }} />;
   return <Shown aria-hidden className={`inline-block shrink-0 text-foreground/55 ${box}`} />;
 }

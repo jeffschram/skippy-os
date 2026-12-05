@@ -21,7 +21,7 @@ export function DetailsWindow({ label, onClose, children }: { label: string; onC
         aria-modal="true"
         aria-label={label}
         onClick={(event) => event.stopPropagation()}
-        className="mx-auto flex h-full w-full max-w-3xl flex-col bg-background p-6 sm:rounded-lg sm:border sm:border-foreground/15"
+        className="mx-auto flex h-full w-full max-w-3xl flex-col bg-card p-6 sm:rounded-2xl sm:border sm:border-line"
       >
         {children}
       </div>
@@ -29,12 +29,12 @@ export function DetailsWindow({ label, onClose, children }: { label: string; onC
   );
 }
 
-const iconButton = "inline-flex size-10 items-center justify-center rounded-lg border sm:size-9";
-const off = "border-foreground/20 text-foreground/70 hover:bg-foreground/5 hover:text-foreground";
+const iconButton = "inline-flex size-10 items-center justify-center rounded-full border sm:size-9";
+const off = "border-line bg-card text-foreground/70 hover:bg-foreground/5 hover:text-foreground";
 const on = "border-foreground bg-foreground text-background hover:bg-foreground/85";
 
 /**
- * A square button in the window's top row that is on or off: Done, Chat,
+ * A round button in the window's top row that is on or off: Done, Chat,
  * Edit. On, it is filled. `fixed` is for one that shows a state it cannot
  * change, such as an event that is over.
  */
@@ -149,7 +149,7 @@ export function WindowLayout({ header, record, chat, rest }: { header: ReactNode
 
 /** The chat's part of the window: it takes the height the other parts leave, down to a small minimum. */
 export function ChatSection({ children }: { children: ReactNode }) {
-  return <section className="flex flex-1 flex-col border-t border-foreground/15 pt-4 in-data-[pane=chat]:border-t-0 in-data-[pane=chat]:pt-0">{children}</section>;
+  return <section className="flex flex-1 flex-col border-t border-line pt-4 in-data-[pane=chat]:border-t-0 in-data-[pane=chat]:pt-0">{children}</section>;
 }
 
 /**
@@ -162,7 +162,7 @@ export function Background({ parts, children }: { parts: string[]; children: Rea
   const named = parts.map((part, index) => (index === 0 ? part : part.toLowerCase()));
   const label = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`;
   return (
-    <section className="border-t border-foreground/15 pt-4">
+    <section className="border-t border-line pt-4">
       <details>
         <summary className="cursor-pointer text-sm font-medium text-foreground/60">{label}</summary>
         <div className="mt-4 space-y-5">{children}</div>

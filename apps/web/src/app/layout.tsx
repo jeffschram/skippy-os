@@ -1,9 +1,13 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { LoadingScreen } from "@/components/loading-screen";
 import { Logo } from "@/components/logo";
 import "./globals.css";
+
+/** The one typeface, served from this site. The stylesheet picks it up through --font-jakarta. */
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   title: "Skippy OS",
@@ -23,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a19" },
   ],
   colorScheme: "light dark",
 };
@@ -32,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   // The Convex address is public: the browser connects to it directly.
   const convexUrl = process.env.CONVEX_URL;
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`h-full antialiased ${jakarta.variable}`}>
       <body className="min-h-full">
         {convexUrl ? (
           <ClerkProvider telemetry={false}>

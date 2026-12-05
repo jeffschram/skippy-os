@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { OwnerPage } from "./owner-page";
-import { button, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, words } from "./parts";
+import { button, card, Dot, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, toneOf, words } from "./parts";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -40,7 +40,7 @@ function Board() {
   const code = current.filter((project) => project.kind === "code");
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Projects</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Projects</h1>
       <NewProject />
       {projects.length === 0 ? (
         <div className="mt-6">
@@ -51,7 +51,7 @@ function Board() {
       )}
       {code.length > 0 ? (
         <div className="mt-10">
-          <h2 className="text-lg font-semibold">Code</h2>
+          <h2 className="text-lg font-bold tracking-[-0.01em]">Code</h2>
           <Rows projects={code} />
         </div>
       ) : null}
@@ -69,7 +69,7 @@ function Board() {
 
 function Rows({ projects }: { projects: Project[] }) {
   return (
-    <ul className="mt-4 divide-y divide-foreground/10 border-y border-foreground/10">
+    <ul className="mt-4 grid gap-2.5 md:grid-cols-2">
       {projects.map((project) => (
         <Row key={project.slug} project={project} />
       ))}
@@ -108,7 +108,7 @@ function NewProject() {
     }
   }
 
-  const field = "rounded-md border border-foreground/20 bg-background px-2 py-1.5 text-sm";
+  const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
   return (
     <form onSubmit={submit} className="mt-4">
       <div className="flex flex-wrap gap-2">
@@ -157,19 +157,22 @@ function Row({ project }: { project: Project }) {
   const about = plan ? project.summary : (project.statusNote ?? project.summary);
   const next = nextLine(project);
   return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={`/projects/${project.slug}`} className="font-semibold underline-offset-2 hover:underline">
-          {project.title}
-        </Link>
-        {project.finish && project.finish !== "tasks" ? <Tag>{FINISHES[project.finish].label}</Tag> : null}
-        {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
-        {project.status !== "active" && !(plan && project.status === "idea") ? <Tag>{words(project.status)}</Tag> : null}
-        {project.health ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
-        {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
+    <li className={`relative flex items-start gap-3.5 py-4 pr-4 pl-5 hover:border-foreground/25 ${card}`}>
+      <Dot tone={toneOf(project.slug)} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Link href={`/projects/${project.slug}`} className="font-semibold after:absolute after:inset-0 after:rounded-xl">
+            {project.title}
+          </Link>
+          {project.finish && project.finish !== "tasks" ? <Tag>{FINISHES[project.finish].label}</Tag> : null}
+          {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
+          {project.status !== "active" && !(plan && project.status === "idea") ? <Tag>{words(project.status)}</Tag> : null}
+          {project.health ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
+          {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
+        </div>
+        {next ? <p className="mt-1 truncate text-sm">{next}</p> : null}
+        {about ? <p className="mt-0.5 line-clamp-1 text-sm text-muted">{about}</p> : null}
       </div>
-      {next ? <p className="mt-1 truncate text-sm">{next}</p> : null}
-      {about ? <p className="mt-0.5 line-clamp-1 text-sm text-foreground/60">{about}</p> : null}
     </li>
   );
 }

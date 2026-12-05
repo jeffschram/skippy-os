@@ -1,6 +1,5 @@
 "use client";
 
-import { Scales, Wallet } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
@@ -20,7 +19,7 @@ type Page = NonNullable<FunctionReturnType<typeof api.viewer.project>>;
 type Decision = Page["decisions"][number];
 type Budget = Page["budget"];
 
-const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 const quiet = "text-sm text-foreground/60 underline underline-offset-2";
 
 /** A money box's text as a number: blank is none, and anything else must read as an amount. */
@@ -62,7 +61,7 @@ export function OptionsPart({ project, decisions }: { project: string; decisions
   }
 
   return (
-    <Panel title="Options" icon={Scales} note={open.length > 0 ? `${open.length} to decide` : undefined}>
+    <Panel title="Options" note={open.length > 0 ? `${open.length} to decide` : undefined}>
       {decisions.length === 0 ? <Quiet>Nothing to decide yet. Add a question, then the options to weigh.</Quiet> : null}
       <div className="space-y-8">
         {[...open, ...decided].map((decision) => (
@@ -231,7 +230,7 @@ function OptionCard({ decision, option }: { decision: Decision; option: Decision
 
   if (editing) {
     return (
-      <li className="rounded-md border border-foreground/15 p-3">
+      <li className="rounded-xl border border-line bg-card p-3">
         <form onSubmit={submit} className="space-y-2">
           <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} required aria-label="Option" className={`w-full ${field}`} />
           <div className="flex gap-2">
@@ -255,7 +254,7 @@ function OptionCard({ decision, option }: { decision: Decision; option: Decision
   }
 
   return (
-    <li className={`flex flex-col rounded-md border p-3 ${isChosen ? "border-green-700/50" : "border-foreground/15"}`}>
+    <li className={`flex flex-col rounded-md border p-3 ${isChosen ? "border-green-700/50" : "border-line"}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">
           {option.url ? (
@@ -366,7 +365,7 @@ export function BudgetPart({ project, budget }: { project: string; budget: Budge
   }
 
   return (
-    <Panel title="Budget" icon={Wallet} note={toBuy > 0 ? `${toBuy} to buy` : undefined}>
+    <Panel title="Budget" note={toBuy > 0 ? `${toBuy} to buy` : undefined}>
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
         <span>
           Planned <span className="font-medium">{showMoney(budget.planned)}</span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { Bell, Desktop, Funnel, PlugsConnected, SquaresFour } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
@@ -13,35 +12,35 @@ import { Loading } from "./loading-screen";
 
 /** The owner-wide settings: the time zone dates are read in, the home address directions start from, and when a quiet project is flagged. */
 
-const field = "rounded-md border border-foreground/20 bg-background px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 export function SettingsPage() {
   return (
     <OwnerPage>
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Settings</h1>
       <Loaded />
       <div className="mt-12">
-        <Panel title="Areas" icon={SquaresFour}>
+        <Panel title="Areas">
           <Areas />
         </Panel>
       </div>
       <div className="mt-12">
-        <Panel title="Notifications" icon={Bell}>
+        <Panel title="Notifications">
           <NotificationsPanel />
         </Panel>
       </div>
       <div className="mt-12">
-        <Panel title="Ingestion" icon={Funnel}>
+        <Panel title="Ingestion">
           <IngestionRules />
         </Panel>
       </div>
       <div className="mt-12">
-        <Panel title="Mac mini" icon={Desktop}>
+        <Panel title="Mac mini">
           <Machinery />
         </Panel>
       </div>
       <div className="mt-12">
-        <Panel title="Connections" icon={PlugsConnected}>
+        <Panel title="Connections">
           <Connections />
         </Panel>
       </div>

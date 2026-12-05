@@ -1,33 +1,70 @@
-import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 /** Small pieces the dashboard pages share. */
 
-export const button = "rounded-md border border-foreground/20 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5";
+/** A pill button with an outline: the everyday button. */
+export const button = "rounded-full border border-line bg-card px-4 py-1.5 text-sm font-semibold hover:bg-foreground/5 disabled:opacity-50";
+/** The black pill for the one thing a form or row is for: Save, Done, Send. */
+export const primaryButton = "rounded-full bg-foreground px-4 py-1.5 text-sm font-semibold text-background hover:bg-foreground/85 disabled:opacity-40";
+/** A round button holding one icon, outlined, as in the top bar. */
+export const roundButton =
+  "inline-grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-foreground/70 hover:bg-foreground/5 hover:text-foreground";
+
+/** A pill in a row of choices: black when it is the one chosen. */
+export const chip = (on: boolean) =>
+  `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-foreground text-background" : "border border-line bg-card text-foreground/70 hover:text-foreground"}`;
+
+/** A white card on the grey desk. */
+export const card = "rounded-xl border border-line bg-card";
 
 /** A done box's look: the same grey tick for a task or an event, however it got ticked. */
 export const doneBox = (done: boolean) => `size-4 shrink-0 ${done ? "accent-neutral-500" : ""}`;
 
-export function Panel({ title, icon: TitleIcon, note, children }: { title: string; icon: Icon; note?: ReactNode; children: ReactNode }) {
+/**
+ * A section of a page: its name in bold over what it holds, which sits on a
+ * white card unless it is `bare` and brings cards of its own.
+ */
+export function Panel({ title, note, bare, children }: { title: string; note?: ReactNode; bare?: boolean; children: ReactNode }) {
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-4 border-b border-foreground/15 pb-2">
-        <h2 className="text-lg font-semibold">
-          <TitleIcon aria-hidden size="1.15em" className="mr-2 inline-block align-[-0.2em] text-foreground/60" />
-          {title}
-        </h2>
-        {note ? <div className="text-sm text-foreground/60">{note}</div> : null}
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-lg font-bold tracking-[-0.01em]">{title}</h2>
+        {note ? <div className="text-sm font-medium text-muted">{note}</div> : null}
       </div>
-      <div className="mt-4">{children}</div>
+      <div className={bare ? "mt-3" : `mt-3 p-5 ${card}`}>{children}</div>
     </section>
   );
 }
 
-export const Quiet = ({ children }: { children: ReactNode }) => <p className="text-sm text-foreground/60">{children}</p>;
+/** The colours a project's dots and icons come in. */
+const TONES = ["var(--tag-orange)", "var(--tag-green)", "var(--tag-blue)", "var(--tag-yellow)", "var(--tag-pink)", "var(--tag-violet)"];
+
+/**
+ * A project's colour, or an area's: picked from its name, so the same project
+ * always has the same one wherever it shows. Things that belong to neither are ink.
+ */
+export function toneOf(name: string | null | undefined): string {
+  if (!name) return "var(--foreground)";
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return TONES[hash % TONES.length];
+}
+
+/** The small round dot that carries a project's colour, level with the first line beside it. */
+export function Dot({ tone, className = "" }: { tone: string; className?: string }) {
+  return <span aria-hidden className={`mt-[0.45em] size-2 shrink-0 rounded-full ${className}`} style={{ backgroundColor: tone }} />;
+}
+
+export const Quiet = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
 
 /** A stored day such as 2026-11-27, shown as "Fri, Nov 27" whatever zone the browser is in. */
 export function showDay(date: string): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** A stored day written out, such as "Monday, November 30", for a heading. */
+export function showLongDay(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 }
 
 /** How far a day is from today: "today", "tomorrow", "in 12 days", "3 days ago". */
@@ -107,14 +144,15 @@ export function staleNote(project: { stale: boolean; daysSinceStatus?: number })
 }
 
 const HEALTH_STYLE: Record<string, string> = {
-  on_track: "border-green-700/40 text-green-800 dark:text-green-300",
-  at_risk: "border-amber-600/50 text-amber-800 dark:text-amber-300",
-  blocked: "border-red-600/50 text-red-700 dark:text-red-300",
+  on_track: "bg-green-600/10 text-green-800 dark:text-green-300",
+  at_risk: "bg-orange-500/15 text-orange-800 dark:text-orange-300",
+  blocked: "bg-red-600/10 text-red-700 dark:text-red-300",
 };
 
+/** A small pill: a project's health in its colour, anything else in grey. */
 export function Tag({ kind, children }: { kind?: string; children: ReactNode }) {
   return (
-    <span className={`rounded border px-1.5 py-0.5 text-xs ${(kind && HEALTH_STYLE[kind]) || "border-foreground/20 text-foreground/70"}`}>
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${(kind && HEALTH_STYLE[kind]) || "bg-foreground/[0.06] text-foreground/70"}`}>
       {children}
     </span>
   );

@@ -12,7 +12,7 @@ import { Loading } from "./loading-screen";
  * iPhone the browser only allows this once the site is on the Home Screen.
  */
 
-const field = "rounded-md border border-foreground/20 bg-background px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 const canPush = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 

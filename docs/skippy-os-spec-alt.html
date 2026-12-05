@@ -515,13 +515,19 @@
     <li><strong>Chat beside every page</strong> <span class="tag new">decided 2026-11-29</span>, drawn in Paper (Home, chat sidebar, phone swipe panes, Project). Every page has three panes: the pages, the page, and the chat.
       <ul>
         <li><strong>1024 pixels and wider:</strong> the pages are in the top bar and the chat is a sidebar on the right, 400 pixels (440 from 1280), the full height of the screen. The page's column is centred in the room left. The page and the chat together are at most 1440 pixels wide and centred, so a wider screen has equal room before the page and after the chat; the chat stays put while the page scrolls (added 2026-11-29, at the owner's request).</li>
-        <li><strong>Narrower:</strong> the three sit in one row that snaps to each: the pages in a sheet on the left (80% of the width, the page darkened beside it), the page in the middle, where it opens, and the chat on the right, the full width. Each pane has a bar at the top with "‹ Pages", its name over three dots for where it sits, and "Chats ›" (or "Chat ›"); the links are there for anyone who does not swipe. A sideways swipe always changes pane.</li>
+        <li><strong>Narrower:</strong> the three sit in one row that snaps to each: the pages in a sheet on the left (80% of the width, the page darkened beside it), the page in the middle, where it opens, and the chat on the right, the full width. Each pane has a bar at the top: a round ☰ button for the pages, a switch between the page and its chat (Home | Chats, Project | Chat) with the one showing in black, and a round + that starts a new chat (in an open chat, a round ‹ goes back to the list). The buttons are there for anyone who does not swipe. A sideways swipe always changes pane.</li>
         <li><strong>What the chat shows:</strong> on every page but a project's, the chats started on Home, newest first, each with a line of its latest words, over the box with the Chat / Capture / Hold switch. Sending in Chat starts a chat and opens it there. New chat puts the cursor in the box. A chat opened from the list, or from anywhere by <code>?chat=&lt;id&gt;</code>, takes the list's place, with "All chats" to go back; on a phone it brings the chat pane in. On a project's page it is the project's one chat, with "Project chat" as the way back from an older chat opened there.</li>
         <li><strong>What went:</strong> the docked box, the chat window over the page, Home's Chats panel, and the project page's Chat button and Details / Chat halves. Details windows still open over everything.</li>
         <li>Built in <code>owner-page.tsx</code> (the panes) and <code>chat-side.tsx</code> (the chat); the list's latest words come from <code>viewerChat.chats</code>. Not yet tried on an iPhone, where the row is sized to the part of the screen the keyboard leaves.</li>
       </ul>
     </li>
-    <li>Screens drawn so far are in <a href="mockups/b-screens.html">mockups/b-screens.html</a>. Colors and type are placeholders; visual style is a later round.</li>
+    <li><strong>The look</strong> <span class="tag new">decided 2026-12-05</span>, drawn in Paper ("v2" screens, from the owner's inspiration boards) and built the same day. A warm grey desk (<code>#F3F3F1</code>) with white cards on it, thin warm edges, 12-pixel corners and near-black ink; Plus Jakarta Sans throughout, headings bold and slightly tight. Black marks what is on or chosen: the current page in the top bar's row of pills, the pane switch, Done, send, and the owner's chat bubbles. Buttons are pills; icon buttons are round and outlined. Each project has a colour (orange, green, blue, yellow, pink or violet, picked from its name so it never changes), shown as a dot on Needs you, chat and project cards, and on the icons in the day's timeline. A dot or icon sits level with its card's first line, never centred in the card.
+      <ul>
+        <li><strong>Today, Upcoming and the Agenda</strong> are a timeline: one card per thing, its time inside on the left ("9:30 AM", "All day", "Due today", "Overdue"), the title and a line under it, and a round tick on the right that turns black when done. The thing's icon sits outside the card in its project's colour, lined up with the section's heading, and a dotted line joins the icons down the day.</li>
+        <li><strong>The app icon</strong> is the S mark in white on an ink tile; the top bar shows the tile, and phones add the name beside it.</li>
+        <li>Built in <code>globals.css</code> (the colours), <code>parts.tsx</code> (cards, pills, project colours), <code>timeline.tsx</code>, <code>owner-page.tsx</code> and <code>chat-side.tsx</code>. Dark mode keeps the same parts on a near-black desk.</li>
+      </ul>
+    </li>
   </ul>
 </details>
 
@@ -915,7 +921,6 @@
     <li><strong>Meaning-based search</strong> waits until word search is seen to miss something.</li>
     <li><strong>Draft replies</strong> from ingestion wait for a week of real runs.</li>
     <li><strong>Agents reading a file's contents</strong> waits for a decided way to do it, with one exception, built on 2026-11-23: images and PDFs attached to a chat message are read by that chat's session. A file on a record or a capture is still only named to an agent.</li>
-    <li><strong>The visual style round</strong> is its own piece of work, kept apart from this build.</li>
   </ul>
   <h3>Left, and whose it is</h3>
   <ul>
@@ -944,6 +949,7 @@
   <summary>Decided</summary>
   <table>
     <tr><th>Date</th><th>Decision</th></tr>
+    <tr><td>2026-12-05</td><td>The look: white cards on a warm grey desk, black for what is chosen, Plus Jakarta Sans, a colour per project, and Today, Upcoming and the Agenda as a timeline of cards with coloured icons. See "The look" under Pages.</td></tr>
     <tr><td>2026-11-18</td><td>Stack: Next.js, React, shadcn/ui, Convex. Fresh project, borrowing from <code>skippy-mcp-and-app</code>.</td></tr>
     <tr><td>2026-11-19</td><td>The Claude desktop and iOS apps are the main workspace. Skippy is the knowledge system plus the dashboard.</td></tr>
     <tr><td>2026-11-19</td><td>Projects live in Claude Projects (life/general) and Claude Code folders (code)</td></tr>

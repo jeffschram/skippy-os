@@ -122,7 +122,7 @@ export function Files({ type, id, folded }: { type: EntityType; id: string; fold
   if (folded) {
     if (!data || data.files.length === 0) return null;
     return (
-      <section className="border-t border-foreground/15 pt-4">
+      <section className="border-t border-line pt-4">
         <details>
           <summary className="cursor-pointer text-sm font-medium text-foreground/60">
             Files <span className="font-normal">· {data.files.length}</span>

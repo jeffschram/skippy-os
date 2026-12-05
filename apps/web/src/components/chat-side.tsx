@@ -1,17 +1,17 @@
 "use client";
 
-import { CaretLeft, CaretRight, ChatCircle, ChatsCircle, Plus } from "@phosphor-icons/react";
+import { CaretLeft, List, Plus } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { EntityType } from "@skippy/shared";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NewChatBox } from "./capture";
 import { ChatBox, Messages, replyIsComing, type Chat } from "./chat-thread";
 import { ItemChat } from "./chats-about";
 import { chatHref, itemHref } from "./item-href";
-import { problem, Quiet, showTime, showWhen } from "./parts";
+import { card, Dot, problem, Quiet, roundButton, showTime, showWhen, toneOf } from "./parts";
 import { Loading } from "./loading-screen";
 
 /**
@@ -26,11 +26,24 @@ import { Loading } from "./loading-screen";
 /** The record whose one chat the side shows instead of the list, such as a project. */
 export type ChatAbout = { type: EntityType; id: string };
 
-const linkQuiet = "text-foreground/60 underline underline-offset-2";
+const linkQuiet = "font-medium text-muted underline underline-offset-2 hover:text-foreground";
 /** The foot the box sits in: clear of a phone's home bar, and as far off the bottom as the top bar is off the top on a wide screen. */
 const foot = "shrink-0 px-4 pt-2 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] lg:px-6 lg:pb-6";
 
-export function ChatSide({ about, pageLabel, onToPage }: { about?: ChatAbout; pageLabel: string; onToPage: () => void }) {
+export function ChatSide({
+  about,
+  pageLabel,
+  onToPage,
+  onToPages,
+  newSignal,
+}: {
+  about?: ChatAbout;
+  pageLabel: string;
+  onToPage: () => void;
+  onToPages: () => void;
+  /** Goes up each time the page's + button asks for a new chat. */
+  newSignal?: number;
+}) {
   const params = useSearchParams();
   const id = params.get("chat");
   const path = usePathname();
@@ -50,14 +63,39 @@ export function ChatSide({ about, pageLabel, onToPage }: { about?: ChatAbout; pa
     setFocus((count) => count + 1);
   };
 
+  // The page's + button: the chat pane comes in with a fresh box to write in, closing any open chat.
+  useEffect(() => {
+    if (newSignal && id) back();
+    // Only when the signal moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSignal]);
+
   const label = about ? "Chat" : "Chats";
-  const newButton = about ? undefined : <NewChatButton onClick={newChat} />;
+  const bar = (left: ReactNode, right?: ReactNode) => (
+    <PaneBar on="chat" pageLabel={pageLabel} chatLabel={label} onPage={onToPage} onChat={() => undefined} left={left} right={right} />
+  );
+  const pages = (
+    <PaneButton label="Pages" onClick={onToPages}>
+      <List aria-hidden size={18} />
+    </PaneButton>
+  );
+  const newRound = about ? undefined : (
+    <PaneButton label="Start a new chat" onClick={newChat}>
+      <Plus aria-hidden size={18} />
+    </PaneButton>
+  );
 
   if (id) {
+    const backLabel = about ? "Project chat" : "All chats";
     return (
       <Frame
-        phone={<PaneBar at={2} title={label} left={<PaneLink back onClick={back}>{about ? "Project chat" : "All chats"}</PaneLink>} right={newButton} />}
-        wide={<SideHeader left={<PaneLink back onClick={back}>{about ? "Project chat" : "All chats"}</PaneLink>} right={newButton} />}
+        phone={bar(
+          <PaneButton label={`Back to ${backLabel.toLowerCase()}`} onClick={back}>
+            <CaretLeft aria-hidden size={18} />
+          </PaneButton>,
+          newRound,
+        )}
+        wide={<SideHeader left={<BackLink onClick={back}>{backLabel}</BackLink>} right={about ? undefined : <NewChatButton onClick={newChat} />} />}
       >
         <OpenChat key={id} id={id} />
       </Frame>
@@ -65,22 +103,16 @@ export function ChatSide({ about, pageLabel, onToPage }: { about?: ChatAbout; pa
   }
   if (about) {
     return (
-      <Frame
-        phone={<PaneBar at={2} title={label} left={<PaneLink back onClick={onToPage}>{pageLabel}</PaneLink>} />}
-        wide={<SideHeader left={<Title icon={<ChatCircle aria-hidden size={20} className="text-foreground/60" />}>Chat</Title>} />}
-      >
+      <Frame phone={bar(pages)} wide={<SideHeader left={<Title>Chat</Title>} />}>
         <ItemChat type={about.type} id={about.id} side placeholder="Ask about this project" />
       </Frame>
     );
   }
   return (
-    <Frame
-      phone={<PaneBar at={2} title={label} left={<PaneLink back onClick={onToPage}>{pageLabel}</PaneLink>} right={newButton} />}
-      wide={<SideHeader left={<Title icon={<ChatsCircle aria-hidden size={20} className="text-foreground/60" />}>Chats</Title>} right={newButton} />}
-    >
+    <Frame phone={bar(pages, newRound)} wide={<SideHeader left={<Title>Chats</Title>} right={<NewChatButton onClick={newChat} />} />}>
       <ChatList />
       <div className={foot}>
-        <NewChatBox focusSignal={focus} />
+        <NewChatBox focusSignal={focus + (newSignal ?? 0)} />
       </div>
     </Frame>
   );
@@ -90,29 +122,33 @@ export function ChatSide({ about, pageLabel, onToPage }: { about?: ChatAbout; pa
 function Frame({ phone, wide, children }: { phone: ReactNode; wide: ReactNode; children: ReactNode }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-foreground/15 lg:hidden">{phone}</div>
-      <div className="hidden shrink-0 border-b border-foreground/15 lg:block">{wide}</div>
+      <div className="shrink-0 border-b border-line bg-card lg:hidden">{phone}</div>
+      <div className="hidden shrink-0 border-b border-line bg-card lg:block">{wide}</div>
       {children}
     </div>
   );
 }
 
-/** The sidebar's header on a wide screen, its row level with the top bar beside it. */
+/** The sidebar's header on a wide screen, as tall as the top bar beside it. */
 function SideHeader({ left, right }: { left: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex min-h-[4.75rem] items-center justify-between gap-3 px-6 pt-7 pb-3">
+    <div className="flex h-[4.5rem] items-center justify-between gap-3 px-6">
       {left}
       {right}
     </div>
   );
 }
 
-function Title({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function Title({ children }: { children: ReactNode }) {
+  return <h2 className="text-lg font-bold tracking-[-0.01em]">{children}</h2>;
+}
+
+function BackLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <h2 className="flex items-center gap-2 text-lg font-semibold">
-      {icon}
+    <button type="button" onClick={onClick} className="-mx-1 flex items-center gap-1 rounded-md px-1 py-2 text-[0.9375rem] font-semibold text-foreground/70 hover:text-foreground">
+      <CaretLeft aria-hidden size={18} className="shrink-0" />
       {children}
-    </h2>
+    </button>
   );
 }
 
@@ -122,46 +158,67 @@ function NewChatButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       title="Start a new chat"
-      className="button-size inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/20 px-3 py-1.5 text-sm font-medium hover:bg-foreground/5"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-semibold hover:bg-foreground/5"
     >
       <Plus aria-hidden size={16} />
-      <span className="lg:hidden">New</span>
-      <span className="max-lg:hidden">New chat</span>
+      New chat
+    </button>
+  );
+}
+
+/** A round button in the pane bar, holding one icon. */
+export function PaneButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={`${roundButton} size-10`}>
+      {children}
     </button>
   );
 }
 
 /**
- * The bar at the top of each pane on a phone: where a swipe right goes on the
- * left, this pane's name over three dots for where it sits in the row, and on
- * the right where a swipe left goes, or the pane's own button. The links are
- * there for anyone who does not swipe.
+ * The bar at the top of each pane on a phone: a round button on each side and,
+ * between them, a switch between the page and its chat, with the one showing
+ * in black. The sheet of pages is a swipe to the left of the page, or the
+ * button with three lines. The switch and buttons are there for anyone who does not swipe.
  */
-export function PaneBar({ at, title, left, right }: { at: 0 | 1 | 2; title: string; left?: ReactNode; right?: ReactNode }) {
+export function PaneBar({
+  on,
+  pageLabel,
+  chatLabel,
+  onPage,
+  onChat,
+  left,
+  right,
+}: {
+  on: "page" | "chat";
+  pageLabel: string;
+  chatLabel: string;
+  onPage: () => void;
+  onChat: () => void;
+  left?: ReactNode;
+  right?: ReactNode;
+}) {
+  const side = (name: "page" | "chat", text: string, onClick: () => void) => (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={on === name ? "page" : undefined}
+      className={`min-w-0 truncate rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold ${on === name ? "bg-foreground text-background" : "text-foreground/70"}`}
+    >
+      {text}
+    </button>
+  );
   return (
-    <div className="grid h-14 grid-cols-[6.5rem_1fr_6.5rem] items-center px-4">
+    <div className="grid h-14 grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3 px-4">
       <div className="flex justify-start">{left}</div>
-      <div className="flex flex-col items-center gap-1.5">
-        <span className="button-size text-[1.0625rem] leading-5 font-semibold">{title}</span>
-        <span aria-hidden className="flex items-center gap-1">
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className={`h-[5px] rounded-full ${dot === at ? "w-3.5 bg-foreground" : "w-[5px] bg-foreground/20"}`} />
-          ))}
-        </span>
-      </div>
+      <nav aria-label="Panes" className="flex justify-center">
+        <div className="button-size inline-flex min-w-0 rounded-full bg-foreground/[0.06] p-0.5">
+          {side("page", pageLabel, onPage)}
+          {side("chat", chatLabel, onChat)}
+        </div>
+      </nav>
       <div className="flex justify-end">{right}</div>
     </div>
-  );
-}
-
-/** A link in the pane bar to the pane beside, or back out of an open chat. */
-export function PaneLink({ back, onClick, children }: { back?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className="button-size -mx-1 flex min-w-0 items-center gap-0.5 rounded-md px-1 py-2 text-[0.9375rem] text-foreground/60 hover:text-foreground">
-      {back ? <CaretLeft aria-hidden size={18} className="shrink-0" /> : null}
-      <span className="truncate">{children}</span>
-      {back ? null : <CaretRight aria-hidden size={18} className="shrink-0" />}
-    </button>
   );
 }
 
@@ -183,23 +240,26 @@ function ChatList() {
     );
   }
   return (
-    <ul className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain py-2">
+    <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-y-contain p-4">
       {data.chats.map((chat) => {
-        const about = chat.scope.kind === "item" && chat.scope.record ? chat.scope.record.title : undefined;
+        const record = chat.scope.kind === "item" ? chat.scope.record : undefined;
         return (
           <li key={chat.id}>
-            <Link href={chatHref(chat.id)} scroll={false} className="block px-6 py-3 hover:bg-foreground/5">
-              <span className="flex items-baseline gap-3">
-                <span className="min-w-0 flex-1 truncate text-base font-medium">{chat.title}</span>
-                <span className="shrink-0 text-xs text-foreground/60">{showWhen(chat.updatedAt)}</span>
-              </span>
-              {about || chat.preview ? (
-                <span className="mt-0.5 block truncate text-sm text-foreground/60">
-                  {about ? <span className="font-medium text-foreground/70">{about}</span> : null}
-                  {about && chat.preview ? " · " : null}
-                  {chat.preview}
+            <Link href={chatHref(chat.id)} scroll={false} className={`flex items-start gap-3 px-4 py-3 hover:border-foreground/25 ${card}`}>
+              <Dot tone={toneOf(record?.type === "project" ? record.id : undefined)} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-3">
+                  <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{chat.title}</span>
+                  <span className="shrink-0 text-xs font-medium text-muted">{showWhen(chat.updatedAt)}</span>
                 </span>
-              ) : null}
+                {record || chat.preview ? (
+                  <span className="mt-0.5 block truncate text-sm text-muted">
+                    {record ? <span className="font-medium text-foreground/70">{record.type === "project" ? record.id : record.title}</span> : null}
+                    {record && chat.preview ? " · " : null}
+                    {chat.preview}
+                  </span>
+                ) : null}
+              </span>
             </Link>
           </li>
         );
@@ -250,44 +310,47 @@ function Conversation({ chat }: { chat: Chat }) {
   const recordHref = record ? itemHref(record.type, record.id) : undefined;
   return (
     <>
-      <div className="shrink-0 border-b border-foreground/15 px-6 py-3">
-        <h3 className="text-base font-semibold">{chat.title}</h3>
-        <p className="mt-0.5 text-xs text-foreground/60">
-          {record ? (
-            <>
-              About the {record.type}{" "}
-              {recordHref ? (
-                <Link href={recordHref} scroll={false} className="underline underline-offset-2">
-                  {record.title}
-                </Link>
-              ) : (
-                record.title
-              )}
-            </>
-          ) : (
-            "An idea chat"
-          )}
-          {chat.messages[0] ? ` · started ${showTime(chat.messages[0].at)}` : ""}
-          {chat.continuedAt ? ` · continued in Claude ${showTime(chat.continuedAt)}` : ""}
-          {chat.state === "archived" ? " · archived" : ""}
-        </p>
-        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {chat.state === "archived" ? (
-            <button type="button" onClick={() => attempt(() => archive({ chatId: chat.id, restore: true }))} className={linkQuiet}>
-              Bring it back
-            </button>
-          ) : (
-            <>
-              <button type="button" disabled={busy} onClick={() => attempt(() => brief({ chatId: chat.id }))} className={`${linkQuiet} disabled:opacity-40`}>
-                Continue in Claude
+      <div className="flex shrink-0 items-start gap-3 border-b border-line px-6 py-3">
+        <Dot tone={toneOf(record?.type === "project" ? record.id : undefined)} />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-bold">{chat.title}</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            {record ? (
+              <>
+                About the {record.type}{" "}
+                {recordHref ? (
+                  <Link href={recordHref} scroll={false} className="underline underline-offset-2">
+                    {record.title}
+                  </Link>
+                ) : (
+                  record.title
+                )}
+              </>
+            ) : (
+              "An idea chat"
+            )}
+            {chat.messages[0] ? ` · started ${showTime(chat.messages[0].at)}` : ""}
+            {chat.continuedAt ? ` · continued in Claude ${showTime(chat.continuedAt)}` : ""}
+            {chat.state === "archived" ? " · archived" : ""}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {chat.state === "archived" ? (
+              <button type="button" onClick={() => attempt(() => archive({ chatId: chat.id, restore: true }))} className={linkQuiet}>
+                Bring it back
               </button>
-              <button type="button" onClick={() => attempt(() => archive({ chatId: chat.id }))} className={linkQuiet}>
-                Archive
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button type="button" disabled={busy} onClick={() => attempt(() => brief({ chatId: chat.id }))} className={`${linkQuiet} disabled:opacity-40`}>
+                  Continue in Claude
+                </button>
+                <button type="button" onClick={() => attempt(() => archive({ chatId: chat.id }))} className={linkQuiet}>
+                  Archive
+                </button>
+              </>
+            )}
+          </div>
+          {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
         </div>
-        {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
       </div>
       <Messages chat={chat} boxed plain />
       <div className={foot}>

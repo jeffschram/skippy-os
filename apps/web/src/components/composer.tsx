@@ -170,12 +170,12 @@ export function Composer({
           setOver(false);
           add([...event.dataTransfer.files]);
         }}
-        className={`rounded-2xl border bg-background px-3 pt-3 pb-2.5 shadow-sm focus-within:border-foreground/45 ${over ? "border-foreground/60 bg-foreground/5" : "border-foreground/20"}`}
+        className={`rounded-2xl border bg-card px-3 pt-3 pb-2.5 shadow-sm focus-within:border-foreground/45 ${over ? "border-foreground/60 bg-foreground/5" : "border-line"}`}
       >
         {files.length > 0 ? (
           <ul className="mb-2 flex flex-wrap gap-2">
             {files.map((file, index) => (
-              <li key={`${file.name}-${file.lastModified}-${index}`} className="flex max-w-full items-center gap-2 rounded-lg border border-foreground/15 py-1 pr-1 pl-1.5 text-sm">
+              <li key={`${file.name}-${file.lastModified}-${index}`} className="flex max-w-full items-center gap-2 rounded-lg border border-line py-1 pr-1 pl-1.5 text-sm">
                 {file.type.startsWith("image/") ? (
                   // A picture still on this device: there is no address for the image component to load it from.
                   // eslint-disable-next-line @next/next/no-img-element
@@ -237,7 +237,7 @@ export function Composer({
             onClick={() => picker.current?.click()}
             aria-label={accept ? "Add an image or a PDF" : "Add a file"}
             title={accept ? "Add an image or a PDF" : "Add a file"}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/20 text-foreground/70 hover:bg-foreground/5 hover:text-foreground disabled:opacity-40 sm:size-9"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-foreground/70 hover:bg-foreground/5 hover:text-foreground disabled:opacity-40 sm:size-9"
           >
             <Plus aria-hidden size={18} />
           </button>

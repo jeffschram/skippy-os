@@ -19,7 +19,7 @@ type Calendar = FunctionReturnType<typeof api.viewer.calendar>;
 export type EventItem = Calendar["events"][number];
 export type RecurrenceItem = Calendar["recurrences"][number];
 
-const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 /** "3:00 PM – 4:00 PM", "all day", or "until Sat, Nov 28" for one that runs over days. */
 export function eventTime(event: EventItem): string {
@@ -36,7 +36,7 @@ export const eventIsOver = (event: EventItem, now: number) => Date.parse(event.o
  * Whether an event is done, and the tick that marks it. It is done once it is
  * over by the clock; before then the owner can tick it off early, or take that back.
  */
-function useEventDone(event: EventItem) {
+export function useEventDone(event: EventItem) {
   const mark = useMutation(api.viewer.markEventDone);
   const over = eventIsOver(event, useNow());
   const done = over || event.doneAt !== undefined;
@@ -357,7 +357,7 @@ function NewEvent({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-3 rounded-md border border-foreground/15 p-4">
+    <form onSubmit={submit} className="mt-3 space-y-3 rounded-xl border border-line bg-card p-4">
       <input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="What is it" aria-label="Event title" className={`w-full ${field}`} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <input type="date" value={day} onChange={(event) => setDay(event.target.value)} required aria-label="Day" className={field} />
@@ -405,7 +405,7 @@ function NewRecurrence({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-3 rounded-md border border-foreground/15 p-4">
+    <form onSubmit={submit} className="mt-3 space-y-3 rounded-xl border border-line bg-card p-4">
       <input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="What comes round, such as Pay the water bill" aria-label="Title" className={`w-full ${field}`} />
       <RuleFields draft={draft} onChange={setDraft} />
       <div className="flex flex-wrap items-center gap-2 text-sm">

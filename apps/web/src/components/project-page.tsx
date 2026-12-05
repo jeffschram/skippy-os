@@ -1,6 +1,6 @@
 "use client";
 
-import { Article, CalendarBlank, CheckSquare, Files as FilesIcon, Flag, NotePencil, PencilSimple, Steps } from "@phosphor-icons/react";
+import { PencilSimple } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
@@ -12,7 +12,7 @@ import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
-import { button, FINISHES, PARTS } from "./parts";
+import { button, Dot, FINISHES, PARTS, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
 import { BudgetPart, OptionsPart } from "./project-parts";
 import { ClaudeHome } from "./projects-board";
@@ -33,7 +33,7 @@ type Project = Page["project"];
 
 const STATUSES = ["idea", "active", "paused", "completed", "archived"] as const;
 const HEALTHS = ["on_track", "at_risk", "blocked"] as const;
-const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 export function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -53,7 +53,7 @@ function Opened({ slug }: { slug: string }) {
   if (page === null) {
     return (
       <div>
-        <h1 className="text-2xl font-semibold">No such project</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such project</h1>
         <p className="mt-3">
           Nothing is filed under <code className="font-mono text-sm">{slug}</code>.{" "}
           <Link href="/projects" className="underline underline-offset-2">
@@ -80,7 +80,7 @@ function Opened({ slug }: { slug: string }) {
     </>
   );
   const tasks = (
-    <Panel title={plan ? "To arrange" : "Tasks"} icon={CheckSquare} note={`${page.openTasks.length} open`}>
+    <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
       {page.openTasks.length === 0 ? (
         <Quiet>{plan ? (project.stage === "intention" ? "Nothing to arrange yet: add what needs booking or deciding." : "Everything is done.") : "Nothing open."}</Quiet>
       ) : (
@@ -103,8 +103,12 @@ function Opened({ slug }: { slug: string }) {
   return (
     <div className="space-y-10">
       <div>
+        <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted">
+          <Dot tone={toneOf(project.slug)} className="mt-0" />
+          {project.slug}
+        </p>
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-2xl font-semibold">{editing ? "Edit project" : project.title}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{editing ? "Edit project" : project.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
             <ToggleButton active={editing} label={editing ? "Stop editing" : "Edit"} onClick={() => setEditing(!editing)}>
               <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
@@ -135,7 +139,6 @@ function Opened({ slug }: { slug: string }) {
               {project.parts.map((part) => (
                 <Tag key={part}>{PARTS[part]}</Tag>
               ))}
-              <span className="font-mono text-xs text-foreground/60">{project.slug}</span>
             </div>
             <ClaudeHome home={project.claudeHome} />
           </>
@@ -161,7 +164,7 @@ function Opened({ slug }: { slug: string }) {
         )}
 
         {plan && page.recentUpdates.length === 0 ? null : (
-          <Panel title="Status" icon={Flag}>
+          <Panel title="Status">
             {page.recentUpdates.length === 0 ? (
               <Quiet>No status reports yet. Claude adds one when it works on this project.</Quiet>
             ) : (
@@ -185,7 +188,7 @@ function Opened({ slug }: { slug: string }) {
 
         {plan && page.phases.length === 0 ? null : <Phases project={project.slug} phases={page.phases} />}
 
-        <Panel title="Files" icon={FilesIcon}>
+        <Panel title="Files">
           <Files type="project" id={project.slug} />
         </Panel>
 
@@ -200,7 +203,7 @@ function Events({ events, title }: { events: Page["events"]; title: string }) {
   const days = new Map<string, Page["events"]>();
   for (const event of events) days.set(event.start.date, [...(days.get(event.start.date) ?? []), event]);
   return (
-    <Panel title={title} icon={CalendarBlank} note={`${events.length} ${events.length === 1 ? "event" : "events"}`}>
+    <Panel title={title} note={`${events.length} ${events.length === 1 ? "event" : "events"}`}>
       {events.length === 0 ? <Quiet>No times or bookings yet. Events filed under this project show here, by day.</Quiet> : null}
       <div className="space-y-6">
         {[...days].map(([day, list]) => (
@@ -422,7 +425,7 @@ function Phases({ project, phases }: { project: string; phases: Page["phases"] }
   }
 
   return (
-    <Panel title="Phases" icon={Steps}>
+    <Panel title="Phases">
       {phases.length === 0 ? <Quiet>No phases. Add one to lay out a plan.</Quiet> : null}
       <ol className="space-y-2">
         {phases.map((phase, index) => (
@@ -659,7 +662,7 @@ function Description({ project }: { project: Project }) {
 
   if (draft === undefined) {
     return (
-      <Panel title="Description" icon={Article} note={edit}>
+      <Panel title="Description" note={edit}>
         {text ? (
           <div>
             <div className={long && !open ? "relative max-h-96 overflow-hidden" : undefined}>
@@ -680,7 +683,7 @@ function Description({ project }: { project: Project }) {
   }
 
   return (
-    <Panel title="Description" icon={Article}>
+    <Panel title="Description">
       <form onSubmit={submit}>
         <div className="mb-2 flex gap-4 text-sm" role="tablist">
           {(["Write", "Preview"] as const).map((label) => {
@@ -757,7 +760,7 @@ function Notes({ project }: { project: Project & { notesPad: string } }) {
   }
 
   return (
-    <Panel title="Notes" icon={NotePencil}>
+    <Panel title="Notes">
       <form onSubmit={submit}>
         <textarea
           value={text}

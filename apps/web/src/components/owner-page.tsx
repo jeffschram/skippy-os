@@ -1,15 +1,16 @@
 "use client";
 
 import { SignInButton, SignOutButton, UserButton, useAuth } from "@clerk/nextjs";
+import { Brain, CalendarBlank, Folders, GearSix, House, List, Plus, Pulse } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChatSide, PaneBar, PaneLink, type ChatAbout } from "./chat-side";
+import { ChatSide, PaneBar, PaneButton, type ChatAbout } from "./chat-side";
 import { ItemDetails } from "./item-details";
 import { LoadingScreen } from "./loading-screen";
-import { Logo } from "./logo";
+import { Logo, Tile } from "./logo";
 import { ServiceWorker } from "./notifications";
 import { button } from "./parts";
 import { TaskDetails } from "./task-details";
@@ -26,12 +27,12 @@ import { TaskDetails } from "./task-details";
 
 
 const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/projects", label: "Projects" },
-  { href: "/agenda", label: "Agenda" },
-  { href: "/memory", label: "Memory" },
-  { href: "/activity", label: "Activity" },
-  { href: "/settings", label: "Settings" },
+  { href: "/", label: "Home", icon: House },
+  { href: "/projects", label: "Projects", icon: Folders },
+  { href: "/agenda", label: "Agenda", icon: CalendarBlank },
+  { href: "/memory", label: "Memory", icon: Brain },
+  { href: "/activity", label: "Activity", icon: Pulse },
+  { href: "/settings", label: "Settings", icon: GearSix },
 ];
 
 /**
@@ -127,6 +128,8 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
   const side = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<Pane>("page");
+  // Goes up each time the page's + button asks the chat pane for a new chat.
+  const [fresh, setFresh] = useState(0);
 
   function go(pane: Pane, smooth = true) {
     const left = pane === "pages" ? 0 : pane === "page" ? page.current?.offsetLeft : side.current?.offsetLeft;
@@ -184,47 +187,63 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
     >
       <nav
         aria-label="Pages"
-        className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-foreground/15 px-6 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] lg:hidden"
+        className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-card px-4 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] lg:hidden"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2">
           <Logo />
           <TestCopy />
         </div>
-        <ul className="mt-8">
+        <ul className="mt-8 space-y-1">
           {NAV.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={here(item.href) ? "page" : undefined}
                 onClick={() => go("page")}
-                className={`block py-3 text-lg ${here(item.href) ? "font-semibold" : "text-foreground/70"}`}
+                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-lg font-semibold ${here(item.href) ? "bg-foreground text-background" : "text-foreground/75"}`}
               >
+                <item.icon aria-hidden size={22} weight={here(item.href) ? "fill" : "regular"} />
                 {item.label}
               </Link>
             </li>
           ))}
         </ul>
-        <div className="mt-auto pt-6">
+        <div className="mt-auto px-2 pt-6">
           <UserButton />
         </div>
       </nav>
       <div ref={page} className="max-lg:relative max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always lg:min-w-0 lg:flex-1">
         <div key={path} className="max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-y-contain">
-          <div className="sticky top-0 z-30 border-b border-foreground/15 bg-background pt-[env(safe-area-inset-top)] lg:hidden">
+          <div className="sticky top-0 z-30 border-b border-line bg-card pt-[env(safe-area-inset-top)] lg:hidden">
             <PaneBar
-              at={1}
-              title={pageLabel}
+              on="page"
+              pageLabel={pageLabel}
+              chatLabel={chat ? "Chat" : "Chats"}
+              onPage={() => undefined}
+              onChat={() => go("chat")}
               left={
-                <PaneLink back onClick={() => go("pages")}>
-                  Pages
-                </PaneLink>
+                <PaneButton label="Pages" onClick={() => go("pages")}>
+                  <List aria-hidden size={18} />
+                </PaneButton>
               }
-              right={<PaneLink onClick={() => go("chat")}>{chat ? "Chat" : "Chats"}</PaneLink>}
+              right={
+                chat ? undefined : (
+                  <PaneButton
+                    label="Start a new chat"
+                    onClick={() => {
+                      setFresh((count) => count + 1);
+                      go("chat");
+                    }}
+                  >
+                    <Plus aria-hidden size={18} />
+                  </PaneButton>
+                )
+              }
             />
           </div>
-          <div className={`mx-auto w-full px-6 pt-8 pb-16 max-lg:pt-6 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
-            <TopBar />
-            <main className="mt-10 max-lg:mt-0">{children}</main>
+          <TopBar />
+          <div className={`mx-auto w-full px-6 pt-10 pb-16 max-lg:pt-6 max-lg:px-4 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
+            <main>{children}</main>
           </div>
         </div>
         <button
@@ -241,9 +260,9 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
       <aside
         ref={side}
         aria-label="Chat"
-        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-foreground/15 xl:w-[440px] min-[1440px]:border-r"
+        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
       >
-        <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} />
+        <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} onToPages={() => go("pages")} newSignal={fresh} />
       </aside>
     </div>
   );
@@ -254,7 +273,7 @@ function TestCopy() {
   return (
     <span
       title="This is the test copy on this computer. It has its own data and its own sign-in, and the Mac mini does not answer chats here."
-      className="rounded border border-amber-600/60 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+      className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300"
     >
       Test copy
     </span>
@@ -282,28 +301,38 @@ function Wall({ children }: { children: ReactNode }) {
   );
 }
 
-/** The name, the pages and the account button, in a row. A narrower screen has the sheet instead. */
+/**
+ * The bar across the top of the page on a wide screen: the app's tile, the
+ * pages as a row of pills with the one showing in black, and the account
+ * button. It stays put as the page scrolls, level with the chat's header. A
+ * narrower screen has the sheet instead.
+ */
 function TopBar() {
   const path = usePathname();
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const look = (href: string) =>
-    here(href) ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground";
   return (
-    <header className="flex items-center justify-between gap-6 max-lg:hidden">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link href="/" className="flex">
-          <Logo />
+    <header className="sticky top-0 z-30 grid h-[4.5rem] grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-line bg-card px-6 max-lg:hidden xl:px-8">
+      <div className="flex items-center gap-3">
+        <Link href="/" className="flex" aria-label="Skippy OS, Home">
+          <Tile />
         </Link>
         <TestCopy />
-        <nav aria-label="Pages" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={here(item.href) ? "page" : undefined} className={look(item.href)}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
       </div>
-      <UserButton />
+      <nav aria-label="Pages" className="flex gap-0.5 rounded-full bg-foreground/[0.06] p-1">
+        {NAV.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={here(item.href) ? "page" : undefined}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${here(item.href) ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground"}`}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="flex justify-end">
+        <UserButton />
+      </div>
     </header>
   );
 }

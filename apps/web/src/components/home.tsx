@@ -1,15 +1,14 @@
 "use client";
 
-import { CalendarBlank, CalendarDot, NewspaperClipping } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { AllDayLine, EventRow, RecurrenceRow, type EventItem, type RecurrenceItem } from "./calendar-parts";
 import { BriefingText } from "./briefing-text";
 import { NeedsYou } from "./needs-you";
 import { OwnerPage } from "./owner-page";
-import { Panel, Quiet, showDay, showTime } from "./parts";
-import { TaskItem, TaskList, type Task } from "./tasks";
+import { card, Panel, Quiet, showDay, showLongDay, showTime } from "./parts";
+import { TaskList } from "./tasks";
+import { Timeline, timeline, type Entry } from "./timeline";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -23,7 +22,7 @@ import { Loading } from "./loading-screen";
 export function Home() {
   return (
     <OwnerPage>
-      <div className="space-y-12">
+      <div className="space-y-10">
         <NeedsYou />
         <Briefing />
         <Today />
@@ -44,13 +43,9 @@ function Briefing() {
   const briefing = "text" in data ? data : null;
   const problem = "problem" in data ? data.problem : null;
   return (
-    <Panel
-      title="Briefing"
-      icon={NewspaperClipping}
-      note={briefing ? (briefing.isToday ? showDay(briefing.date) : `from ${showDay(briefing.date)}`) : undefined}
-    >
+    <Panel title="Briefing" note={briefing ? `${briefing.by} · ${briefing.isToday ? showTime(briefing.writtenAt) : `from ${showDay(briefing.date)}`}` : undefined}>
       {problem ? (
-        <p className="mb-4 rounded-md border border-red-600/40 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+        <p className="mb-4 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
           Today&apos;s briefing has not been written: the {problem.pass ? `${problem.pass} ` : ""}ingestion pass failed at {showTime(problem.at)}.
           {problem.note ? ` ${problem.note}` : ""}
         </p>
@@ -58,9 +53,6 @@ function Briefing() {
       {briefing ? (
         <>
           <BriefingText text={briefing.text} className={briefing.isToday ? "" : "text-foreground/70"} />
-          <p className="mt-3 text-xs text-foreground/60">
-            {briefing.by} · {showTime(briefing.writtenAt)}
-          </p>
         </>
       ) : null}
     </Panel>
@@ -72,64 +64,15 @@ function WeeklyReview() {
   const review = useQuery(api.viewer.weeklyReview, { now: useNow() });
   if (!review) return null;
   return (
-    <details>
-      <summary className="cursor-pointer border-b border-foreground/15 pb-2 text-lg font-semibold">
-        Weekly review <span className="text-sm font-normal text-foreground/60">· {showDay(review.date)}</span>
+    <details className={`group px-5 py-4 ${card}`}>
+      <summary className="cursor-pointer text-lg font-bold tracking-[-0.01em]">
+        Weekly review <span className="text-sm font-medium text-muted">· {showDay(review.date)}</span>
       </summary>
       <BriefingText text={review.text} className="mt-4" />
-      <p className="mt-3 text-xs text-foreground/60">
+      <p className="mt-3 text-xs text-muted">
         {review.by} · {showTime(review.writtenAt)}
       </p>
     </details>
-  );
-}
-
-/** One line in a day: an event, a task or something that recurs, with the instant it is placed at. */
-type Entry =
-  | { kind: "event"; at: number; event: EventItem }
-  | { kind: "task"; at: number; task: Task }
-  | { kind: "recurrence"; at: number; item: RecurrenceItem };
-
-const KIND_ORDER = { event: 0, task: 1, recurrence: 2 } as const;
-// A task with only a date is stored at the end of its day, so it falls after the timed things.
-// A recurrence has only a date, so it goes there too.
-const endOfDay = (date: string) => new Date(`${date}T23:59:59`).getTime();
-const taskAt = (task: Task) => Date.parse(task.due?.at ?? task.scheduledFor?.at ?? "");
-
-function timeline(events: EventItem[], tasks: Task[], recurrences: RecurrenceItem[]): Entry[] {
-  return [
-    ...events.map((event): Entry => ({ kind: "event", at: Date.parse(event.start.at), event })),
-    ...tasks.map((task): Entry => ({ kind: "task", at: taskAt(task), task })),
-    ...recurrences.map((item): Entry => ({ kind: "recurrence", at: endOfDay(item.nextDue), item })),
-  ].sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
-}
-
-const isAllDay = (entry: Entry) => entry.kind === "event" && entry.event.allDay;
-
-/** A day's entries in time order, with its all-day events folded into one line at the top, where they would sort anyway. */
-function EntryList({ entries }: { entries: Entry[] }) {
-  const allDay = entries.flatMap((entry) => (entry.kind === "event" && entry.event.allDay ? [entry.event] : []));
-  return (
-    <div className="space-y-2">
-      {allDay.length > 0 ? <AllDayLine events={allDay} /> : null}
-      <EntryRows entries={entries.filter((entry) => !isAllDay(entry))} />
-    </div>
-  );
-}
-
-function EntryRows({ entries }: { entries: Entry[] }) {
-  return (
-    <ul className="space-y-2">
-      {entries.map((entry) =>
-        entry.kind === "event" ? (
-          <EventRow key={`event:${entry.event.id}`} event={entry.event} />
-        ) : entry.kind === "recurrence" ? (
-          <RecurrenceRow key={`recurrence:${entry.item.id}`} item={entry.item} showDue />
-        ) : (
-          <TaskItem key={`task:${entry.task.id}`} task={entry.task} showProject />
-        ),
-      )}
-    </ul>
   );
 }
 
@@ -141,7 +84,7 @@ function Today() {
   const today = useQuery(api.viewer.today, { now: useNow() });
   if (today === undefined) {
     return (
-      <Panel title="Today" icon={CalendarDot}>
+      <Panel title="Today">
         <Loading />
       </Panel>
     );
@@ -150,16 +93,18 @@ function Today() {
   const entries = timeline(today.events, [...today.overdue, ...today.dueToday, ...today.scheduled], today.recurrences);
   const waiting = today.waiting.filter((task) => !task.due && !task.scheduledFor);
   return (
-    <Panel title="Today" icon={CalendarDot} note={showDay(today.date)}>
+    <Panel title="Today" note={showDay(today.date)} bare>
       {entries.length + waiting.length === 0 ? (
         <Quiet>Nothing needs you today.</Quiet>
       ) : (
         <div className="space-y-6">
-          {entries.length > 0 ? <EntryList entries={entries} /> : null}
+          {entries.length > 0 ? <Timeline entries={entries} /> : null}
           {waiting.length > 0 ? (
             <div>
-              <h3 className="mb-2 text-sm font-medium text-foreground/60">Waiting</h3>
-              <TaskList tasks={waiting} showProject />
+              <h3 className="mb-2 text-[0.9375rem] font-semibold text-foreground/80">Waiting</h3>
+              <div className={`p-5 ${card}`}>
+                <TaskList tasks={waiting} showProject />
+              </div>
             </div>
           ) : null}
         </div>
@@ -191,15 +136,23 @@ function Upcoming() {
   }
   const keys = [...days.keys()].sort();
   return (
-    <Panel title="Upcoming" icon={CalendarBlank} note={<Link href="/agenda" className="underline underline-offset-2">Agenda</Link>}>
+    <Panel
+      title="Upcoming"
+      bare
+      note={
+        <Link href="/agenda" className="hover:text-foreground">
+          Agenda →
+        </Link>
+      }
+    >
       {keys.length === 0 ? (
         <Quiet>Nothing in the next seven days.</Quiet>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-7">
           {keys.map((key) => (
             <div key={key}>
-              <h3 className="mb-2 text-sm font-medium text-foreground/60">{showDay(key)}</h3>
-              <EntryList entries={days.get(key)!} />
+              <h3 className="mb-3 text-[0.9375rem] font-semibold text-foreground/80">{showLongDay(key)}</h3>
+              <Timeline entries={days.get(key)!} />
             </div>
           ))}
         </div>

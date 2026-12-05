@@ -33,7 +33,7 @@ const STATUSES: [Task["status"], string][] = [
   ["done", "Done"],
   ["cancelled", "Cancelled"],
 ];
-const field = "w-full rounded-md border border-foreground/20 bg-background px-2 py-1.5 text-sm";
+const field = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 export function TaskDetails() {
   const id = useSearchParams().get("task");

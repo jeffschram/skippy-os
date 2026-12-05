@@ -96,14 +96,14 @@ export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; 
                     <a href={file.url} target="_blank" rel="noreferrer" title={`Open ${file.fileName}`}>
                       {/* Storage hands out an address meant for the browser to load as it is. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={file.url} alt={file.fileName} loading="lazy" className="h-28 max-w-56 rounded-lg border border-foreground/15 object-cover" />
+                      <img src={file.url} alt={file.fileName} loading="lazy" className="h-28 max-w-56 rounded-lg border border-line object-cover" />
                     </a>
                   ) : (
                     <a
                       href={file.url ?? undefined}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-2 rounded-lg border border-foreground/15 px-2.5 py-2 text-sm hover:bg-foreground/5"
+                      className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-sm hover:bg-foreground/5"
                     >
                       <FilePdf aria-hidden size={24} className="text-foreground/60" />
                       <span>
@@ -118,7 +118,7 @@ export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; 
           ) : null}
           {message.content ? (
             message.role === "user" ? (
-              <p className="rounded-2xl bg-foreground/10 px-4 py-2.5 text-base leading-7 break-words whitespace-pre-wrap text-foreground">{message.content}</p>
+              <p className="rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-base leading-7 break-words whitespace-pre-wrap text-background">{message.content}</p>
             ) : (
               <MarkdownText text={message.content} className="text-base leading-7 text-foreground/80" />
             )
@@ -162,7 +162,7 @@ export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; 
   return (
     <>
       {boxed ? (
-        <div ref={box} className={`min-h-24 flex-1 basis-0 overflow-y-auto ${plain ? "px-6 py-4" : "rounded-md border border-foreground/10 p-3"}`}>
+        <div ref={box} className={`min-h-24 flex-1 basis-0 overflow-y-auto ${plain ? "px-6 py-4" : "rounded-xl border border-line bg-card p-3"}`}>
           {list}
         </div>
       ) : (
@@ -271,7 +271,7 @@ function Status({ chat, away }: { chat: Chat; away: boolean }) {
 
 type Card = Chat["messages"][number]["cards"][number];
 type Draft = Card["draft"];
-const small = "w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const small = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 const KIND_WORDS: Record<Card["kind"], string> = {
   task: "task",
   event: "event",
@@ -297,7 +297,7 @@ function CardView({ messageId, card }: { messageId: string; card: Card }) {
   if (card.state === "accepted") {
     const href = card.result ? itemHref(card.result.type, card.result.id) : undefined;
     return (
-      <li className="rounded-md border border-foreground/15 px-3 py-2 text-sm">
+      <li className="rounded-md border border-line px-3 py-2 text-sm">
         <Tag>{words}</Tag>{" "}
         {card.result && href ? (
           <Link href={href} scroll={false} className="underline underline-offset-2">

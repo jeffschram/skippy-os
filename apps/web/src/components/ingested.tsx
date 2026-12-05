@@ -1,6 +1,5 @@
 "use client";
 
-import { TrayArrowDown } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
@@ -22,7 +21,7 @@ type Run = Ingestion["runs"][number];
 type Made = Run["made"][number];
 
 const SOURCES = { google_calendar: "Calendar", gmail: "Mail", imessage: "Messages" } as const;
-const field = "rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 const quiet = "text-sm text-foreground/60 underline underline-offset-2";
 
 /** The panel at the top of Activity, under the inbox. It shows nothing until a first pass has run. */
@@ -31,7 +30,7 @@ export function IngestedPanel() {
   if (!data || data.runs.length === 0) return null;
   const withSomething = data.runs.filter((run) => run.made.length > 0 || run.status !== "finished" || run.sources.some((source) => source.error));
   return (
-    <Panel title="Ingested" icon={TrayArrowDown} note={<Health health={data.health} />}>
+    <Panel title="Ingested" note={<Health health={data.health} />}>
       {withSomething.length === 0 ? (
         <Quiet>The latest passes read everything and made nothing new.</Quiet>
       ) : (

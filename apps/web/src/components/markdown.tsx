@@ -58,7 +58,7 @@ const components: Components = {
   blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-foreground/20 pl-3 text-foreground/70">{children}</blockquote>,
   code: ({ children }) => <code className="rounded bg-foreground/10 px-1 py-0.5 font-mono text-[0.9em]">{children}</code>,
   pre: ({ children }) => <pre className="my-3 overflow-x-auto rounded-md bg-foreground/5 p-3 text-sm [&_code]:bg-transparent [&_code]:p-0">{children}</pre>,
-  hr: () => <hr className="my-4 border-foreground/15" />,
+  hr: () => <hr className="my-4 border-line" />,
   table: ({ children }) => (
     <div className="my-3 overflow-x-auto">
       <table className="w-full border-collapse text-sm">{children}</table>

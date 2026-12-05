@@ -14,7 +14,7 @@ import { PlaceLink } from "./place";
 
 export type Task = FunctionReturnType<typeof api.viewer.today>["dueToday"][number];
 
-const field = "w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 export function TaskList({ tasks, showProject }: { tasks: Task[]; showProject?: boolean }) {
   return (

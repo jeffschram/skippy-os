@@ -4,10 +4,11 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AddToCalendar, EventRow, RecurrenceRow, type EventItem, type RecurrenceItem } from "./calendar-parts";
+import { AddToCalendar, type EventItem, type RecurrenceItem } from "./calendar-parts";
 import { OwnerPage } from "./owner-page";
 import { problem, Quiet, showDay } from "./parts";
-import { AddTask, TaskList, type Task } from "./tasks";
+import { AddTask, type Task } from "./tasks";
+import { Timeline, timeline } from "./timeline";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -128,22 +129,22 @@ function Days() {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Agenda</h1>
-        <p className="text-sm text-foreground/60">
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Agenda</h1>
+        <p className="text-sm font-medium text-muted">
           {data.tasks.length} open tasks · {whole.events.length} events ahead · {whole.recurrences.filter((item) => item.status === "active").length} repeating
         </p>
       </div>
       <AddTask />
       <AddToCalendar />
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" role="group" aria-label="View">
+        <div className="inline-flex rounded-full bg-foreground/[0.06] p-0.5 text-sm" role="group" aria-label="View">
           {VIEWS.map((item) => (
             <button
               key={item.key}
               type="button"
               aria-pressed={view === item.key}
               onClick={() => setView(item.key)}
-              className={view === item.key ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground"}
+              className={`rounded-full px-3.5 py-1.5 font-semibold ${view === item.key ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground"}`}
             >
               {item.label}
             </button>
@@ -153,7 +154,7 @@ function Days() {
           value={chosen}
           onChange={(event) => setProject(event.target.value)}
           aria-label="Project"
-          className="ml-auto rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm"
+          className="ml-auto rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm"
         >
           <option value="">All projects</option>
           <option value={NO_PROJECT}>No project</option>
@@ -168,7 +169,7 @@ function Days() {
             value={chosenArea}
             onChange={(event) => setArea(event.target.value)}
             aria-label="Area"
-            className="rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm"
+            className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm"
           >
             <option value="">All areas</option>
             <option value={NO_AREA}>No area</option>
@@ -188,28 +189,12 @@ function Days() {
         </div>
       ) : (
         <div className="mt-8 space-y-8">
-          {shown.map(([label, day, showDue]) => (
+          {shown.map(([label, day]) => (
             <section key={label}>
-              <h2 className="mb-3 border-b border-foreground/15 pb-2 text-sm font-medium text-foreground/70">
-                {label} <span className="text-foreground/50">· {count(day)}</span>
+              <h2 className="mb-3 text-[0.9375rem] font-semibold text-foreground/80">
+                {label} <span className="font-medium text-muted">· {count(day)}</span>
               </h2>
-              <div className="space-y-2">
-                {day.events.length > 0 ? (
-                  <ul className="space-y-2">
-                    {day.events.map((event) => (
-                      <EventRow key={event.id} event={event} />
-                    ))}
-                  </ul>
-                ) : null}
-                {day.recurrences.length > 0 ? (
-                  <ul className="space-y-2">
-                    {day.recurrences.map((item) => (
-                      <RecurrenceRow key={item.id} item={item} showDue={showDue} />
-                    ))}
-                  </ul>
-                ) : null}
-                {day.tasks.length > 0 ? <TaskList tasks={day.tasks} showProject /> : null}
-              </div>
+              <Timeline entries={timeline(day.events, day.tasks, day.recurrences)} />
             </section>
           ))}
         </div>
@@ -255,12 +240,12 @@ function Board({ tasks }: { tasks: Task[] }) {
             .sort((a, b) => (a.due?.at ?? a.scheduledFor?.at ?? "9").localeCompare(b.due?.at ?? b.scheduledFor?.at ?? "9"));
           return (
             <section key={column.status}>
-              <h2 className="mb-3 border-b border-foreground/15 pb-2 text-sm font-medium text-foreground/70">
+              <h2 className="mb-3 text-[0.9375rem] font-semibold text-foreground/80">
                 {column.label} <span className="text-foreground/50">· {mine.length}</span>
               </h2>
               <ul className="space-y-3">
                 {mine.map((task) => (
-                  <li key={task.id} className="rounded-md border border-foreground/15 p-3">
+                  <li key={task.id} className="rounded-xl border border-line bg-card p-3">
                     <Link href={`?task=${task.id}`} scroll={false} className="text-base underline-offset-2 hover:underline">
                       {task.title}
                     </Link>
@@ -278,7 +263,7 @@ function Board({ tasks }: { tasks: Task[] }) {
                       value={task.status}
                       onChange={(event) => move(task, event.target.value as Task["status"])}
                       aria-label={`Status of ${task.title}`}
-                      className="mt-2 rounded-md border border-foreground/20 bg-transparent px-2 py-1 text-xs"
+                      className="mt-2 rounded-lg border border-line bg-card px-2.5 py-1 text-xs"
                     >
                       <option value="todo">To do</option>
                       <option value="in_progress">In progress</option>

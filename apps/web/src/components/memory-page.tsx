@@ -8,7 +8,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { itemHref } from "./item-href";
 import { OwnerPage } from "./owner-page";
-import { button, problem, Quiet, showTime, Tag, words } from "./parts";
+import { button, card, chip, problem, Quiet, showTime, Tag, words } from "./parts";
 import { Loading } from "./loading-screen";
 
 /**
@@ -34,7 +34,7 @@ const SECTIONS = [
 ] as const;
 type Section = (typeof SECTIONS)[number]["key"];
 
-const field = "w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1.5 text-sm";
+const field = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 const isKind = (section: Section): section is Kind => (KINDS as readonly string[]).includes(section);
 const sectionHref = (section: Section) => (section === "all" ? "/memory" : `/memory/${section}`);
 
@@ -54,14 +54,14 @@ function Loaded() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Memory</h1>
-      <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Sections">
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Memory</h1>
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Sections">
         {SECTIONS.map((item) => (
           <Link
             key={item.key}
             href={sectionHref(item.key)}
             aria-current={item.key === section ? "page" : undefined}
-            className={item.key === section ? "font-semibold underline underline-offset-4" : "text-foreground/70 hover:text-foreground"}
+            className={chip(item.key === section)}
           >
             {item.label}
           </Link>
@@ -109,11 +109,11 @@ function Results({ query, section }: { query: string; section: Exclude<Section, 
   if (found === undefined) return <Quiet>Searching…</Quiet>;
   if (found.results.length === 0) return <Quiet>Nothing matches “{query}”.</Quiet>;
   return (
-    <ul className="space-y-4">
+    <ul className="space-y-2.5">
       {found.results.map((result) => {
         const href = itemHref(result.type, result.id);
         return (
-          <li key={`${result.type}:${result.id}`}>
+          <li key={`${result.type}:${result.id}`} className={`px-5 py-4 ${card}`}>
             <div className="flex flex-wrap items-baseline gap-2">
               {href ? (
                 <Link href={href} scroll={false} className="text-base font-medium underline-offset-2 hover:underline">
@@ -159,9 +159,9 @@ function Saved({ kind }: { kind?: Kind }) {
           <Quiet>{archived ? "Nothing archived here." : "Nothing saved here yet."}</Quiet>
         </div>
       ) : (
-        <ul className="mt-6 space-y-4">
+        <ul className="mt-6 space-y-2.5">
           {list.results.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className={`px-5 py-4 ${card}`}>
               <div className="flex flex-wrap items-baseline gap-2">
                 <Link href={itemHref("knowledge", item.id)!} scroll={false} className="text-base font-medium underline-offset-2 hover:underline">
                   {item.title}
@@ -229,7 +229,7 @@ function AddKnowledge({ kind }: { kind?: Kind }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md border border-foreground/15 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-card p-4">
       {kind ? null : (
         <label className="block text-sm">
           Kind
@@ -306,9 +306,9 @@ function People() {
           <Quiet>Nobody on file yet.</Quiet>
         </div>
       ) : (
-        <ul className="mt-6 space-y-3">
+        <ul className="mt-6 space-y-2.5">
           {data.people.map((person) => (
-            <li key={person.id}>
+            <li key={person.id} className={`px-5 py-4 ${card}`}>
               <div className="flex flex-wrap items-baseline gap-2">
                 <Link href={itemHref("person", person.id)!} scroll={false} className="text-base font-medium underline-offset-2 hover:underline">
                   {person.name}
@@ -331,9 +331,9 @@ function Companies() {
   if (data === undefined) return <Loading />;
   if (data.companies.length === 0) return <Quiet>No companies yet. One is added when a person is said to work there.</Quiet>;
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-2.5">
       {data.companies.map((company) => (
-        <li key={company.id}>
+        <li key={company.id} className={`px-5 py-4 ${card}`}>
           <div className="flex flex-wrap items-baseline gap-2">
             <Link href={itemHref("company", company.id)!} scroll={false} className="text-base font-medium underline-offset-2 hover:underline">
               {company.name}
@@ -387,9 +387,9 @@ function GoalList({ goals }: { goals?: FunctionReturnType<typeof api.viewerMemor
   if (goals.length === 0) return <Quiet>No goals yet.</Quiet>;
   const data = { goals };
   return (
-    <ul className="space-y-4">
+    <ul className="space-y-2.5">
       {data.goals.map((goal) => (
-        <li key={goal.id}>
+        <li key={goal.id} className={`px-5 py-4 ${card}`}>
           <div className="flex flex-wrap items-baseline gap-2">
             <Link href={itemHref("goal", goal.id)!} scroll={false} className="text-base font-medium underline-offset-2 hover:underline">
               {goal.title}

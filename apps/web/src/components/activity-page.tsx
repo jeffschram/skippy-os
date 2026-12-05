@@ -7,7 +7,7 @@ import { useState } from "react";
 import { InboxPanel } from "./capture";
 import { IngestedPanel } from "./ingested";
 import { OwnerPage } from "./owner-page";
-import { button, Quiet, showTime } from "./parts";
+import { button, card, chip, Quiet, showTime } from "./parts";
 import { Loading } from "./loading-screen";
 
 /**
@@ -43,12 +43,12 @@ function Passes() {
   if (data === undefined) return <Loading />;
   if (data.runs.length === 0) return <Quiet>No ingestion pass has run yet.</Quiet>;
   return (
-    <ul className="space-y-4">
+    <ul className={`divide-y divide-line ${card}`}>
       {data.runs.map((run) => {
         const made = run.made.filter((entry) => !entry.undone).length;
         const failed = run.status === "failed" || run.sources.some((source) => source.error);
         return (
-          <li key={run.id} className="border-b border-foreground/10 pb-4">
+          <li key={run.id} className="px-5 py-4">
             <p>
               <span className="font-medium">{showTime(run.startedAt)}</span>
               {run.pass ? ` · ${run.pass}` : ""}
@@ -84,7 +84,7 @@ function Log() {
   const data = useQuery(api.viewer.activityLog, passes ? "skip" : { limit, ...(who ? { who } : {}) });
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Activity</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Activity</h1>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="What to show">
         {FILTERS.map((filter) => (
           <button
@@ -96,12 +96,12 @@ function Log() {
               setWho(filter.who);
               setLimit(STEP);
             }}
-            className={`${button} ${!passes && who === filter.who ? "bg-foreground/10" : ""}`}
+            className={chip(!passes && who === filter.who)}
           >
             {filter.label}
           </button>
         ))}
-        <button type="button" aria-pressed={passes} onClick={() => setPasses(true)} className={`${button} ${passes ? "bg-foreground/10" : ""}`}>
+        <button type="button" aria-pressed={passes} onClick={() => setPasses(true)} className={chip(passes)}>
           Ingestion passes
         </button>
       </div>
@@ -114,9 +114,9 @@ function Log() {
           <Quiet>Nothing here yet.</Quiet>
         ) : (
           <>
-            <ul className="space-y-3">
+            <ul className={`divide-y divide-line ${card}`}>
               {data.events.map((event) => (
-                <li key={event.id} className="border-b border-foreground/10 pb-3">
+                <li key={event.id} className="px-5 py-3.5">
                   <p className="line-clamp-5 text-base">{event.summary}</p>
                   <p className="text-sm text-foreground/60">
                     {event.by} · {showTime(event.at)}

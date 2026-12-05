@@ -38,7 +38,7 @@ type Goal = ReturnType<typeof presentGoal>;
 
 const KINDS = ["note", "link", "memory", "decision", "principle", "question"] as const;
 const LABELS = ["client", "vendor", "employer", "partner", "prospect", "other"] as const;
-const field = "w-full rounded-md border border-foreground/20 bg-background px-2 py-1.5 text-sm";
+const field = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
 export function ItemDetails() {
   const param = useSearchParams().get("item");
@@ -805,7 +805,7 @@ function MentionedIn({ person }: { person: Person }) {
 
   return (
     <section>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-foreground/15 pb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-line pb-2">
         <h3 className="text-base font-semibold">
           Mentioned in <span className="text-sm font-normal text-foreground/60">· not linked yet</span>
         </h3>

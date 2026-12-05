@@ -1,6 +1,5 @@
 "use client";
 
-import { Tray } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
@@ -121,13 +120,13 @@ export function NewChatBox({ focusSignal }: { focusSignal?: number }) {
       canSend={!busy && !empty}
       tools={
         <>
-          <fieldset className="button-size inline-flex rounded-full border border-foreground/20 p-0.5">
+          <fieldset className="button-size inline-flex rounded-full bg-foreground/[0.06] p-0.5">
             <legend className="sr-only">What sending does</legend>
             {MODES.map((entry) => (
               <label
                 key={entry.id}
                 className={`cursor-pointer rounded-full px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground sm:py-1 ${
-                  mode === entry.id ? "bg-foreground font-medium text-background" : "text-foreground/70 hover:text-foreground"
+                  mode === entry.id ? "bg-foreground font-semibold text-background" : "text-foreground/70 hover:text-foreground"
                 }`}
               >
                 <input
@@ -166,7 +165,7 @@ export function InboxPanel() {
   const inbox = useQuery(api.viewer.captures, { now: useNow() });
   if (!inbox || (inbox.pending.length === 0 && inbox.held.length === 0 && inbox.recent.length === 0)) return null;
   return (
-    <Panel title="Inbox" icon={Tray} note={inbox.pending.length > 0 ? `${inbox.pending.length}${inbox.morePending ? "+" : ""} to file` : "nothing to file"}>
+    <Panel title="Inbox" note={inbox.pending.length > 0 ? `${inbox.pending.length}${inbox.morePending ? "+" : ""} to file` : "nothing to file"}>
       {inbox.pending.length > 0 ? (
         <ul className="space-y-4">
           {inbox.pending.map((capture) => (
