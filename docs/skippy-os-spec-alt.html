@@ -229,6 +229,7 @@
     <li><strong>skippy-plan-project:</strong> turn a brief into phases and tasks in Skippy</li>
     <li><strong>skippy-nightly-sweep:</strong> catch unreported activity in code projects (see below)</li>
     <li><strong>skippy-delegate:</strong> how a chat session works a task the owner handed it with "Delegate to Skippy": read the task, do what it can, report as it goes, keep the task's description current, and leave the status right when it stops (added 2026-11-24, plugin 0.7.0)</li>
+    <li><strong>shopping:</strong> how to find, compare and source something for the owner to buy: what Skippy already knows first (preferences in Memory, the project's budget and options), the need pinned down with at most one round of questions, where to look, what to check (total price, stock and delivery, who sells it, fit, returns), two to four options with links and one pick, and what goes back into Skippy (a budget line, a decision's options, or a task). It never buys, pays, signs in or puts the owner's details into a site. The owner's own preferences live in Memory, not in the skill, since the repo is public. The first skill about the owner's errands rather than Skippy itself, so its name has no <code>skippy-</code> prefix; the connector's instructions now name every skill <code>get_skill</code> lists, not just <code>skippy-</code> ones, and point a request to find or buy something at it (added 2026-12-06, plugin 0.13.0)</li>
   </ul>
 </details>
 
@@ -950,6 +951,7 @@
   <summary>Decided</summary>
   <table>
     <tr><th>Date</th><th>Decision</th></tr>
+    <tr><td>2026-12-06</td><td>At the owner's request, a <code>shopping</code> skill in the plugin, also served by <code>get_skill</code>. Skills stay in <code>plugin/skills</code> for now; managing them in the web app was discussed and set aside. A skill about the owner's errands is named for what it does, without the <code>skippy-</code> prefix, which stays for skills about Skippy itself. The method lives in the skill and the owner's preferences in Memory.</td></tr>
     <tr><td>2026-12-05</td><td>The look: white cards on a warm grey desk, black for what is chosen, Plus Jakarta Sans, a colour per project, and Today, Upcoming and the Agenda as a timeline of cards with coloured icons. See "The look" under Pages.</td></tr>
     <tr><td>2026-11-18</td><td>Stack: Next.js, React, shadcn/ui, Convex. Fresh project, borrowing from <code>skippy-mcp-and-app</code>.</td></tr>
     <tr><td>2026-11-19</td><td>The Claude desktop and iOS apps are the main workspace. Skippy is the knowledge system plus the dashboard.</td></tr>
