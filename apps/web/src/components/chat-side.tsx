@@ -123,16 +123,16 @@ function Frame({ phone, wide, children }: { phone: ReactNode; wide: ReactNode; c
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 border-b border-line bg-card lg:hidden">{phone}</div>
-      <div className="hidden shrink-0 border-b border-line bg-card lg:block">{wide}</div>
+      <div className="hidden h-[4.5rem] shrink-0 border-b border-line bg-card lg:block">{wide}</div>
       {children}
     </div>
   );
 }
 
-/** The sidebar's header on a wide screen, as tall as the top bar beside it. */
+/** The sidebar's header on a wide screen. Its frame is as tall as the top bar, border and all, so the two lines meet. */
 function SideHeader({ left, right }: { left: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex h-[4.5rem] items-center justify-between gap-3 px-6">
+    <div className="flex h-full items-center justify-between gap-3 px-6">
       {left}
       {right}
     </div>

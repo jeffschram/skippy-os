@@ -14,26 +14,17 @@ export function Mark({ className = "h-6 w-auto" }: { className?: string }) {
   );
 }
 
-/** The app icon in small: the mark in white on an ink tile, as on the Home Screen. */
-export function Tile({ big }: { big?: boolean }) {
-  return (
-    <span className={`grid shrink-0 place-items-center bg-foreground text-background ${big ? "size-10 rounded-[10px]" : "size-8 rounded-lg"}`}>
-      <Mark className={big ? "h-6 w-auto" : "h-5 w-auto"} />
-    </span>
-  );
-}
-
 /**
- * The tile, with the name beside it on phones only: from tablet width (768px) up the
- * tile stands alone. Screen readers hear "Skippy OS" either way.
+ * The mark, with the name beside it on phones only: from tablet width (768px) up the
+ * mark stands alone. Screen readers hear "Skippy OS" either way.
  */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
   const big = size === "lg";
   return (
     <span className="inline-flex items-center gap-2.5" aria-label="Skippy OS" role="img">
-      <Tile big={big} />
-      <span aria-hidden="true" className={`font-bold tracking-[-0.01em] md:hidden ${big ? "text-xl" : "text-[1.05rem]"}`}>
-        Skippy OS
+      <Mark className={big ? "h-8 w-auto" : "h-6 w-auto"} />
+      <span aria-hidden="true" className={`font-semibold tracking-[0.16em] md:hidden ${big ? "text-lg" : "text-[0.95rem]"}`}>
+        SKIPPY OS
       </span>
     </span>
   );

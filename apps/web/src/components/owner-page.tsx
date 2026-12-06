@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ChatSide, PaneBar, PaneButton, type ChatAbout } from "./chat-side";
 import { ItemDetails } from "./item-details";
 import { LoadingScreen } from "./loading-screen";
-import { Logo, Tile } from "./logo";
+import { Logo } from "./logo";
 import { ServiceWorker } from "./notifications";
 import { button } from "./parts";
 import { TaskDetails } from "./task-details";
@@ -185,6 +185,8 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
       onScroll={moved}
       className="max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:overscroll-x-none [scrollbar-width:none] lg:mx-auto lg:flex lg:max-w-[1440px] lg:items-start [&::-webkit-scrollbar]:hidden"
     >
+      {/* The top bar's band runs the whole width of the window, past the 1440-pixel column, behind the top bar and the chat's header. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-20 h-[4.5rem] border-b border-line bg-card max-lg:hidden" />
       <nav
         aria-label="Pages"
         className="flex h-full w-[80vw] max-w-80 shrink-0 snap-start snap-always flex-col overflow-y-auto overscroll-y-contain border-r border-line bg-card px-4 pt-[max(2rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] lg:hidden"
@@ -260,7 +262,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
       <aside
         ref={side}
         aria-label="Chat"
-        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
+        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
       >
         <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} onToPages={() => go("pages")} newSignal={fresh} />
       </aside>
@@ -302,7 +304,7 @@ function Wall({ children }: { children: ReactNode }) {
 }
 
 /**
- * The bar across the top of the page on a wide screen: the app's tile, the
+ * The bar across the top of the page on a wide screen: the S mark, the
  * pages as a row of pills with the one showing in black, and the account
  * button. It stays put as the page scrolls, level with the chat's header. A
  * narrower screen has the sheet instead.
@@ -314,7 +316,7 @@ function TopBar() {
     <header className="sticky top-0 z-30 grid h-[4.5rem] grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-line bg-card px-6 max-lg:hidden xl:px-8">
       <div className="flex items-center gap-3">
         <Link href="/" className="flex" aria-label="Skippy OS, Home">
-          <Tile />
+          <Logo />
         </Link>
         <TestCopy />
       </div>
