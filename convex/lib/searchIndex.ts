@@ -33,8 +33,15 @@ async function index(
   await linkPeopleNamed(ctx, { entityType, entityId }, text);
 }
 
-export const indexProject = (ctx: MutationCtx, doc: Doc<"projects">) =>
-  index(ctx, "project", doc._id, doc.title, [doc.summary, doc.description, doc.statusNote, doc.notesPad, doc.slug]);
+/** A project is found by its own words and by those of its components. */
+export async function indexProject(ctx: MutationCtx, doc: Doc<"projects">) {
+  const components = await ctx.db
+    .query("components")
+    .withIndex("by_project", (q) => q.eq("projectId", doc._id))
+    .collect();
+  const theirs = components.filter((component) => component.state !== "dropped").flatMap((component) => [component.title, component.body]);
+  await index(ctx, "project", doc._id, doc.title, [doc.summary, doc.request, doc.description, doc.statusNote, doc.notesPad, doc.slug, ...theirs]);
+}
 
 export const indexTask = (ctx: MutationCtx, doc: Doc<"tasks">) =>
   index(ctx, "task", doc._id, doc.title, [doc.description, doc.waitingOn, doc.location]);

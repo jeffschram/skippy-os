@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { OwnerPage } from "./owner-page";
-import { button, card, Dot, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, toneOf, words } from "./parts";
+import { button, card, Dot, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, THING, toneOf, words } from "./parts";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -40,11 +40,11 @@ function Board() {
   const code = current.filter((project) => project.kind === "code");
   return (
     <div>
-      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">Projects</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{THING.many}</h1>
       <NewProject />
       {projects.length === 0 ? (
         <div className="mt-6">
-          <Quiet>No projects yet. Ask Claude to add one.</Quiet>
+          <Quiet>Nothing yet. Say what you need in the box on Home.</Quiet>
         </div>
       ) : (
         <Rows projects={projects} />
@@ -140,7 +140,10 @@ function NewProject() {
 /** What comes next on a row: for a project that ends on a date, the date and what is left to arrange; otherwise the next task. */
 function nextLine(project: Project): string | undefined {
   const next = project.nextTasks[0];
-  const todo = next ? `${project.openTaskCount} to do · next: ${next.title}` : undefined;
+  const tasks = next ? `${project.openTaskCount} to do · next: ${next.title}` : undefined;
+  // What it is made of that is still moving, ahead of its tasks.
+  const moving = project.live > 0 ? `${project.live} in the works` : undefined;
+  const todo = [moving, tasks].filter(Boolean).join(" · ") || undefined;
   if (project.finish === "date") {
     const when = project.targetDate ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : (project.roughDate ?? "no date yet");
     if (project.stage === "set") return `${when} · everything is done`;
@@ -169,6 +172,7 @@ function Row({ project }: { project: Project }) {
           {project.status !== "active" && !(plan && project.status === "idea") ? <Tag>{words(project.status)}</Tag> : null}
           {project.health ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
           {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
+          {project.waiting > 0 ? <Tag kind="at_risk">{project.waiting === 1 ? "waiting on you" : `${project.waiting} waiting on you`}</Tag> : null}
         </div>
         {next ? <p className="mt-1 truncate text-sm">{next}</p> : null}
         {about ? <p className="mt-0.5 line-clamp-1 text-sm text-muted">{about}</p> : null}

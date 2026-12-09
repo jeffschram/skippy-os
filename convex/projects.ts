@@ -16,8 +16,8 @@ import {
 import { describeFile, filesOn } from "./files";
 import { detach } from "./lib/remove";
 import { indexProject } from "./lib/searchIndex";
-import { actor, claudeHome, phaseStatus, projectFinish, projectHealth, projectKindSent, projectPart, projectStatus } from "./schema";
-import { money, readParts } from "./projectParts";
+import { actor, claudeHome, phaseStatus, projectFinish, projectHealth, projectKindSent, projectStatus } from "./schema";
+import { componentsOf, money, readComponents, tally } from "./components";
 import { eventOverAt, presentEvent } from "./agenda";
 import { presentTask } from "./tasks";
 import { areaNames } from "./lib/areas";
@@ -70,17 +70,20 @@ export function finishOf(project: Pick<Doc<"projects">, "kind" | "finish">): Fin
 
 /**
  * Where a project that ends on a date stands, worked out rather than set: an
- * intention until it has tasks, planning while any is open, set once they
- * are all done, and happened once its date has passed. Cancelled tasks do not
- * count. Undefined for any other project.
+ * intention until it has tasks or components, planning while a task is open
+ * or a component is not yet committed, set once they all are, and happened
+ * once its date has passed. Cancelled tasks, dropped components, notes and
+ * groups do not count. Undefined for any other project.
  */
 export type PlanStage = "intention" | "planning" | "set" | "happened";
-export function planStage(project: Doc<"projects">, tasks: Doc<"tasks">[], now: number): PlanStage | undefined {
+export function planStage(project: Doc<"projects">, tasks: Doc<"tasks">[], components: Doc<"components">[], now: number): PlanStage | undefined {
   if (finishOf(project) !== "date") return undefined;
   if (project.targetDate !== undefined && project.targetDate < now) return "happened";
   const counted = tasks.filter((task) => task.status !== "cancelled");
-  if (counted.length === 0) return "intention";
-  return counted.some((task) => task.status !== "done") ? "planning" : "set";
+  const parts = components.filter((component) => component.state !== "dropped" && component.kind !== "note" && component.kind !== "group");
+  if (counted.length + parts.length === 0) return "intention";
+  const open = counted.some((task) => task.status !== "done") || parts.some((component) => component.state !== "committed" && component.state !== "done");
+  return open ? "planning" : "set";
 }
 
 /** How close a dated project's day must be, with tasks still open, for Home to say so. */
@@ -121,7 +124,8 @@ export function presentProject(project: Doc<"projects">, settings: { timeZone: s
     /** How it ends: "ongoing", "date" or "tasks". Not given for code. */
     finish: finishOf(project),
     roughDate: project.roughDate,
-    parts: project.parts ?? [],
+    /** What the owner first asked for, when it began as a request on Home. */
+    request: project.request,
     budget: project.budget,
     status: project.status,
     health: project.health,
@@ -147,7 +151,7 @@ export const upsert = internalMutation({
     kind: v.optional(projectKindSent),
     finish: v.optional(projectFinish),
     roughDate: nullable(v.string()),
-    parts: v.optional(v.array(projectPart)),
+    request: nullable(v.string()),
     budget: nullable(v.number()),
     status: v.optional(projectStatus),
     health: nullable(projectHealth),
@@ -170,7 +174,7 @@ export const upsert = internalMutation({
       kind: args.kind === "plan" ? ("general" as const) : args.kind,
       finish: args.finish ?? (args.kind === "plan" ? ("date" as const) : undefined),
       roughDate: limitedText(args.roughDate, "roughDate", 100),
-      parts: args.parts === undefined ? undefined : [...new Set(args.parts)],
+      request: limitedText(args.request, "request", 8000),
       budget: args.budget === undefined || args.budget === null ? args.budget : money(args.budget, "budget"),
       status: args.status,
       health: args.health,
@@ -187,10 +191,6 @@ export const upsert = internalMutation({
       : null;
 
     if (existing) {
-      // Made to end on a date, it gains a schedule to hold its itinerary.
-      if (fields.finish === "date" && finishOf(existing) !== "date" && fields.parts === undefined && !existing.parts?.includes("schedule")) {
-        fields.parts = [...(existing.parts ?? []), "schedule"];
-      }
       const { patch, diff } = buildPatch(existing, fields);
       if (Object.keys(patch).length === 0) {
         return { created: false, changed: false, project: presentProject(existing, settings, now) };
@@ -228,15 +228,13 @@ export const upsert = internalMutation({
       }
     }
     const kind = fields.kind ?? "general";
-    // A project that ends on a date starts with its schedule, which becomes its itinerary.
-    const parts = fields.parts ?? (kind === "general" && fields.finish === "date" ? ["schedule" as const] : undefined);
     const id = await ctx.db.insert("projects", {
       title,
       slug: newSlug,
       kind,
       ...(kind === "general" && fields.finish ? { finish: fields.finish } : {}),
       ...(fields.roughDate ? { roughDate: fields.roughDate } : {}),
-      ...(parts && parts.length > 0 ? { parts } : {}),
+      ...(fields.request ? { request: fields.request } : {}),
       ...(typeof fields.budget === "number" ? { budget: fields.budget } : {}),
       status: fields.status ?? "active",
       notesPad: fields.notesPad ?? "",
@@ -526,15 +524,17 @@ export async function readProject(ctx: QueryCtx, args: { project: string; now: n
   const closed = tasks
     .filter((task) => task.status === "done" || task.status === "cancelled")
     .sort((a, b) => b.updatedAt - a.updatedAt);
+  const components = await componentsOf(ctx, project._id);
   return {
     project: {
       ...presentProject(project, settings, now),
-      stage: planStage(project, tasks, now),
+      stage: planStage(project, tasks, components, now),
+      ...tally(components),
       description: project.description,
       notesPad: project.notesPad,
     },
-    /** The Options and Budget parts. They are filled in whether or not the part is switched on. */
-    ...(await readParts(ctx, project)),
+    /** What it is made of, and the budget their costs add up to. */
+    ...(await readComponents(ctx, project, settings.timeZone)),
     phases: phases.map((phase) => ({
       id: phase._id,
       order: phase.order,
@@ -603,9 +603,11 @@ export async function projectBoard(ctx: QueryCtx, args: { now: number }) {
                 .withIndex("by_project", (q) => q.eq("projectId", project._id))
                 .collect()
             : tasks;
+        const components = await componentsOf(ctx, project._id);
         return {
           ...presentProject(project, settings, args.now),
-          stage: planStage(project, all, args.now),
+          stage: planStage(project, all, components, args.now),
+          ...tally(components),
           openTaskCount: tasks.length,
           nextTasks: tasks.slice(0, 3).map((task) => presentTask(task, project.slug, settings.timeZone, areas)),
         };

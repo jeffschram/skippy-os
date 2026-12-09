@@ -7,25 +7,26 @@ import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { EventRow } from "./calendar-parts";
+import { ChatBox, Messages, replyIsComing, Status, useAway } from "./chat-thread";
+import { Dossier } from "./dossier";
 import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
-import { button, Dot, FINISHES, PARTS, toneOf } from "./parts";
+import { button, card, Dot, FINISHES, THING, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
-import { BudgetPart, OptionsPart } from "./project-parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
 /**
- * One project: its status and history, phases, tasks and notes, and the parts
- * switched on (options, budget, schedule), all editable by the owner. Code is
- * a type of its own; any other project is ongoing, ends on a date, or ends
- * when its tasks are done. The project's one chat is beside the page, where
- * other pages have the chat list.
+ * One Thing: a request and whatever has gathered under it. The page is its
+ * dossier: the components and where each stands, the itinerary and budget
+ * worked out from them, and its tasks. What a long-running project also keeps
+ * (status reports, phases, files, notes) is folded below. There is no chat
+ * beside it: the box at the foot is where the owner asks, and above it is
+ * only the latest reply.
  */
 
 type Page = NonNullable<FunctionReturnType<typeof api.viewer.project>>;
@@ -38,7 +39,7 @@ const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 export function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
   return (
-    <OwnerPage chat={{ type: "project", id: slug }}>
+    <OwnerPage solo>
       {/* Keyed by the project, so moving to another one starts out reading, not editing. */}
       <Opened key={slug} slug={slug} />
     </OwnerPage>
@@ -49,15 +50,17 @@ function Opened({ slug }: { slug: string }) {
   const page = useQuery(api.viewer.project, { slug, now: useNow() });
   // Edit swaps the summary and badges for the form and the selectors.
   const [editing, setEditing] = useState(false);
+  // The component the box at the foot is pointed at.
+  const [about, setAbout] = useState<string>();
   if (page === undefined) return <Loading />;
   if (page === null) {
     return (
       <div>
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such project</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such {THING.one.toLowerCase()}</h1>
         <p className="mt-3">
           Nothing is filed under <code className="font-mono text-sm">{slug}</code>.{" "}
           <Link href="/projects" className="underline underline-offset-2">
-            See all projects
+            See all {THING.many.toLowerCase()}
           </Link>
         </p>
       </div>
@@ -65,159 +68,181 @@ function Opened({ slug }: { slug: string }) {
   }
   const { project } = page;
   const stale = staleNote(project);
-  // A project that ends on a date: a trip, a holiday, a party.
+  // One that ends on a date: a trip, a holiday, a party.
   const plan = project.finish === "date";
   const stage = project.stage ? PLAN_STAGES[project.stage] : undefined;
-  const has = (part: keyof typeof PARTS) => project.parts.includes(part);
-  const events =
-    page.events.length > 0 || has("schedule") ? (
-      <Events events={page.events} title={has("schedule") ? (plan ? "Itinerary" : "Schedule") : "Coming up"} />
-    ) : null;
-  const parts = (
-    <>
-      {has("options") ? <OptionsPart project={project.slug} decisions={page.decisions} /> : null}
-      {has("budget") ? <BudgetPart project={project.slug} budget={page.budget} /> : null}
-    </>
-  );
-  const tasks = (
-    <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
-      {page.openTasks.length === 0 ? (
-        <Quiet>{plan ? (project.stage === "intention" ? "Nothing to arrange yet: add what needs booking or deciding." : "Everything is done.") : "Nothing open."}</Quiet>
-      ) : (
-        <ByPhase tasks={page.openTasks} phases={page.phases} />
-      )}
-      <AddTask project={project.slug} />
-      {page.recentlyClosedTasks.length > 0 ? (
-        <details className="mt-6">
-          <summary className="cursor-pointer text-sm text-foreground/60">
-            {page.closedTaskCount} closed
-            {page.closedTaskCount > page.recentlyClosedTasks.length ? `, showing the latest ${page.recentlyClosedTasks.length}` : ""}
-          </summary>
-          <div className="mt-3">
-            <TaskList tasks={page.recentlyClosedTasks} />
+  const pointed = page.components.find((component) => component.id === about);
+  // The record behind the dossier: what a long-running project keeps. Shown open only where there is something in it.
+  const hasRecord = page.recentUpdates.length > 0 || page.phases.length > 0 || Boolean(project.description) || Boolean(project.notesPad);
+  return (
+    <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
+      <div className="flex-1 space-y-10 pb-10">
+        <div>
+          <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted">
+            <Dot tone={toneOf(project.slug)} className="mt-0" />
+            {project.slug}
+          </p>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{editing ? "Edit" : project.title}</h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <ToggleButton active={editing} label={editing ? "Stop editing" : "Edit"} onClick={() => setEditing(!editing)}>
+                <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
+              </ToggleButton>
+            </div>
+          </div>
+          {editing ? (
+            <div className="mt-4 space-y-6">
+              <HeaderForm project={project} onDone={() => setEditing(false)} />
+              <Settings project={project} />
+            </div>
+          ) : (
+            <>
+              {project.summary ? <Summary text={project.summary} /> : null}
+              {/* What was first asked, when the title and summary do not already say it. */}
+              {project.request && !project.summary && project.request.trim() !== project.title.trim() ? <Summary text={project.request} /> : null}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
+                {project.kind === "code" ? <Tag>code</Tag> : project.finish && project.finish !== "tasks" ? <Tag>{FINISHES[project.finish].label}</Tag> : null}
+                {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
+                {project.finish === "ongoing" ? null : project.targetDate ? (
+                  <Tag>{plan ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : `target ${showDay(project.targetDate)}`}</Tag>
+                ) : project.roughDate ? (
+                  <Tag>{project.roughDate}</Tag>
+                ) : plan ? (
+                  <Tag kind="at_risk">no date yet</Tag>
+                ) : null}
+                {project.status === "active" ? null : <Tag>{words(project.status)}</Tag>}
+                {project.health && project.finish !== "date" ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
+              </div>
+              <ClaudeHome home={project.claudeHome} />
+            </>
+          )}
+        </div>
+
+        <Dossier page={page} about={about} onAbout={setAbout} />
+
+        {page.openTasks.length > 0 || page.closedTaskCount > 0 || page.components.length === 0 ? (
+          <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
+            {page.openTasks.length === 0 ? <Quiet>Nothing open.</Quiet> : <ByPhase tasks={page.openTasks} phases={page.phases} />}
+            <AddTask project={project.slug} />
+            {page.recentlyClosedTasks.length > 0 ? (
+              <details className="mt-6">
+                <summary className="cursor-pointer text-sm text-foreground/60">
+                  {page.closedTaskCount} closed
+                  {page.closedTaskCount > page.recentlyClosedTasks.length ? `, showing the latest ${page.recentlyClosedTasks.length}` : ""}
+                </summary>
+                <div className="mt-3">
+                  <TaskList tasks={page.recentlyClosedTasks} />
+                </div>
+              </details>
+            ) : null}
+          </Panel>
+        ) : (
+          <AddTask project={project.slug} />
+        )}
+
+        <details open={hasRecord && page.components.length === 0} className="group">
+          <summary className="cursor-pointer text-sm font-semibold text-muted">Status, phases, files and notes</summary>
+          <div className="mt-6 space-y-10">
+            <Description project={project} />
+            <Panel title="Status">
+              {page.recentUpdates.length === 0 ? (
+                <Quiet>No status reports yet. Claude adds one when it works on this from a Claude Project or a code folder.</Quiet>
+              ) : (
+                <ul className="space-y-4">
+                  {page.recentUpdates.map((update, index) => (
+                    <li key={update.at ?? index}>
+                      <p className="text-sm text-foreground/60">
+                        {update.by}
+                        {update.fromSweep ? " · from the nightly sweep, written from commits" : ""}
+                        {update.at ? ` · ${showTime(update.at)}` : ""}
+                        {update.health ? ` · ${words(update.health)}` : ""}
+                      </p>
+                      {update.milestone ? <p className="mt-1 text-sm font-medium">{update.milestone}</p> : null}
+                      <p className="mt-1 text-base whitespace-pre-wrap">{update.note}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <Phases project={project.slug} phases={page.phases} />
+            <Panel title="Files">
+              <Files type="project" id={project.slug} />
+            </Panel>
+            <Notes project={project} />
           </div>
         </details>
-      ) : null}
-    </Panel>
-  );
-  return (
-    <div className="space-y-10">
-      <div>
-        <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted">
-          <Dot tone={toneOf(project.slug)} className="mt-0" />
-          {project.slug}
-        </p>
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{editing ? "Edit project" : project.title}</h1>
-          <div className="flex shrink-0 items-center gap-2">
-            <ToggleButton active={editing} label={editing ? "Stop editing" : "Edit"} onClick={() => setEditing(!editing)}>
-              <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
-            </ToggleButton>
-          </div>
-        </div>
-        {editing ? (
-          <div className="mt-4 space-y-6">
-            <HeaderForm project={project} onDone={() => setEditing(false)} />
-            <Settings project={project} />
-          </div>
-        ) : (
-          <>
-            {project.summary ? <Summary text={project.summary} /> : null}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
-              <Tag>{project.finish ? FINISHES[project.finish].label : "code"}</Tag>
-              {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
-              {project.finish === "ongoing" ? null : project.targetDate ? (
-                <Tag>{plan ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : `target ${showDay(project.targetDate)}`}</Tag>
-              ) : project.roughDate ? (
-                <Tag>{project.roughDate}</Tag>
-              ) : plan ? (
-                <Tag kind="at_risk">no date yet</Tag>
-              ) : null}
-              <Tag>{words(project.status)}</Tag>
-              {project.health && project.finish !== "date" ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
-              {project.parts.map((part) => (
-                <Tag key={part}>{PARTS[part]}</Tag>
-              ))}
-            </div>
-            <ClaudeHome home={project.claudeHome} />
-          </>
-        )}
       </div>
 
-      <div className="space-y-10">
-        <Description project={project} />
-
-        {/* Once a plan is set, its itinerary is what matters; until then, what is left to arrange. */}
-        {plan && project.stage === "set" ? (
-          <>
-            {events}
-            {tasks}
-            {parts}
-          </>
-        ) : (
-          <>
-            {tasks}
-            {parts}
-            {events}
-          </>
-        )}
-
-        {plan && page.recentUpdates.length === 0 ? null : (
-          <Panel title="Status">
-            {page.recentUpdates.length === 0 ? (
-              <Quiet>No status reports yet. Claude adds one when it works on this project.</Quiet>
-            ) : (
-              <ul className="space-y-4">
-                {page.recentUpdates.map((update, index) => (
-                  <li key={update.at ?? index}>
-                    <p className="text-sm text-foreground/60">
-                      {update.by}
-                      {update.fromSweep ? " · from the nightly sweep, written from commits" : ""}
-                      {update.at ? ` · ${showTime(update.at)}` : ""}
-                      {update.health ? ` · ${words(update.health)}` : ""}
-                    </p>
-                    {update.milestone ? <p className="mt-1 text-sm font-medium">{update.milestone}</p> : null}
-                    <p className="mt-1 text-base whitespace-pre-wrap">{update.note}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        )}
-
-        {plan && page.phases.length === 0 ? null : <Phases project={project.slug} phases={page.phases} />}
-
-        <Panel title="Files">
-          <Files type="project" id={project.slug} />
-        </Panel>
-
-        <Notes project={project} />
-      </div>
+      <ReplyStrip slug={project.slug} pointed={pointed ? { id: pointed.id, title: pointed.title } : undefined} onUnpoint={() => setAbout(undefined)} />
     </div>
   );
 }
 
-/** The project's events still to come, by day. */
-function Events({ events, title }: { events: Page["events"]; title: string }) {
-  const days = new Map<string, Page["events"]>();
-  for (const event of events) days.set(event.start.date, [...(days.get(event.start.date) ?? []), event]);
+/**
+ * The foot of a Thing's page: the box to write in, and above it the one
+ * latest reply. This is not a chat to read back through: the page is the
+ * record, and the reply is only what was just said about it. The whole
+ * exchange is still there, folded away, for when it is wanted.
+ */
+function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id: string; title: string }; onUnpoint: () => void }) {
+  const data = useQuery(api.viewerChat.itemChat, { type: "project", id: slug });
+  const chat = data?.chat ?? null;
+  const away = useAway(chat);
+  const [all, setAll] = useState(false);
+  const [hidden, setHidden] = useState<string>();
+  const last = chat?.messages.at(-1);
+  const reply = last?.role === "assistant" ? last : undefined;
+  const asked = chat ? [...chat.messages].reverse().find((message) => message.role === "user") : undefined;
+  const coming = replyIsComing(chat);
+  const show = chat && reply && (coming || hidden !== reply.id);
   return (
-    <Panel title={title} note={`${events.length} ${events.length === 1 ? "event" : "events"}`}>
-      {events.length === 0 ? <Quiet>No times or bookings yet. Events filed under this project show here, by day.</Quiet> : null}
-      <div className="space-y-6">
-        {[...days].map(([day, list]) => (
-          <div key={day}>
-            <h3 className="mb-2 text-sm font-medium text-foreground/60">{showDay(day)}</h3>
-            <ul className="space-y-2">
-              {list.map((event) => (
-                <EventRow key={event.id} event={event} showProject={false} />
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </Panel>
+    <div className="sticky bottom-0 z-20 -mx-6 bg-background/95 px-6 pt-3 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] backdrop-blur max-lg:-mx-4 max-lg:px-4">
+      {chat && all ? (
+        <div className="mb-3 flex max-h-[50dvh] flex-col">
+          <Messages chat={chat} boxed />
+        </div>
+      ) : show ? (
+        <div aria-live="polite" className={`mb-3 ${card} px-4 py-3`}>
+          {asked ? <p className="mb-1 truncate text-sm text-muted">You: {asked.content}</p> : null}
+          {reply.content ? (
+            <div className="max-h-48 overflow-y-auto">
+              <MarkdownText text={reply.content} className="text-base leading-7 text-foreground/85" />
+            </div>
+          ) : null}
+          <Status chat={chat} away={away} />
+        </div>
+      ) : null}
+      {chat && chat.messages.length > 0 ? (
+        <p className="mb-2 flex gap-4 px-1 text-sm">
+          <button type="button" onClick={() => setAll(!all)} className="text-muted underline underline-offset-2">
+            {all ? "Show only the latest" : "Everything said"}
+          </button>
+          {show && !all && !coming ? (
+            <button type="button" onClick={() => setHidden(reply.id)} className="text-muted underline underline-offset-2">
+              Put the reply away
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {pointed ? (
+        <p className="mb-2 flex items-center gap-2 px-1 text-sm">
+          <span className="min-w-0 truncate">
+            About <span className="font-semibold">{pointed.title}</span>
+          </span>
+          <button type="button" onClick={onUnpoint} className="shrink-0 text-muted underline underline-offset-2">
+            the whole thing instead
+          </button>
+        </p>
+      ) : null}
+      <ChatBox
+        chat={chat}
+        about={{ type: "project", id: slug }}
+        component={pointed?.id}
+        onSent={onUnpoint}
+        placeholder={pointed ? `Ask or say something about ${pointed.title}` : "What do you need? Add to this, change it, or ask"}
+      />
+    </div>
   );
 }
 
@@ -528,7 +553,7 @@ function Phases({ project, phases }: { project: string; phases: Page["phases"] }
   );
 }
 
-/** Type, how it ends, status, health and the parts switched on. Each saves as soon as it is changed. */
+/** Type, how it ends, status, health and the total to stay within. Each saves as soon as it is changed. */
 function Settings({ project }: { project: Project }) {
   const save = useMutation(api.viewer.saveProject);
   const [error, setError] = useState<string>();
@@ -536,7 +561,6 @@ function Settings({ project }: { project: Project }) {
   async function change(fields: {
     kind?: Project["kind"];
     finish?: NonNullable<Project["finish"]>;
-    parts?: Project["parts"];
     status?: Project["status"];
     health?: NonNullable<Project["health"]> | null;
   }) {
@@ -606,26 +630,36 @@ function Settings({ project }: { project: Project }) {
           </label>
         )}
       </div>
-      <fieldset className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <legend className="float-left mr-1">Parts</legend>
-        {(Object.keys(PARTS) as (keyof typeof PARTS)[]).map((part) => (
-          <label key={part} className="inline-flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={project.parts.includes(part)}
-              onChange={(event) =>
-                change({
-                  parts: event.target.checked ? [...project.parts, part] : project.parts.filter((item) => item !== part),
-                })
-              }
-              className="size-4"
-            />
-            {PARTS[part]}
-          </label>
-        ))}
-      </fieldset>
+      <BudgetTotal project={project} />
       {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
     </div>
+  );
+}
+
+/** The total the components' costs are added up against. Saved on leaving the box. */
+function BudgetTotal({ project }: { project: Project }) {
+  const save = useMutation(api.viewer.saveProject);
+  const [text, setText] = useState(project.budget?.toString() ?? "");
+  const [error, setError] = useState<string>();
+
+  async function keep() {
+    const amount = text.trim() === "" ? null : Number(text);
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) return setError("A budget is a number, such as 1500.");
+    if (amount === (project.budget ?? null)) return;
+    setError(undefined);
+    try {
+      await save({ slug: project.slug, budget: amount });
+    } catch (caught) {
+      setError(problem(caught));
+    }
+  }
+
+  return (
+    <label className="mt-3 block text-sm">
+      Budget to stay within{" "}
+      <input value={text} onChange={(event) => setText(event.target.value)} onBlur={keep} inputMode="decimal" placeholder="none" className={`w-28 ${field}`} />
+      {error ? <span className="ml-2 text-red-700 dark:text-red-300">{error}</span> : null}
+    </label>
   );
 }
 

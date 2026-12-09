@@ -43,3 +43,21 @@ export const RELATIONS = [
   "spawned_from",
 ] as const;
 export type Relation = (typeof RELATIONS)[number];
+
+/**
+ * What a Thing (a project) is made of. A component is a noun with a life of
+ * its own: it starts as a request and is worked forward by a skill.
+ * "group" holds other components under one heading.
+ */
+export const COMPONENT_KINDS = ["purchase", "event", "decision", "question", "message", "note", "group"] as const;
+export type ComponentKind = (typeof COMPONENT_KINDS)[number];
+
+/**
+ * Where a component stands. "request": asked, nothing found yet. "exploring":
+ * being looked into, with candidates as they turn up. "proposed": a shortlist
+ * or a draft is ready and waits on the owner. "committed": chosen, booked or
+ * approved. "done": bought, happened, decided, answered or sent. "dropped":
+ * no longer wanted. A component can move back as well as forward.
+ */
+export const COMPONENT_STATES = ["request", "exploring", "proposed", "committed", "done", "dropped"] as const;
+export type ComponentState = (typeof COMPONENT_STATES)[number];

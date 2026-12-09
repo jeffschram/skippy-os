@@ -9,7 +9,7 @@ The owner asks you to find something to buy: a part, a gift, a tool, clothes, a 
 
 ## Start with what Skippy knows
 
-Before searching the web, call `search` in Skippy OS for the thing itself and for the owner's preferences around it: sizes, brands they like or avoid, shops they trust, what they paid last time, a budget. Read anything relevant with `get_context_bundle`. If the thing belongs to a project, call `get_project`: its budget, options and notes may already say what is wanted.
+Before searching the web, call `search` in Skippy OS for the thing itself and for the owner's preferences around it: sizes, brands they like or avoid, shops they trust, what they paid last time, a budget. Read anything relevant with `get_context_bundle`. If the thing belongs to a project, call `get_project`: its budget, components and notes may already say what is wanted.
 
 What Skippy says beats what you assume. If it says they avoid a brand, leave it out.
 
@@ -47,15 +47,18 @@ Read the page; do not guess a price, a stock level or a delivery date. Prices ch
 - Two to four options, each with: the name and model, the total price, where it is sold (linked to the exact product page), when it would arrive, and the one thing that sets it apart.
 - Then which you would pick, and why, in a sentence or two.
 - Say what you could not find or check.
-- In a chat in the Skippy OS dashboard, you may show the options side by side with `show_ui` (call `get_ui_guide` first), each with a button to pick it. Elsewhere, a short table or a list works.
+- In the Skippy OS dashboard the options are shown on the purchase itself, from its candidates, each with a button to choose it, so do not repeat them in your reply. Elsewhere, a short table or a list works.
 
 ## Keep it in Skippy
 
-- When the purchase belongs to a project with a budget, add or update a budget line with `upsert_budget_line`: the title, `planned` as the price, and `url` as the product page. The budget doubles as the project's shopping list.
-- When the project is weighing options, add the question with `upsert_decision` and each option with `upsert_option` (price, link, how it measures up). Do not decide for the owner.
-- Otherwise, when the owner wants to buy it later, offer a task such as "Buy the replacement filter", with the link and price in its description.
+A purchase is a component of a project (a Thing). Follow the skippy-dossier skill for how components work; for shopping in particular:
+
+- Work on the purchase component the request made, or add one with `upsert_component` (`kind` "purchase", the owner's words in `request`). A one-off request with no project still gets one: the owner's ask becomes a small Thing.
+- Put each option you would stand behind on it with `upsert_candidate` as you find it: the name and model as the title, the total `price`, the `url` of the exact product page, and in `details` when it would arrive, who sells it and the one thing that sets it apart.
+- When two to four are there, set the component to "proposed", and say in its `body` which you would pick and why, the day you read the prices, and what you could not check. Do not choose for the owner.
+- When the owner picks one, set `chosen` to that candidate: the purchase is then committed and its price counts in the Thing's budget. If it must be ordered by a day, add a task for that.
+- When the owner says they bought it, set it to "done" with what it cost in `spent`.
 - When you learn a lasting preference (a size, a brand to avoid, a favourite shop), offer once to save it to Memory, following the skippy-capture skill.
-- When the owner says they bought it, mark the budget line bought with what it cost in `spent`, and complete the task if there is one.
 
 ## What you never do
 

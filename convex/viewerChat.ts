@@ -5,7 +5,9 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { findEntity, mention, type Ref } from "./lib/entities";
 import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describeScope, failTurn, queueTurn, startChat, surfaceRequest } from "./chats";
 import { filesOnMessage, presentFile } from "./files";
-import { refuse } from "./lib/common";
+import { componentById } from "./components";
+import { refuse, requireText } from "./lib/common";
+import { slugify } from "./projects";
 import { cardDraft, entityType } from "./schema";
 import { OWNER, requireOwner } from "./viewer";
 
@@ -23,10 +25,77 @@ const upload = v.object({ storageId: v.id("_storage"), fileName: v.string() });
  * so a message about it goes on the end of that chat when there is one.
  */
 export const start = mutation({
-  args: { text: v.string(), about: v.optional(v.object({ type: entityType, id: v.string() })), files: v.optional(v.array(upload)) },
-  handler: async (ctx, args): Promise<{ chatId: string }> => {
+  args: {
+    text: v.string(),
+    about: v.optional(v.object({ type: entityType, id: v.string() })),
+    files: v.optional(v.array(upload)),
+    /** A component of the project the message is about, when the owner pointed at one. */
+    component: v.optional(v.string()),
+  },
+  handler: async (ctx, { component, ...args }): Promise<{ chatId: string }> => {
     await requireOwner(ctx);
-    return { chatId: await startChat(ctx, args) };
+    if (!component) return { chatId: await startChat(ctx, args) };
+    const pointed = await componentById(ctx, component);
+    return { chatId: await startChat(ctx, { ...args, prompt: `[About the ${pointed.kind} component "${pointed.title}" (id ${pointed._id}).]\n\n${args.text}` }) };
+  },
+});
+
+/** What a new Thing's session is asked, on top of the owner's request. */
+const THING_REQUEST = (text: string) =>
+  [
+    "[The owner has just started this Thing from Home with the request below. Nothing has been made for it yet.",
+    "Give it a short, plain title with upsert_project, keeping its slug. Then add the components it needs, as the dossier rules in your instructions say, and start on them.]",
+    "",
+    text,
+  ].join("\n");
+
+/**
+ * Starts a Thing from a request typed on Home: a project named after the
+ * request's first line, holding the request in the owner's words, with the
+ * request sent to its chat. The session works out what it is made of.
+ */
+export const startThing = mutation({
+  args: { text: v.string(), files: v.optional(v.array(upload)) },
+  handler: async (ctx, args): Promise<{ slug: string }> => {
+    await requireOwner(ctx);
+    const text = requireText(args.text, "text");
+    const firstLine = text.split("\n")[0].trim();
+    const title = firstLine.length > 60 ? `${firstLine.slice(0, 59)}…` : firstLine;
+    const base = slugify(title) || "thing";
+    const taken = async (slug: string) =>
+      (await ctx.db
+        .query("projects")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique()) !== null;
+    let slug = base;
+    for (let n = 2; await taken(slug); n++) slug = `${base}-${n}`;
+    await ctx.runMutation(internal.projects.upsert, { actor: OWNER, slug, title, request: text });
+    await startChat(ctx, { text, about: { type: "project", id: slug }, files: args.files, prompt: THING_REQUEST(text) });
+    return { slug };
+  },
+});
+
+/**
+ * The owner answers the question a component was asking. The answer goes to
+ * the Thing's chat as their next message, with the question it answers, and
+ * the question comes off the component.
+ */
+export const answerAsk = mutation({
+  args: { id: v.string(), answer: v.string() },
+  handler: async (ctx, args): Promise<null> => {
+    await requireOwner(ctx);
+    const component = await componentById(ctx, args.id);
+    if (!component.ask) throw refuse("invalid_arguments", "That question has been answered.");
+    const answer = requireText(args.answer, "answer");
+    const project = (await ctx.db.get(component.projectId))!;
+    // Queued first: if the last message is still being answered this refuses, and the question stays.
+    await startChat(ctx, {
+      text: answer,
+      about: { type: "project", id: project.slug },
+      prompt: `[The owner's answer to the question on the ${component.kind} component "${component.title}" (id ${component._id}): "${component.ask.question}"]\n\n${answer}`,
+    });
+    await ctx.runMutation(internal.components.upsert, { actor: OWNER, id: component._id, ask: null, note: `Answered: ${answer}`.slice(0, 500) });
+    return null;
   },
 });
 

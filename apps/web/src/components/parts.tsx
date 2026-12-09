@@ -14,6 +14,13 @@ export const roundButton =
 export const chip = (on: boolean) =>
   `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-foreground text-background" : "border border-line bg-card text-foreground/70 hover:text-foreground"}`;
 
+/**
+ * What a project is called on the page. It is a request and whatever has
+ * gathered under it, so "project" says too much; the name is kept here, in
+ * one place, until a better one is settled.
+ */
+export const THING = { one: "Thing", many: "Things" } as const;
+
 /** A white card on the grey desk. */
 export const card = "rounded-xl border border-line bg-card";
 
@@ -83,13 +90,6 @@ export const FINISHES = {
   tasks: { label: "ends when done", choice: "When its tasks are done" },
   date: { label: "ends on a date", choice: "On a date" },
   ongoing: { label: "ongoing", choice: "Never: it is ongoing" },
-} as const;
-
-/** The parts a project can switch on, in the order they show. */
-export const PARTS = {
-  options: "Options",
-  budget: "Budget",
-  schedule: "Schedule",
 } as const;
 
 /** An amount of money in dollars, with cents only when there are some. */

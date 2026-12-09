@@ -6,15 +6,16 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { itemHref } from "./item-href";
-import { card, Dot, fromToday, Panel, primaryButton, Quiet, roundButton, showDay, showTime, toneOf } from "./parts";
-import type { ReactNode } from "react";
+import { button, card, Dot, fromToday, Panel, primaryButton, problem, Quiet, roundButton, showDay, showTime, toneOf } from "./parts";
+import { useState, type ReactNode } from "react";
 import { useNow } from "./use-now";
 
 /**
  * The top of Home: what needs the owner, so a glance says whether anything
  * does. What a pass or a chat flagged comes first, each line with links to
  * where it came from (the email, the calendar event, the record) and buttons
- * to tick it off or dismiss it. Then a plan within two weeks of its date with
+ * to tick it off or dismiss it. Then each component that is waiting on them,
+ * with its question and the answers to press. Then a plan within two weeks of its date with
  * things still to arrange, a project in trouble, the projects gone
  * quiet as one line, a pass that failed and the mini not answering.
  */
@@ -77,6 +78,7 @@ export function NeedsYou() {
                 </Item>
               );
             }
+            if (item.kind === "component") return <Waiting key={`component:${item.id}`} item={item} />;
             if (item.kind === "plan_due") {
               return (
                 <Item key={`plan:${item.slug}`} tone={toneOf(item.slug)}>
@@ -149,6 +151,58 @@ export function NeedsYou() {
         </ul>
       )}
     </Panel>
+  );
+}
+
+type WaitingItem = Extract<NonNullable<ReturnType<typeof useQuery<typeof api.viewer.needsYou>>>["items"][number], { kind: "component" }>;
+
+/**
+ * A component waiting on the owner. A question with a few answers is settled
+ * here in one press; anything else opens the component on its page.
+ */
+function Waiting({ item }: { item: WaitingItem }) {
+  const answer = useMutation(api.viewerChat.answerAsk);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const href = `/projects/${item.slug}#component-${item.id}`;
+
+  async function say(choice: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await answer({ id: item.id, answer: choice });
+    } catch (caught) {
+      setError(problem(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Item tone={toneOf(item.slug)}>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{item.question ?? (item.ready === "draft" ? `A draft is ready: ${item.title}` : `Options are ready: ${item.title}`)}</p>
+        <p className="mt-0.5 text-sm text-muted">
+          {item.question ? `${item.title} · ` : ""}
+          <Link href={href} className="underline underline-offset-2">
+            {item.project}
+          </Link>
+        </p>
+        {item.question && item.choices.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.choices.map((choice) => (
+              <button key={choice} type="button" disabled={busy} onClick={() => say(choice)} className={button}>
+                {choice}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+      </div>
+      <Link href={href} className={`shrink-0 self-center ${item.question && item.choices.length > 0 ? button : primaryButton}`}>
+        {item.question ? (item.choices.length > 0 ? "Open" : "Answer") : "Look"}
+      </Link>
+    </Item>
   );
 }
 

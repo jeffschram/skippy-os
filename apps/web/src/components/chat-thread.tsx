@@ -185,9 +185,14 @@ export function ChatBox({
   about,
   tools,
   placeholder,
+  component,
+  onSent,
 }: {
   chat: Chat | null;
   about?: { type: EntityType; id: string };
+  /** A component of the project the next message is about, when the owner pointed at one. */
+  component?: string;
+  onSent?: () => void;
   tools?: (busy: boolean) => ReactNode;
   /** What the empty box says, when the chat is open and no reply is on its way. */
   placeholder?: string;
@@ -213,9 +218,10 @@ export function ChatBox({
     try {
       const sent = await Promise.all(attached.map((file) => upload(file)));
       const withFiles = sent.length > 0 ? { files: sent } : {};
-      if (about) await start({ text: words, about, ...withFiles });
+      if (about) await start({ text: words, about, ...withFiles, ...(component ? { component } : {}) });
       else if (chat) await send({ chatId: chat.id, text: words, ...withFiles });
       setFiles([]);
+      onSent?.();
     } catch (caught) {
       setText(words);
       setError(caught instanceof Error && !("data" in caught) ? caught.message : problem(caught));
@@ -245,8 +251,14 @@ export function ChatBox({
   );
 }
 
+/** Whether the mini has gone quiet, judged again every fifteen seconds. */
+export function useAway(chat: Chat | null): boolean {
+  const now = useClock();
+  return !chat || chat.miniSeenAt === null || now - chat.miniSeenAt > AWAY_AFTER_MS;
+}
+
 /** Under the reply that is still to come: what is happening to it. */
-function Status({ chat, away }: { chat: Chat; away: boolean }) {
+export function Status({ chat, away }: { chat: Chat; away: boolean }) {
   const turn = chat.turn;
   if (!turn) return null;
   if (turn.status === "queued") {

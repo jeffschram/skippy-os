@@ -192,7 +192,8 @@ export function PaneBar({
 }: {
   on: "page" | "chat";
   pageLabel: string;
-  chatLabel: string;
+  /** Left out on a page with no chat beside it: the bar then only names the page. */
+  chatLabel?: string;
   onPage: () => void;
   onChat: () => void;
   left?: ReactNode;
@@ -214,7 +215,7 @@ export function PaneBar({
       <nav aria-label="Panes" className="flex justify-center">
         <div className="button-size inline-flex min-w-0 rounded-full bg-foreground/[0.06] p-0.5">
           {side("page", pageLabel, onPage)}
-          {side("chat", chatLabel, onChat)}
+          {chatLabel ? side("chat", chatLabel, onChat) : null}
         </div>
       </nav>
       <div className="flex justify-end">{right}</div>

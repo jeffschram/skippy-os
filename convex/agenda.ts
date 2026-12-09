@@ -55,7 +55,7 @@ function dayOrRefuse(day: string, field: string): string {
 // Events
 
 /** A stored time with the owner's local day and clock time, so a page need not know the owner's zone. */
-function showMoment(at: number | undefined, timeZone: string) {
+export function showMoment(at: number | undefined, timeZone: string) {
   const shown = showWhen(at, timeZone);
   if (!shown || at === undefined) return undefined;
   return { ...shown, time: new Date(at + zoneOffsetMs(at, timeZone)).toISOString().slice(11, 16) };

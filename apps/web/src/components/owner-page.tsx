@@ -12,7 +12,7 @@ import { ItemDetails } from "./item-details";
 import { LoadingScreen } from "./loading-screen";
 import { Logo } from "./logo";
 import { ServiceWorker } from "./notifications";
-import { button } from "./parts";
+import { button, THING } from "./parts";
 import { TaskDetails } from "./task-details";
 
 /**
@@ -28,19 +28,24 @@ import { TaskDetails } from "./task-details";
 
 const NAV = [
   { href: "/", label: "Home", icon: House },
-  { href: "/projects", label: "Projects", icon: Folders },
+  { href: "/projects", label: THING.many, icon: Folders },
   { href: "/agenda", label: "Agenda", icon: CalendarBlank },
   { href: "/memory", label: "Memory", icon: Brain },
   { href: "/activity", label: "Activity", icon: Pulse },
   { href: "/settings", label: "Settings", icon: GearSix },
 ];
 
-/**
- * `wide` is for list pages; reading pages use the narrower column. `chat` is
- * the record whose one chat goes beside the page in place of the chat list,
- * as a project's page has.
- */
-export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
+type Frame = {
+  /** For list pages; reading pages use the narrower column. */
+  wide?: boolean;
+  /** The record whose one chat goes beside the page in place of the chat list. */
+  chat?: ChatAbout;
+  /** A page that brings its own box to write in, as a Thing's does: it has no chat beside it, and takes the room. */
+  solo?: boolean;
+  children: ReactNode;
+};
+
+export function OwnerPage({ wide, chat, solo, children }: Frame) {
   const clerk = useAuth();
   const convex = useConvexAuth();
 
@@ -67,13 +72,13 @@ export function OwnerPage({ wide, chat, children }: { wide?: boolean; chat?: Cha
     );
   }
   return (
-    <ForOwner wide={wide} chat={chat}>
+    <ForOwner wide={wide} chat={chat} solo={solo}>
       {children}
     </ForOwner>
   );
 }
 
-function ForOwner({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
+function ForOwner({ wide, chat, solo, children }: Frame) {
   const me = useQuery(api.viewer.me);
   if (me === undefined) return <LoadingScreen />;
   if (me.viewer !== "owner") {
@@ -86,7 +91,7 @@ function ForOwner({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; 
   }
   return (
     <>
-      <Panes wide={wide} chat={chat}>
+      <Panes wide={wide} chat={chat} solo={solo}>
         {children}
       </Panes>
       <ServiceWorker />
@@ -120,7 +125,7 @@ const DARKEST = 0.55;
  * re-renders nothing. While the keyboard is up the row shrinks to the part of
  * the screen it leaves, so the chat's box stays above it.
  */
-function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; children: ReactNode }) {
+function Panes({ wide, chat, solo, children }: Frame) {
   const path = usePathname();
   const chatId = useSearchParams().get("chat");
   const rail = useRef<HTMLDivElement>(null);
@@ -138,15 +143,15 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
 
   // Start on the page, or on the chat when one is being opened, before anything is painted.
   useLayoutEffect(() => {
-    go(chatId ? "chat" : "page", false);
+    go(chatId && !solo ? "chat" : "page", false);
     // Only where the row starts; later chats are brought in below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A chat opened from the page, or just started, slides into view.
   useEffect(() => {
-    if (chatId) go("chat");
-  }, [chatId]);
+    if (chatId && !solo) go("chat");
+  }, [chatId, solo]);
 
   // While the keyboard is up, the row takes only the part of the screen left above it.
   useEffect(() => {
@@ -178,7 +183,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const pageLabel = path.startsWith("/projects/") ? "Project" : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
+  const pageLabel = path.startsWith("/projects/") ? THING.one : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
   return (
     <div
       ref={rail}
@@ -220,7 +225,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
             <PaneBar
               on="page"
               pageLabel={pageLabel}
-              chatLabel={chat ? "Chat" : "Chats"}
+              chatLabel={solo ? undefined : chat ? "Chat" : "Chats"}
               onPage={() => undefined}
               onChat={() => go("chat")}
               left={
@@ -229,7 +234,7 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
                 </PaneButton>
               }
               right={
-                chat ? undefined : (
+                chat || solo ? undefined : (
                   <PaneButton
                     label="Start a new chat"
                     onClick={() => {
@@ -244,7 +249,10 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
             />
           </div>
           <TopBar />
-          <div className={`mx-auto w-full px-6 pt-10 pb-16 max-lg:pt-6 max-lg:px-4 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
+          {/* A solo page pins its own box to the bottom, so it ends flush and keeps no room under itself. */}
+          <div
+            className={`mx-auto w-full px-6 pt-10 max-lg:px-4 max-lg:pt-6 ${solo ? "" : "pb-16 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]"} ${wide ? "max-w-5xl" : "max-w-3xl"}`}
+          >
             <main>{children}</main>
           </div>
         </div>
@@ -259,13 +267,15 @@ function Panes({ wide, chat, children }: { wide?: boolean; chat?: ChatAbout; chi
           className={`absolute inset-0 z-[60] bg-black lg:hidden ${at === "pages" ? "" : "pointer-events-none"}`}
         />
       </div>
-      <aside
-        ref={side}
-        aria-label="Chat"
-        className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
-      >
-        <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} onToPages={() => go("pages")} newSignal={fresh} />
-      </aside>
+      {solo ? null : (
+        <aside
+          ref={side}
+          aria-label="Chat"
+          className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
+        >
+          <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} onToPages={() => go("pages")} newSignal={fresh} />
+        </aside>
+      )}
     </div>
   );
 }

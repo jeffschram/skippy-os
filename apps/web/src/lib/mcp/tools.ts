@@ -1,5 +1,7 @@
 import {
   AGENT_SURFACES,
+  COMPONENT_KINDS,
+  COMPONENT_STATES,
   ENTITY_TYPES,
   INGEST_SOURCES,
   KNOWLEDGE_KINDS,
@@ -144,7 +146,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   get_project: {
     title: "Get project",
     description:
-      "Reads one project in full: its details (with how it ends and the parts switched on), description and notes, phases, open tasks, recently closed tasks, its events still to come, its decisions with their options, its budget lines with the totals, the last five status reports, and what files it holds. Files are listed by name and size only; they are opened from the dashboard.",
+      "Reads one project in full: its details (with how it ends and what the owner first asked for), description and notes, its components (each with its state, candidates, any question waiting on the owner, time, cost and history), the budget their costs add up to, phases, open tasks, recently closed tasks, its events still to come, the last five status reports, and what files it holds. Files are listed by name and size only; they are opened from the dashboard.",
     input: { project: projectSlug },
     kind: "read",
   },
@@ -169,15 +171,10 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
         .enum(["ongoing", "date", "tasks"])
         .optional()
         .describe(
-          'How a general project ends. "ongoing": never, a part of life to keep up (the house, the car, health). "date": on its date, which is fixed, such as a trip, a holiday or a party; targetDate is the day (the last day, for several), and it starts with the schedule part. "tasks" (the default): when its work is done, with targetDate as an optional aim, such as a remodel.',
+          'How a general project ends. "ongoing": never, a part of life to keep up (the house, the car, health). "date": on its date, which is fixed, such as a trip, a holiday or a party; targetDate is the day (the last day, for several). "tasks" (the default): when its work is done, with targetDate as an optional aim, such as a remodel.',
         ),
       roughDate: clearable(z.string().max(100)).describe('Roughly when, in words, until there is a date: "early spring", "before the holidays".'),
-      parts: list(z.array(z.enum(["options", "budget", "schedule"])).max(3))
-        .optional()
-        .describe(
-          'The parts switched on, each a panel on its page. Replaces the list. "options": questions to decide, each with options side by side (upsert_decision, upsert_option). "budget": lines planned against spent, which double as the shopping list (upsert_budget_line). "schedule": its events by day, the itinerary for a trip (upsert_event with project). Adding a decision or a budget line switches its part on.',
-        ),
-      budget: clearable(z.number().min(0)).describe("The budget part's total to stay within, in the owner's currency."),
+      budget: clearable(z.number().min(0)).describe("The total to stay within, in the owner's currency. What its components cost is added up against it."),
       status: projectStatus.optional().describe('Defaults to "active" for a new project.'),
       health: clearable(projectHealth),
       claudeHome: clearable(claudeHome).describe("Where the work happens in Claude."),
@@ -225,50 +222,51 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     kind: "write",
     idempotent: true,
   },
-  upsert_decision: {
-    title: "Create or update decision",
+  upsert_component: {
+    title: "Create or update component",
     description:
-      'Adds a question to decide to a project\'s options part, or changes one when `id` is given. Add the options with upsert_option, weighed against `criteria`. To decide, pass `chosen` with an option\'s id and `why`: the decision is then saved to Memory, linked to the project. Pass chosen: null to open it again, and status "dropped" when it no longer needs deciding. Pass only the fields that change.',
+      'Adds a component to a project, or changes one when `id` is given. A project is a Thing: a request and whatever has gathered under it, and components are what it is made of. Kinds: "purchase" (something to buy), "event" (something with a time: a reservation, a flight, a stay), "decision" (a question to settle between candidates), "question" (something to find out, ending in an answer), "message" (something to send, with the draft in `body`), "note" (text worth keeping with the Thing) and "group" (a heading that holds other components, through their `parent`). Every component moves through the same states: "request" (asked, nothing found yet), "exploring" (being looked into; add what you find with upsert_candidate), "proposed" (a shortlist or a draft is ready and waits on the owner), "committed" (chosen, booked or approved), "done" (bought, happened, decided, answered, sent), or "dropped". It can move back. When you need something from the owner, put it on the component as `ask`, not in your reply: it shows on their Home until answered. To choose, pass `chosen` with a candidate\'s id: that decides a decision or a question, and commits anything else. An event that is committed with a `startAt` goes on the owner\'s calendar by itself, and comes off if it steps back. What components cost (`planned`, `spent`, or the chosen candidate\'s price) adds up to the project\'s budget. Pass only the fields that change, null to clear one, and `note` to say why. Follow the skippy-dossier skill.',
     input: {
-      id: z.string().optional().describe("The decision's id, from get_project, to change it."),
+      id: z.string().optional().describe("The component's id, from get_project, to change it."),
       project: projectSlug.optional().describe("Required when adding one."),
-      question: z.string().trim().min(1).max(300).optional().describe('Required when adding one, such as "Where to stay?"'),
-      criteria: clearable(z.string().max(4000)).describe("What matters in choosing: price, location, timing and so on."),
-      status: z.enum(["open", "decided", "dropped"]).optional(),
-      chosen: clearable(z.string()).describe("The id of the chosen option."),
-      why: clearable(z.string().max(4000)).describe("Why it won."),
-    },
-    kind: "write",
-    idempotent: true,
-  },
-  upsert_option: {
-    title: "Create or update option",
-    description:
-      "Adds an option to a decision, or changes one when `id` is given. Write what it is and how it measures up against the decision's criteria in `details`. Pass only the fields that change, and null to clear one.",
-    input: {
-      id: z.string().optional().describe("The option's id, from get_project, to change it."),
-      decision: z.string().optional().describe("The decision's id. Required when adding one."),
-      title: z.string().trim().min(1).max(200).optional().describe("Required when adding one."),
-      details: clearable(z.string().max(4000)).describe("Short Markdown: what it is, pros and cons."),
-      url: clearable(z.string().max(2000)).describe("A link to it."),
-      price: clearable(z.number().min(0)).describe("What it costs, in the owner's currency."),
-    },
-    kind: "write",
-    idempotent: true,
-  },
-  upsert_budget_line: {
-    title: "Create or update budget line",
-    description:
-      "Adds a line to a project's budget, or changes one when `id` is given: something to pay for or buy, with what is planned and what was spent. The lines are also the shopping list, so mark one bought when it is. Pass only the fields that change, and null to clear one.",
-    input: {
-      id: z.string().optional().describe("The line's id, from get_project, to change it."),
-      project: projectSlug.optional().describe("Required when adding one."),
-      title: z.string().trim().min(1).max(200).optional().describe("Required when adding one."),
-      planned: clearable(z.number().min(0)).describe("What it should cost."),
+      kind: z.enum(COMPONENT_KINDS).optional().describe("Required when adding one. A component keeps its kind."),
+      title: z.string().trim().min(1).max(200).optional().describe('Required when adding one. Short and plain: "Dinner on Saturday", "Bed frames", "Where to stay?"'),
+      parent: clearable(z.string()).describe("The id of the group it sits under. Null takes it out of its group."),
+      request: clearable(z.string().max(2000)).describe("What the owner asked for, in their words."),
+      state: z.enum(COMPONENT_STATES).optional().describe('Defaults to "request", or to "done" for a note or a group.'),
+      body: clearable(z.string().max(20_000)).describe("Markdown: what is known so far, what matters in choosing, the result, the draft of a message, the text of a note. Replaces the body."),
+      startAt: clearable(when("When it is or starts, even if not yet settled.")),
+      endAt: clearable(when("When it ends.")),
+      allDay: z.boolean().optional().describe("Defaults to true when startAt is a bare date."),
+      location: clearable(z.string().max(500)).describe("Where it is, with the address when known."),
+      planned: clearable(z.number().min(0)).describe("What it should cost, in the owner's currency. Left out, the chosen candidate's price counts."),
       spent: clearable(z.number().min(0)).describe("What it did cost."),
-      bought: z.boolean().optional().describe("Paid for or bought."),
-      url: clearable(z.string().max(2000)).describe("Where to buy it, or the booking."),
-      note: clearable(z.string().max(1000)),
+      url: clearable(z.string().max(2000)).describe("The page for it: the product, the booking, the thread."),
+      ask: clearable(
+        z.object({
+          question: z.string().trim().min(1).max(500).describe("One question, answerable in a few words."),
+          choices: list(z.array(z.string().max(80)).max(6)).optional().describe("Up to six short answers to offer as buttons. The owner can also type one."),
+        }),
+      ).describe("A question for the owner. It waits on the component until they answer; their answer comes to you as their next message. Null takes it off."),
+      chosen: clearable(z.string()).describe("The id of the chosen candidate. Null takes the choice back and puts it before the owner again."),
+      why: clearable(z.string().max(4000)).describe("Why the chosen one won."),
+      note: z.string().max(500).optional().describe("Why this change, in a sentence. Kept in the component's history."),
+    },
+    kind: "write",
+    idempotent: true,
+  },
+  upsert_candidate: {
+    title: "Create or update candidate",
+    description:
+      "Adds something a component is weighing (a product, a restaurant, a flight, a possible answer), or changes one when `id` is given. Say what it is and how it measures up in `details`. The first candidate moves a component from request to exploring. Offering the same title and link again adds nothing. Pass remove: true with an id to take one off. Up to twelve a component.",
+    input: {
+      component: z.string().describe("The component's id, from get_project or upsert_component."),
+      id: z.string().optional().describe("The candidate's id, to change it or take it off."),
+      title: z.string().trim().min(1).max(200).optional().describe("Required when adding one: the name and model, the place, the flight."),
+      details: clearable(z.string().max(4000)).describe("Short Markdown: what sets it apart, pros and cons, when it would arrive."),
+      url: clearable(z.string().max(2000)).describe("A link to the exact page."),
+      price: clearable(z.number().min(0)).describe("What it costs in total, in the owner's currency."),
+      remove: z.boolean().optional().describe("Take it off instead."),
     },
     kind: "write",
     idempotent: true,

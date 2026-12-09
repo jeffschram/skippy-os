@@ -1,4 +1,4 @@
-import { ENTITY_TYPES, INGEST_SOURCES, KNOWLEDGE_KINDS, RELATIONS, SEARCHABLE_TYPES } from "@skippy/shared";
+import { COMPONENT_KINDS, COMPONENT_STATES, ENTITY_TYPES, INGEST_SOURCES, KNOWLEDGE_KINDS, RELATIONS, SEARCHABLE_TYPES } from "@skippy/shared";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -60,6 +60,17 @@ export const projectFinish = v.union(v.literal("ongoing"), v.literal("date"), v.
 /** The parts a project can switch on, each a panel on its page. */
 export const PROJECT_PARTS = ["options", "budget", "schedule"] as const;
 export const projectPart = v.union(v.literal("options"), v.literal("budget"), v.literal("schedule"));
+export const componentKind = oneOf(COMPONENT_KINDS);
+export const componentState = oneOf(COMPONENT_STATES);
+/** Something a component is weighing: a product, a place, a flight, an answer. */
+export const candidate = v.object({
+  id: v.string(),
+  title: v.string(),
+  /** Short Markdown: what it is and how it measures up. */
+  details: v.optional(v.string()),
+  url: v.optional(v.string()),
+  price: v.optional(v.number()),
+});
 export const decisionStatus = v.union(v.literal("open"), v.literal("decided"), v.literal("dropped"));
 /** Where a project's work happens in Claude. */
 export const claudeHome = v.union(
@@ -224,13 +235,57 @@ export default defineSchema({
     roughDate: v.optional(v.string()),
     /** The parts switched on, in the order they were added. */
     parts: v.optional(v.array(projectPart)),
-    /** The Budget part's total to stay within, in the owner's currency. */
+    /** The total to stay within, in the owner's currency. */
     budget: v.optional(v.number()),
+    /** What the owner first asked for, in their words, when it began as a request on Home. */
+    request: v.optional(v.string()),
     ...authored,
   })
     .index("by_slug", ["slug"])
     .index("by_status", ["status"]),
 
+  // What a Thing is made of. Each component is worked from a request to a
+  // result, and says what it is waiting on. See components.ts.
+  components: defineTable({
+    projectId: v.id("projects"),
+    /** The group it sits under, when it sits under one. */
+    parentId: v.optional(v.id("components")),
+    kind: componentKind,
+    title: v.string(),
+    /** What the owner asked for, in their words. */
+    request: v.optional(v.string()),
+    state: componentState,
+    /** Markdown: what is known so far, the result, the draft of a message, the text of a note. */
+    body: v.optional(v.string()),
+    candidates: v.optional(v.array(candidate)),
+    chosenId: v.optional(v.string()),
+    /** Why the chosen one won. */
+    why: v.optional(v.string()),
+    /** A question for the owner. While it is here, the component is waiting on them. */
+    ask: v.optional(v.object({ question: v.string(), choices: v.optional(v.array(v.string())), askedAt: v.number() })),
+    // What other views read: a time, a place, a cost, a link.
+    startAt: v.optional(v.number()),
+    endAt: v.optional(v.number()),
+    allDay: v.optional(v.boolean()),
+    location: v.optional(v.string()),
+    planned: v.optional(v.number()),
+    spent: v.optional(v.number()),
+    url: v.optional(v.string()),
+    /** The calendar event a set Event component keeps, so the Agenda shows it. */
+    eventId: v.optional(v.id("calendarEvents")),
+    /** A made decision as saved to Memory. */
+    knowledgeId: v.optional(v.id("knowledge")),
+    /** The decision or budget line it was made from, when it came across from the older parts. */
+    legacy: v.optional(v.object({ table: v.union(v.literal("decisions"), v.literal("budgetLines")), id: v.string() })),
+    /** The latest moves, oldest first: who changed its state or said why. */
+    history: v.optional(v.array(v.object({ at: v.number(), by: actor, text: v.string() }))),
+    order: v.number(),
+    ...authored,
+  })
+    .index("by_project", ["projectId", "order"])
+    .index("by_state", ["state"]),
+
+  // Older: the Options part. Its rows were brought across to components and are no longer read.
   // The Options part: questions to decide, each with options side by side.
   decisions: defineTable({
     projectId: v.id("projects"),
@@ -260,6 +315,7 @@ export default defineSchema({
     ...authored,
   }).index("by_decision", ["decisionId", "order"]),
 
+  // Older: the Budget part. Its rows were brought across to components and are no longer read.
   // The Budget part: what is planned and spent, line by line. The lines are also the shopping list.
   budgetLines: defineTable({
     projectId: v.id("projects"),

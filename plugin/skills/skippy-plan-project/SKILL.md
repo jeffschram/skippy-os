@@ -33,23 +33,19 @@ Write the plan in the chat and get a yes before saving anything, unless the owne
 - **Waiting:** a task that depends on someone else gets status "waiting" and `waitingOn` with who or what.
 - **Size:** ten tasks is a lot. If the first phase needs more, it is two phases.
 - **How it ends:** code is a type of its own (`kind` "code"). Any other project is `kind` "general" with a `finish`:
-  - "date" for something built around a fixed date, such as a trip, a holiday gathering or a birthday weekend. Its `targetDate` is the day (the last day, for several); until there is one, put the rough time in `roughDate` ("early spring"). It needs no phases and no status reports: its tasks are what is left to book or decide, and it is set once they are all done. Its bookings, with their times and places, go in as events filed under it (`upsert_event` with `project`), which make its schedule, shown as the itinerary. A single dinner or appointment is just an event, not a project.
+  - "date" for something built around a fixed date, such as a trip, a holiday gathering or a birthday weekend. Its `targetDate` is the day (the last day, for several); until there is one, put the rough time in `roughDate` ("early spring"). It needs no phases and no status reports: its tasks are what is left to book or decide, and it is set once they are all done. Its bookings, with their times and places, go in as event components, which make its itinerary and go on the calendar once they are set. A single dinner or appointment is just an event, not a project.
   - "tasks" (the default) for work that is done when its tasks are, such as a remodel. A `targetDate` here is an aim, not a fixed day.
   - "ongoing" for a part of life that never finishes, such as the house, the car or health. It has no end date and never goes stale; its tasks and repeating chores are its upkeep.
-- **Parts:** a project can switch on parts, each a panel on its page (`parts` on `upsert_project`). Use them only where they help:
-  - "options" when there are choices to weigh, such as where to stay or which contractor. Add each question with `upsert_decision` (with `criteria`: what matters in choosing) and its options with `upsert_option` (title, price, link, and in `details` how it measures up). Leave the choosing to the owner unless they said to decide; a decision is made with `chosen` and `why`, and then saved to Memory by itself.
-  - "budget" when money matters, such as a remodel or a trip. Set the project's `budget` when the owner gave a total, and add a line per thing to pay for or buy with `upsert_budget_line` (`planned`, later `spent` and `bought`). The lines are also the shopping list.
-  - "schedule" for its events by day. A project that ends on a date has it from the start.
-  Adding a decision or a budget line switches its part on.
+- **Components:** what the project has to find, choose, buy, book or send is not a task but a component, added with `upsert_component` and worked as the skippy-dossier skill says: a purchase for each thing to buy, an event for each booking, a decision for each choice to weigh (its options go on it with `upsert_candidate`), a question for each thing to find out. Their costs add up to the budget by themselves, so set the project's `budget` when the owner gave a total. Leave the choosing to the owner unless they said to decide.
 
 ## Saving it
 
 In this order, so that nothing points at something that does not exist yet:
 
-1. The project: `upsert_project`. For a new one give `title`, a `summary` of one or two sentences, `kind` ("code" for software, otherwise "general"), and for a general one its `finish`, `targetDate` or `roughDate`, and any `parts`. For an existing one pass its `slug` and only what changes. Do not replace `notesPad` unless the owner asked; it holds their notes and any brief.
+1. The project: `upsert_project`. For a new one give `title`, a `summary` of one or two sentences, `kind` ("code" for software, otherwise "general"), and for a general one its `finish` and `targetDate` or `roughDate`. For an existing one pass its `slug` and only what changes. Do not replace `notesPad` unless the owner asked; it holds their notes and any brief.
 2. The phases, first to last: `create_phase` for each new one, with a `description` of one sentence. Mark the phase that is starting "active" with `update_phase`. Each call returns the phase's id.
 3. The tasks: `upsert_task` with `project` and the `phaseId` of their phase.
-4. Any decisions with their options, and budget lines, if the plan calls for them.
+4. Any components the plan calls for: the purchases, events, decisions and questions, each with what is already known.
 5. One status report, except for a project that ends on a date: `record_project_status`, saying in a sentence or two that the plan was written and what comes first, with `milestone` set to "Plan written".
 
 If a call is refused, read the refusal: it says what was wrong. Fix that one thing; do not start again from the top, or the phases will be doubled.

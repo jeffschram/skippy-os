@@ -13,6 +13,7 @@ import { readIngestion } from "./ingestion";
 import { notify } from "./push";
 import { remindArg } from "./reminders";
 import { findEntity } from "./lib/entities";
+import { waitingOnOwner } from "./components";
 import { listProjects, plansDueSoon, projectBoard, readProject } from "./projects";
 import { readToday, recentActivity } from "./read";
 import {
@@ -23,11 +24,11 @@ import {
   commitment,
   eventStatus,
   phaseStatus,
-  decisionStatus,
+  componentKind,
+  componentState,
   projectFinish,
   projectHealth,
   projectKindSent,
-  projectPart,
   projectStatus,
   recurrenceRule,
   recurrenceStatus,
@@ -112,7 +113,8 @@ const DAY = 24 * 60 * 60_000;
  */
 /**
  * The top of Home: what needs the owner. First what a pass or a chat flagged,
- * each with links back to where it came from; then a project that is blocked
+ * each with links back to where it came from; then every component that is
+ * waiting on them, with its question; then a project that is blocked
  * or at risk, one line for the projects gone quiet, a pass that failed and the
  * mini not answering.
  */
@@ -122,12 +124,15 @@ export const needsYou = query({
     await requireOwner(ctx);
     type Item =
       | ({ kind: "flag" } & Awaited<ReturnType<typeof openFlags>>[number])
+      | ({ kind: "component"; componentKind: Doc<"components">["kind"] } & Omit<Awaited<ReturnType<typeof waitingOnOwner>>[number], "kind">)
       | { kind: "plan_due"; slug: string; title: string; date: string; open: number }
       | { kind: "project_health"; slug: string; title: string; health: "blocked" | "at_risk"; note?: string; since?: string }
       | { kind: "projects_quiet"; count: number; titles: string[] }
       | { kind: "pass_failed"; pass?: string; at: string; note?: string }
       | { kind: "mini_away"; since: string };
     const items: Item[] = (await openFlags(ctx, args.now)).map((flag) => ({ kind: "flag" as const, ...flag }));
+    // A component that asks the owner something, or has a shortlist or a draft ready for them.
+    for (const { kind, ...waiting } of await waitingOnOwner(ctx)) items.push({ kind: "component", componentKind: kind, ...waiting });
     // A project close to its fixed date with things still to arrange.
     for (const plan of await plansDueSoon(ctx, args.now)) items.push({ kind: "plan_due", ...plan });
     const { projects: active } = await listProjects(ctx, { status: "active", now: args.now });
@@ -495,7 +500,6 @@ export const saveProject = mutation({
     kind: v.optional(projectKindSent),
     finish: v.optional(projectFinish),
     roughDate: nullable(v.string()),
-    parts: v.optional(v.array(projectPart)),
     budget: nullable(v.number()),
     status: v.optional(projectStatus),
     health: nullable(projectHealth),
@@ -529,76 +533,59 @@ export const createProject = mutation({
   },
 });
 
-/** Adds a question to decide to a project, or changes one: choosing an option decides it. */
-export const saveDecision = mutation({
+/**
+ * Adds a component to a project, or changes one: its words, where it stands,
+ * what it costs, when it is. Choosing a candidate settles a decision or a
+ * question and commits anything else; `chosen: null` takes the choice back.
+ */
+export const saveComponent = mutation({
   args: {
     id: v.optional(v.string()),
     project: v.optional(v.string()),
-    question: v.optional(v.string()),
-    criteria: nullable(v.string()),
-    status: v.optional(decisionStatus),
+    parent: nullable(v.string()),
+    kind: v.optional(componentKind),
+    title: v.optional(v.string()),
+    state: v.optional(componentState),
+    body: nullable(v.string()),
+    startAt: nullable(v.string()),
+    endAt: nullable(v.string()),
+    location: nullable(v.string()),
+    planned: nullable(v.number()),
+    spent: nullable(v.number()),
+    url: nullable(v.string()),
     chosen: nullable(v.string()),
     why: nullable(v.string()),
   },
-  handler: async (ctx, args): Promise<void> => {
+  handler: async (ctx, args): Promise<{ id: string }> => {
     await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.upsertDecision, { actor: OWNER, ...args });
+    const result = await ctx.runMutation(internal.components.upsert, { actor: OWNER, ...args });
+    return { id: result.component.id };
   },
 });
 
-export const removeDecision = mutation({
-  args: { id: v.string() },
-  handler: async (ctx, args): Promise<void> => {
-    await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.removeDecision, { actor: OWNER, id: args.id });
-  },
-});
-
-export const saveOption = mutation({
+/** Adds something a component is weighing, changes it, or takes it off. */
+export const saveCandidate = mutation({
   args: {
+    component: v.string(),
     id: v.optional(v.string()),
-    decision: v.optional(v.string()),
     title: v.optional(v.string()),
     details: nullable(v.string()),
     url: nullable(v.string()),
     price: nullable(v.number()),
+    remove: v.optional(v.boolean()),
   },
   handler: async (ctx, args): Promise<void> => {
     await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.upsertOption, { actor: OWNER, ...args });
+    await ctx.runMutation(internal.components.upsertCandidate, { actor: OWNER, ...args });
   },
 });
 
-export const removeOption = mutation({
+/** Removes a component for good. To keep it out of the way but on file, set its state to dropped instead. */
+export const removeComponent = mutation({
   args: { id: v.string() },
   handler: async (ctx, args): Promise<void> => {
     await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.removeOption, { actor: OWNER, id: args.id });
-  },
-});
-
-export const saveBudgetLine = mutation({
-  args: {
-    id: v.optional(v.string()),
-    project: v.optional(v.string()),
-    title: v.optional(v.string()),
-    planned: nullable(v.number()),
-    spent: nullable(v.number()),
-    bought: v.optional(v.boolean()),
-    url: nullable(v.string()),
-    note: nullable(v.string()),
-  },
-  handler: async (ctx, args): Promise<void> => {
-    await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.upsertBudgetLine, { actor: OWNER, ...args });
-  },
-});
-
-export const removeBudgetLine = mutation({
-  args: { id: v.string() },
-  handler: async (ctx, args): Promise<void> => {
-    await requireOwner(ctx);
-    await ctx.runMutation(internal.projectParts.removeBudgetLine, { actor: OWNER, id: args.id });
+    await ctx.runMutation(internal.components.remove, { actor: OWNER, id: args.id });
   },
 });
 
