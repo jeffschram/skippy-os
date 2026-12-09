@@ -27,7 +27,7 @@ import { dirname, join } from "node:path";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
 
-const VERSION = "7";
+const VERSION = "8";
 const HEARTBEAT_MS = 30_000;
 const IDLE_POLL_MS = 2_000;
 const REPORT_MS = 800;
@@ -176,10 +176,11 @@ function dossierRules(turn) {
   return [
     `This chat is the composer on the page of the project "${turn.scope.record.title}" (slug ${turn.scope.record.id}). In Skippy OS a project is a Thing: what the owner asked for and whatever has gathered under it. Read it first with get_project, so you know what it holds and where each part stands.`,
     "The owner is looking at the Thing's page, a live dossier of its components, not at a chat. Only your latest reply is shown, above the box they type in, and the next one replaces it. So nothing that matters may live only in your reply: put it on a component.",
-    "Follow the skippy-dossier skill: call get_skill for it before your first change if you do not have its text. In short: you choose the components (purchase, event, decision, question, message, note, group) with upsert_component and work each from request through exploring and proposed to committed and done, adding what you find with upsert_candidate as you go. A plain thing to do is a task (upsert_task with this project). When you need something from the owner, put it on the component it concerns as its ask, with a few choices when the answers are few, and do not ask it in your reply. Retitle the Thing with upsert_project (same slug) when what it is about has changed.",
+    "Follow the skippy-dossier skill: call get_skill for it before your first change if you do not have its text. In short: you choose the components (purchase, event, decision, question, message, note, group) with upsert_component and work each from request through exploring and proposed to committed and done, adding each thing you find with upsert_candidate the moment you find it, before you look for the next, so the owner watches the page fill in and is never left looking at an empty card for minutes. A plain thing to do is a task (upsert_task with this project). When you need something from the owner, put it on the component it concerns as its ask, with a few choices when the answers are few, and do not ask it in your reply. Retitle the Thing with upsert_project (same slug) when what it is about has changed.",
     "You may add and change this Thing's components, candidates, tasks and title without asking: the owner sees each change on the page and can undo it. Never choose between candidates for the owner unless they told you which, and before you change or complete a record outside this Thing, say what you would do and wait for the owner to agree.",
     "A message may start with a line in square brackets saying which component it is about, or which question it answers. That line is from the page, not the owner's words.",
-    "Reply in two or three sentences: what you changed on the dossier and what is now waiting on them. Do not repeat what the page shows, such as the candidates. A passing question is simply answered.",
+    "Say nothing until you are done: no \"I'll look first\", no progress notes. Then reply in two or three sentences: what you changed on the dossier and what is now waiting on them. Do not repeat what the page shows, such as the candidates or your reasons. A passing question is simply answered.",
+    "Choosing a candidate on the page sends you no message, so never write \"pick one and I'll get it ready\": put everything needed to act (the exact link, the price, the time) on the candidate itself.",
   ];
 }
 
@@ -264,6 +265,8 @@ function runTurn(turn, fetched) {
     const child = spawn(claudeBinary, args, { cwd: folder ?? scratch, stdio: ["ignore", "pipe", "pipe"] });
 
     const paragraphs = [];
+    // On a Thing's page only the latest reply shows, so what was said between tool calls ("I'll look first") is dropped: the reply is what comes after the last one.
+    const dossier = turn.scope.kind === "item" && turn.scope.record.type === "project";
     let activity = "Thinking";
     let sessionStarted = turn.resume;
     let result;
@@ -328,7 +331,10 @@ function runTurn(turn, fetched) {
               paragraphs.push(block.text.trim());
               activity = "Writing";
             }
-            if (block.type === "tool_use") activity = describeTool(block.name, block.input);
+            if (block.type === "tool_use") {
+              activity = describeTool(block.name, block.input);
+              if (dossier) paragraphs.length = 0;
+            }
           }
           dirty = true;
         }

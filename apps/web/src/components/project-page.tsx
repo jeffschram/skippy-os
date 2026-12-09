@@ -206,7 +206,7 @@ function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id
         <div aria-live="polite" className={`mb-3 ${card} px-4 py-3`}>
           {asked ? <p className="mb-1 truncate text-sm text-muted">You: {asked.content}</p> : null}
           {reply.content ? (
-            <div className="max-h-48 overflow-y-auto">
+            <div className="max-h-36 overflow-y-auto">
               <MarkdownText text={reply.content} className="text-base leading-7 text-foreground/85" />
             </div>
           ) : null}

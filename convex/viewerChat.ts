@@ -61,7 +61,8 @@ export const startThing = mutation({
     const text = requireText(args.text, "text");
     const firstLine = text.split("\n")[0].trim();
     const title = firstLine.length > 60 ? `${firstLine.slice(0, 59)}…` : firstLine;
-    const base = slugify(title) || "thing";
+    // A short address: the first few words, not the whole sentence.
+    const base = slugify(firstLine.split(/\s+/).slice(0, 6).join(" ")).slice(0, 40).replace(/-+$/, "") || "thing";
     const taken = async (slug: string) =>
       (await ctx.db
         .query("projects")
