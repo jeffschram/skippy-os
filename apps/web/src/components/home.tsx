@@ -3,33 +3,39 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { AskBox } from "./ask-box";
 import { BriefingText } from "./briefing-text";
+import { HomeBox } from "./capture";
+import { EarlierChats } from "./chat-side";
 import { NeedsYou } from "./needs-you";
 import { OwnerPage } from "./owner-page";
-import { card, Panel, Quiet, showDay, showLongDay, showTime } from "./parts";
+import { card, Panel, pinnedFoot, Quiet, showDay, showLongDay, showTime } from "./parts";
 import { TaskList } from "./tasks";
 import { Timeline, timeline, type Entry } from "./timeline";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
 /**
- * Home: the box to ask for something, what needs the owner, the day's briefing, today and the next seven
- * days in time order, then the weekly review. The chats are beside the page,
- * as on every page. The inbox and what the passes made are on Activity; the
+ * Home: what needs the owner, the day's briefing, today and the next seven
+ * days in time order, then the weekly review. Pinned to the foot is the box that
+ * asks "What do you need?", which starts a Thing, captures or holds. The inbox and what the passes made are on Activity; the
  * projects have their own page. Each panel is its own live query.
  */
 
 export function Home() {
   return (
-    <OwnerPage>
-      <div className="space-y-10">
-        <AskBox />
-        <NeedsYou />
-        <Briefing />
-        <Today />
-        <Upcoming />
-        <WeeklyReview />
+    <OwnerPage foot>
+      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col">
+        <div className="flex-1 space-y-10 pb-10">
+          <NeedsYou />
+          <Briefing />
+          <Today />
+          <Upcoming />
+          <WeeklyReview />
+          <EarlierChats />
+        </div>
+        <div className={pinnedFoot}>
+          <HomeBox />
+        </div>
       </div>
     </OwnerPage>
   );

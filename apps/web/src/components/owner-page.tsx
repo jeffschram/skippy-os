@@ -1,13 +1,13 @@
 "use client";
 
 import { SignInButton, SignOutButton, UserButton, useAuth } from "@clerk/nextjs";
-import { Brain, CalendarBlank, Folders, GearSix, House, List, Plus, Pulse } from "@phosphor-icons/react";
+import { Brain, CalendarBlank, Folders, GearSix, House, List, Pulse } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChatSide, PaneBar, PaneButton, type ChatAbout } from "./chat-side";
+import { PaneBar, PaneButton } from "./chat-side";
 import { ItemDetails } from "./item-details";
 import { LoadingScreen } from "./loading-screen";
 import { Logo } from "./logo";
@@ -17,9 +17,8 @@ import { TaskDetails } from "./task-details";
 
 /**
  * The frame every page of the dashboard sits in. Signed out, it is a wall with
- * a sign-in button. Signed in as the owner, it shows the page with its chat
- * beside it (`chat-side.tsx`), and mounts the details views that open over
- * any page. Signed in as anyone else, it shows nothing.
+ * a sign-in button. Signed in as the owner, it shows the page, and mounts the
+ * details views that open over any page. Signed in as anyone else, it shows nothing.
  *
  * The wall is a courtesy. What keeps the data private is that every Convex
  * function checks the sign-in and answers the owner only.
@@ -38,14 +37,12 @@ const NAV = [
 type Frame = {
   /** For list pages; reading pages use the narrower column. */
   wide?: boolean;
-  /** The record whose one chat goes beside the page in place of the chat list. */
-  chat?: ChatAbout;
-  /** A page that brings its own box to write in, as a Thing's does: it has no chat beside it, and takes the room. */
-  solo?: boolean;
+  /** A page that pins its own box to write in at its foot, as Home and a Thing's do: the frame leaves no room under it. */
+  foot?: boolean;
   children: ReactNode;
 };
 
-export function OwnerPage({ wide, chat, solo, children }: Frame) {
+export function OwnerPage({ wide, foot, children }: Frame) {
   const clerk = useAuth();
   const convex = useConvexAuth();
 
@@ -72,13 +69,13 @@ export function OwnerPage({ wide, chat, solo, children }: Frame) {
     );
   }
   return (
-    <ForOwner wide={wide} chat={chat} solo={solo}>
+    <ForOwner wide={wide} foot={foot}>
       {children}
     </ForOwner>
   );
 }
 
-function ForOwner({ wide, chat, solo, children }: Frame) {
+function ForOwner({ wide, foot, children }: Frame) {
   const me = useQuery(api.viewer.me);
   if (me === undefined) return <LoadingScreen />;
   if (me.viewer !== "owner") {
@@ -91,7 +88,7 @@ function ForOwner({ wide, chat, solo, children }: Frame) {
   }
   return (
     <>
-      <Panes wide={wide} chat={chat} solo={solo}>
+      <Panes wide={wide} foot={foot}>
         {children}
       </Panes>
       <ServiceWorker />
@@ -102,56 +99,40 @@ function ForOwner({ wide, chat, solo, children }: Frame) {
 }
 
 /** The panes of the row on a phone, left to right. */
-type Pane = "pages" | "page" | "chat";
+type Pane = "pages" | "page";
 
 /** How dark the page gets beside the open sheet of pages. */
 const DARKEST = 0.55;
 
 /**
- * Every page has the same three panes. On a wide screen (1024 pixels and up)
- * the pages are in the top bar and the chat is a sidebar on the right, the
- * page's column centred in the room left. The page and the chat together are
- * at most 1440 pixels wide, centred, so a wider screen has the same room
- * before the page as after the chat; the chat stays put as the page scrolls. Narrower, the three sit side by
- * side in one sideways scroller that snaps to each: the pages in a sheet on
- * the left, the page in the middle, where it opens, and the chat on the
- * right, each a swipe away. The page and the chat scroll up and down in
- * scrollers of their own, so the browser locks each swipe to one direction
- * and reading never drags a pane in. A bar at the top of each pane names it
- * and links to the panes beside, for anyone who does not swipe.
+ * On a wide screen (1024 pixels and up) the pages are in the top bar and the
+ * page's column is centred under it. Narrower, the sheet of pages sits to the
+ * left of the page in one sideways scroller that snaps to each, a swipe away;
+ * the page scrolls up and down in a scroller of its own, so the browser locks
+ * each swipe to one direction. A bar at the top names the page and opens the
+ * sheet, for anyone who does not swipe. There is no chat beside a page: Home
+ * and a Thing pin their own box to the foot.
  *
- * Opening a chat (`?chat=`) brings the chat pane in. The page darkens with
- * the sheet's slide, frame by frame, set straight on the shade so a swipe
- * re-renders nothing. While the keyboard is up the row shrinks to the part of
- * the screen it leaves, so the chat's box stays above it.
+ * The page darkens with the sheet's slide, frame by frame, set straight on
+ * the shade so a swipe re-renders nothing. While the keyboard is up the row
+ * shrinks to the part of the screen it leaves, so a pinned box stays above it.
  */
-function Panes({ wide, chat, solo, children }: Frame) {
+function Panes({ wide, foot, children }: Frame) {
   const path = usePathname();
-  const chatId = useSearchParams().get("chat");
   const rail = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const side = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<Pane>("page");
-  // Goes up each time the page's + button asks the chat pane for a new chat.
-  const [fresh, setFresh] = useState(0);
 
   function go(pane: Pane, smooth = true) {
-    const left = pane === "pages" ? 0 : pane === "page" ? page.current?.offsetLeft : side.current?.offsetLeft;
+    const left = pane === "pages" ? 0 : page.current?.offsetLeft;
     if (rail.current && left !== undefined) rail.current.scrollTo({ left, behavior: smooth ? "smooth" : "instant" });
   }
 
-  // Start on the page, or on the chat when one is being opened, before anything is painted.
+  // Start on the page, before anything is painted.
   useLayoutEffect(() => {
-    go(chatId && !solo ? "chat" : "page", false);
-    // Only where the row starts; later chats are brought in below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    go("page", false);
   }, []);
-
-  // A chat opened from the page, or just started, slides into view.
-  useEffect(() => {
-    if (chatId && !solo) go("chat");
-  }, [chatId, solo]);
 
   // While the keyboard is up, the row takes only the part of the screen left above it.
   useEffect(() => {
@@ -176,10 +157,9 @@ function Panes({ wide, chat, solo, children }: Frame) {
   function moved() {
     const left = rail.current?.scrollLeft ?? 0;
     const pageAt = page.current?.offsetLeft ?? 0;
-    const sideAt = side.current?.offsetLeft ?? pageAt;
     const shown = pageAt > 0 ? Math.min(Math.max(1 - left / pageAt, 0), 1) : 0;
     if (shade.current) shade.current.style.opacity = String(shown * DARKEST);
-    setAt(left < pageAt / 2 ? "pages" : left < (pageAt + sideAt) / 2 ? "page" : "chat");
+    setAt(left < pageAt / 2 ? "pages" : "page");
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -225,33 +205,19 @@ function Panes({ wide, chat, solo, children }: Frame) {
             <PaneBar
               on="page"
               pageLabel={pageLabel}
-              chatLabel={solo ? undefined : chat ? "Chat" : "Chats"}
               onPage={() => undefined}
-              onChat={() => go("chat")}
+              onChat={() => undefined}
               left={
                 <PaneButton label="Pages" onClick={() => go("pages")}>
                   <List aria-hidden size={18} />
                 </PaneButton>
               }
-              right={
-                chat || solo ? undefined : (
-                  <PaneButton
-                    label="Start a new chat"
-                    onClick={() => {
-                      setFresh((count) => count + 1);
-                      go("chat");
-                    }}
-                  >
-                    <Plus aria-hidden size={18} />
-                  </PaneButton>
-                )
-              }
             />
           </div>
           <TopBar />
-          {/* A solo page pins its own box to the bottom, so it ends flush and keeps no room under itself. */}
+          {/* A page with its own box pinned to the bottom ends flush and keeps no room under itself. */}
           <div
-            className={`mx-auto w-full px-6 pt-10 max-lg:px-4 max-lg:pt-6 ${solo ? "" : "pb-16 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]"} ${wide ? "max-w-5xl" : "max-w-3xl"}`}
+            className={`mx-auto w-full px-6 pt-10 max-lg:px-4 max-lg:pt-6 ${foot ? "" : "pb-16 max-lg:pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))]"} ${wide ? "max-w-5xl" : "max-w-3xl"}`}
           >
             <main>{children}</main>
           </div>
@@ -267,15 +233,6 @@ function Panes({ wide, chat, solo, children }: Frame) {
           className={`absolute inset-0 z-[60] bg-black lg:hidden ${at === "pages" ? "" : "pointer-events-none"}`}
         />
       </div>
-      {solo ? null : (
-        <aside
-          ref={side}
-          aria-label="Chat"
-          className="bg-background max-lg:h-full max-lg:w-screen max-lg:shrink-0 max-lg:snap-start max-lg:snap-always max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:w-[400px] lg:shrink-0 lg:border-l lg:border-line xl:w-[440px] min-[1440px]:border-r"
-        >
-          <ChatSide about={chat} pageLabel={pageLabel} onToPage={() => go("page")} onToPages={() => go("pages")} newSignal={fresh} />
-        </aside>
-      )}
     </div>
   );
 }

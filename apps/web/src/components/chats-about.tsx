@@ -129,7 +129,7 @@ export function ItemChat({
   );
 }
 
-/** Chats about the record from before it had only one, folded away. They open beside the page. */
+/** Chats about the record from before it had only one, folded away. Each opens on a page of its own. */
 function Earlier({ chats }: { chats: { id: string; title: string; updatedAt: string }[] }) {
   if (chats.length === 0) return null;
   return (

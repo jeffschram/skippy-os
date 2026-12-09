@@ -13,7 +13,7 @@ import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
-import { button, card, Dot, FINISHES, THING, toneOf } from "./parts";
+import { button, card, Dot, FINISHES, pinnedFoot, THING, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
@@ -39,7 +39,7 @@ const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 export function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
   return (
-    <OwnerPage solo>
+    <OwnerPage foot>
       {/* Keyed by the project, so moving to another one starts out reading, not editing. */}
       <Opened key={slug} slug={slug} />
     </OwnerPage>
@@ -197,7 +197,7 @@ function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id
   const coming = replyIsComing(chat);
   const show = chat && reply && (coming || hidden !== reply.id);
   return (
-    <div className="sticky bottom-0 z-20 -mx-6 bg-background/95 px-6 pt-3 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] backdrop-blur max-lg:-mx-4 max-lg:px-4">
+    <div className={pinnedFoot}>
       {chat && all ? (
         <div className="mb-3 flex max-h-[50dvh] flex-col">
           <Messages chat={chat} boxed />

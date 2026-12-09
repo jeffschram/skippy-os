@@ -21,6 +21,10 @@ export const chip = (on: boolean) =>
  */
 export const THING = { one: "Thing", many: "Things" } as const;
 
+/** The foot of a page that pins its own box to write in: it stays at the bottom of the screen, over what scrolls under it. */
+export const pinnedFoot =
+  "sticky bottom-0 z-20 -mx-6 bg-background/95 px-6 pt-3 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] backdrop-blur max-lg:-mx-4 max-lg:px-4";
+
 /** A white card on the grey desk. */
 export const card = "rounded-xl border border-line bg-card";
 

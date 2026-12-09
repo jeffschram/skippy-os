@@ -4,11 +4,11 @@ import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Composer, CHAT_FILE_TYPES, MAX_CHAT_FILES } from "./composer";
 import { showSize, useUpload } from "./files";
-import { chatHref, itemHref } from "./item-href";
+import { itemHref } from "./item-href";
 import { Panel, problem, showDay, showTime } from "./parts";
 import { useNow } from "./use-now";
 
@@ -24,67 +24,64 @@ type Capture = Inbox["pending"][number];
 
 const quiet = "text-sm text-foreground/60 underline underline-offset-2";
 
-type Mode = "chat" | "capture" | "hold";
+type Mode = "ask" | "capture" | "hold";
 const MODES: { id: Mode; label: string; send: string }[] = [
-  { id: "chat", label: "Chat", send: "Start the chat" },
+  { id: "ask", label: "Ask", send: "Start" },
   { id: "capture", label: "Capture", send: "Capture it" },
   { id: "hold", label: "Hold", send: "Hold it for seven days" },
 ];
 
 /**
- * The box under the chat list, beside every page but a project's. A switch
- * says what sending does: start a chat, capture for the inbox, or hold for
- * seven days. It starts on Chat and goes back to Chat after each send, so it
- * is never left on Hold by accident. A new chat opens in the same place, in
- * place of the list. A project's page has the project's own chat there
- * instead. `focusSignal` puts the cursor in the box (New chat).
+ * The box pinned to the foot of Home. A switch says what sending does. Ask
+ * is the usual one: whatever is typed becomes a Thing, with the words kept
+ * as its request, and its page opens while Claude works out what it is made
+ * of. There is no deciding first whether it is a project: a small one stays
+ * small. Capture saves for the inbox; Hold keeps for seven days. It goes
+ * back to Ask after each send, so it is never left on Hold by accident.
  */
-export function NewChatBox({ focusSignal }: { focusSignal?: number }) {
+export function HomeBox() {
   const add = useMutation(api.viewer.addCapture);
-  const startChat = useMutation(api.viewerChat.start);
+  const begin = useMutation(api.viewerChat.startThing);
   const router = useRouter();
-  const path = usePathname();
   const upload = useUpload();
-  const [mode, setMode] = useState<Mode>("chat");
+  const [mode, setMode] = useState<Mode>("ask");
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string>();
   const [error, setError] = useState<string>();
-  const empty = !text.trim() && files.length === 0;
+  const empty = mode === "ask" ? !text.trim() : !text.trim() && files.length === 0;
 
   async function send() {
     if (empty || busy) return;
     // The switch may have been moved after the files were added.
     const unreadable = files.find((file) => !CHAT_FILE_TYPES.includes(file.type));
-    if (mode === "chat" && unreadable) return setError(`A chat reads images and PDFs. Take off "${unreadable.name}", or switch to Capture to keep it.`);
-    if (mode !== "chat" && files.length > 1) return setError("A capture keeps one file. Take the others off, or switch to Chat.");
+    if (mode === "ask" && unreadable) return setError(`Skippy reads images and PDFs. Take off "${unreadable.name}", or switch to Capture to keep it.`);
+    if (mode !== "ask" && files.length > 1) return setError("A capture keeps one file. Take the others off, or switch to Ask.");
     setBusy(true);
     setError(undefined);
     setSaved(undefined);
     try {
       const sent = await Promise.all(files.map((file) => upload(file)));
-      if (mode === "chat") {
-        const { chatId } = await startChat({ text, files: sent });
-        setText("");
-        setFiles([]);
-        router.push(`${path}${chatHref(chatId)}`, { scroll: false });
-      } else {
-        await add({
-          ...(text.trim() ? { text } : {}),
-          intent: mode === "hold" ? "hold" : "remember",
-          ...(sent[0] ? { file: sent[0] } : {}),
-        });
-        setText("");
-        setFiles([]);
-        setSaved(mode === "hold" ? "Held for seven days." : "Captured.");
-        setMode("chat");
+      if (mode === "ask") {
+        const { slug } = await begin({ text, ...(sent.length > 0 ? { files: sent } : {}) });
+        // The box stays busy until the Thing's page has taken its place.
+        router.push(`/projects/${slug}`);
+        return;
       }
+      await add({
+        ...(text.trim() ? { text } : {}),
+        intent: mode === "hold" ? "hold" : "remember",
+        ...(sent[0] ? { file: sent[0] } : {}),
+      });
+      setText("");
+      setFiles([]);
+      setSaved(mode === "hold" ? "Held for seven days." : "Captured.");
+      setMode("ask");
     } catch (caught) {
       setError(caught instanceof Error && !("data" in caught) ? caught.message : problem(caught));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   const change = () => {
@@ -92,8 +89,8 @@ export function NewChatBox({ focusSignal }: { focusSignal?: number }) {
     setError(undefined);
   };
   const placeholder =
-    mode === "chat"
-      ? "Talk something through with Skippy"
+    mode === "ask"
+      ? "What do you need? A dinner booked, a desk found, a trip planned"
       : mode === "capture"
         ? "Capture a thought, a link, something to do"
         : "Hold something for seven days, to pick up on another device";
@@ -111,51 +108,40 @@ export function NewChatBox({ focusSignal }: { focusSignal?: number }) {
         change();
       }}
       onSend={send}
-      accept={mode === "chat" ? CHAT_FILE_TYPES : undefined}
-      refusal="A chat reads images and PDFs. Switch to Capture to keep any other file."
-      maxFiles={mode === "chat" ? MAX_CHAT_FILES : 1}
-      label={MODES.find((entry) => entry.id === mode)!.label}
+      accept={mode === "ask" ? CHAT_FILE_TYPES : undefined}
+      refusal="Skippy reads images and PDFs. Switch to Capture to keep any other file."
+      maxFiles={mode === "ask" ? MAX_CHAT_FILES : 1}
+      label={mode === "ask" ? "What do you need?" : MODES.find((entry) => entry.id === mode)!.label}
       placeholder={placeholder}
       sendLabel={busy ? "Sending" : MODES.find((entry) => entry.id === mode)!.send}
       canSend={!busy && !empty}
       tools={
-        <>
-          <fieldset className="button-size inline-flex rounded-full bg-foreground/[0.06] p-0.5">
-            <legend className="sr-only">What sending does</legend>
-            {MODES.map((entry) => (
-              <label
-                key={entry.id}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground sm:py-1 ${
-                  mode === entry.id ? "bg-foreground font-semibold text-background" : "text-foreground/70 hover:text-foreground"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="dock-mode"
-                  value={entry.id}
-                  checked={mode === entry.id}
-                  onChange={() => {
-                    setMode(entry.id);
-                    change();
-                  }}
-                  className="sr-only"
-                />
-                {entry.label}
-              </label>
-            ))}
-          </fieldset>
-        </>
+        <fieldset className="button-size inline-flex rounded-full bg-foreground/[0.06] p-0.5">
+          <legend className="sr-only">What sending does</legend>
+          {MODES.map((entry) => (
+            <label
+              key={entry.id}
+              className={`cursor-pointer rounded-full px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground sm:py-1 ${
+                mode === entry.id ? "bg-foreground font-semibold text-background" : "text-foreground/70 hover:text-foreground"
+              }`}
+            >
+              <input
+                type="radio"
+                name="dock-mode"
+                value={entry.id}
+                checked={mode === entry.id}
+                onChange={() => {
+                  setMode(entry.id);
+                  change();
+                }}
+                className="sr-only"
+              />
+              {entry.label}
+            </label>
+          ))}
+        </fieldset>
       }
-      status={
-        busy ? (
-          "Sending…"
-        ) : error ? (
-          <span className="text-red-700 dark:text-red-300">{error}</span>
-        ) : (
-          saved
-        )
-      }
-      focusSignal={focusSignal}
+      status={busy ? (mode === "ask" ? "Starting…" : "Sending…") : error ? <span className="text-red-700 dark:text-red-300">{error}</span> : saved}
     />
   );
 }

@@ -1,18 +1,20 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useParams } from "next/navigation";
+import { OpenChat } from "./chat-side";
+import { OwnerPage } from "./owner-page";
 
 /**
- * The old address of a chat, `/chat/<id>`. A chat now opens beside the page
- * (`?chat=<id>`, see `chat-side.tsx`), so a bookmark or an old link opens it
- * beside Home.
+ * One older chat, at `/chat/<id>`: an idea chat from before Things, or an
+ * earlier chat about a record. It fills the page, its box at the foot.
  */
 export function ChatPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  useEffect(() => {
-    router.replace(`/?chat=${encodeURIComponent(id)}`);
-  }, [id, router]);
-  return <p className="mx-auto w-full max-w-3xl px-6 py-16">Opening the chat…</p>;
+  return (
+    <OwnerPage foot>
+      <div className="flex h-[calc(100dvh-7.5rem)] flex-col max-lg:h-[calc(100dvh-6rem)]">
+        <OpenChat key={id} id={id} />
+      </div>
+    </OwnerPage>
+  );
 }
