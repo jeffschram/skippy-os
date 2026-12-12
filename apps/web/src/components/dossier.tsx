@@ -1,19 +1,37 @@
 "use client";
 
 import {
+  ArrowsClockwise,
+  BookOpen,
   CalendarBlank,
+  ChartLineUp,
   ChatCircle,
   Check,
+  CheckSquare,
   EnvelopeSimple,
+  FileText,
   FolderSimple,
+  Hourglass,
+  Kanban,
+  Lightbulb,
+  ListNumbers,
+  MapPin,
   NoteBlank,
+  Paperclip,
   Question,
+  Receipt,
+  Repeat,
+  Ruler,
   Scales,
   ShoppingBag,
+  SquaresFour,
+  User,
+  Users,
+  Wrench,
   type Icon,
 } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
-import { COMPONENT_KINDS, COMPONENT_STATES, type ComponentKind, type ComponentState } from "@skippy/shared";
+import { COMPONENT_KINDS, COMPONENT_STATES, DUE_KINDS, HOLDER_KINDS, STILL_KINDS, type ComponentKind, type ComponentState } from "@skippy/shared";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -49,6 +67,24 @@ const KINDS: Record<ComponentKind, { label: string; icon: Icon }> = {
   message: { label: "Message", icon: EnvelopeSimple },
   note: { label: "Note", icon: NoteBlank },
   group: { label: "Group", icon: FolderSimple },
+  follow_up: { label: "Follow-up", icon: Hourglass },
+  document: { label: "Document", icon: FileText },
+  spec: { label: "Spec", icon: Ruler },
+  reference: { label: "Reference", icon: Paperclip },
+  person: { label: "Person", icon: User },
+  place: { label: "Place", icon: MapPin },
+  habit: { label: "Habit", icon: Repeat },
+  bill: { label: "Bill", icon: Receipt },
+  metric: { label: "Metric", icon: ChartLineUp },
+  idea: { label: "Idea", icon: Lightbulb },
+  checklist: { label: "Checklist", icon: CheckSquare },
+  parts_list: { label: "Parts list", icon: Wrench },
+  roster: { label: "Roster", icon: Users },
+  pipeline: { label: "Pipeline", icon: Kanban },
+  log: { label: "Log", icon: BookOpen },
+  board: { label: "Board", icon: SquaresFour },
+  procedure: { label: "Procedure", icon: ListNumbers },
+  routine: { label: "Routine", icon: ArrowsClockwise },
 };
 
 /** What each state is called. A kind names its own where the plain word would mislead. */
@@ -66,6 +102,21 @@ const STATES_OF: Partial<Record<ComponentKind, Partial<Record<ComponentState, st
   decision: { done: "Decided" },
   question: { proposed: "Answer ready", done: "Answered" },
   message: { proposed: "Draft ready", committed: "Approved", done: "Sent" },
+  follow_up: { committed: "Waiting", proposed: "Check back", done: "Heard back" },
+  document: { exploring: "Drafting", proposed: "Draft ready", committed: "Approved", done: "Final" },
+  spec: { request: "Needed", exploring: "Looking it up", done: "Set" },
+  person: { request: "Not asked yet", committed: "Invited", done: "Answered" },
+  place: { done: "Set" },
+  habit: { committed: "Going", done: "Finished" },
+  bill: { committed: "To pay", proposed: "Due", done: "Paid" },
+  metric: { committed: "Tracking", proposed: "Entry due", done: "Finished" },
+  idea: { request: "Idea", proposed: "Ready to become something", done: "Became something" },
+  checklist: { request: "Fresh", committed: "In use", done: "Complete" },
+  parts_list: { exploring: "Gathering", proposed: "Needs a choice", done: "Complete" },
+  roster: { exploring: "Gathering", done: "Everyone answered" },
+  pipeline: { request: "Empty", committed: "Moving", done: "All through" },
+  procedure: { proposed: "Steps proposed", committed: "Ready", exploring: "In a run" },
+  routine: { committed: "Going", done: "Finished" },
 };
 const stateWord = (component: Pick<Component, "kind" | "state">) => STATES_OF[component.kind]?.[component.state] ?? STATES[component.state];
 
@@ -89,7 +140,7 @@ function StatePill({ component }: { component: Pick<Component, "kind" | "state">
 }
 
 /** A note and a group hold what they hold: they have no state worth showing. */
-const still = (component: Pick<Component, "kind">) => component.kind === "note" || component.kind === "group";
+const still = (component: Pick<Component, "kind">) => STILL_KINDS.includes(component.kind);
 const settled = (component: Component) => component.state === "done" && !component.waiting;
 
 /** "Sat, Nov 28 · 7:30 PM", or the day alone when it is all day. */
@@ -143,7 +194,7 @@ export function Dossier({
   const done = live.filter((component) => !still(component) && settled(component));
   const notes = live.filter((component) => still(component) && !component.waiting);
   const dropped = page.components.filter((component) => component.state === "dropped");
-  const groups = new Map(page.components.filter((component) => component.kind === "group").map((group) => [String(group.id), group.title]));
+  const groups = new Map(page.components.filter((component) => HOLDER_KINDS.includes(component.kind)).map((group) => [String(group.id), group.title]));
   const cards = (list: Component[], folded?: boolean) => (
     <ul className="space-y-2.5">
       {list.map((component) => (
@@ -634,7 +685,7 @@ function EditComponent({ component, onDone }: { component: Component; onDone: ()
 function Itinerary({ page }: { page: Page }) {
   const onCalendar = new Set(page.events.map((event) => String(event.id)));
   const pending = page.components
-    .filter((component) => component.start && component.state !== "dropped" && component.state !== "done" && !(component.eventId && onCalendar.has(String(component.eventId))))
+    .filter((component) => component.start && !DUE_KINDS.includes(component.kind) && component.state !== "dropped" && component.state !== "done" && !(component.eventId && onCalendar.has(String(component.eventId))))
     .sort((a, b) => a.start!.at.localeCompare(b.start!.at));
   const plan = page.project.finish === "date";
   const count = page.events.length + pending.length;

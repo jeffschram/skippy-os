@@ -46,11 +46,47 @@ export type Relation = (typeof RELATIONS)[number];
 
 /**
  * What a Thing (a project) is made of. A component is a noun with a life of
- * its own: it starts as a request and is worked forward by a skill.
- * "group" holds other components under one heading.
+ * its own: it starts as a request and is worked forward by its skill (see
+ * plugin/skills/skippy-dossier/components). The first seven have cards of
+ * their own; the rest are drawn with the plain card until theirs are built.
+ * A task, a task list, a plan, the itinerary, the budget and the brief are
+ * components to the owner too, but are kept as tasks, phases, status reports
+ * and views worked out by the page, so they are not in this list.
  */
-export const COMPONENT_KINDS = ["purchase", "event", "decision", "question", "message", "note", "group"] as const;
+export const COMPONENT_KINDS = [
+  "purchase",
+  "event",
+  "decision",
+  "question",
+  "message",
+  "note",
+  "group",
+  "follow_up",
+  "document",
+  "spec",
+  "reference",
+  "person",
+  "place",
+  "habit",
+  "bill",
+  "metric",
+  "idea",
+  "checklist",
+  "parts_list",
+  "roster",
+  "pipeline",
+  "log",
+  "board",
+  "procedure",
+  "routine",
+] as const;
 export type ComponentKind = (typeof COMPONENT_KINDS)[number];
+/** The kinds that hold other components under them, through a component's parent. */
+export const HOLDER_KINDS: readonly ComponentKind[] = ["group", "parts_list", "roster", "board", "routine"];
+/** The kinds that hold what they hold and have no state worth showing. */
+export const STILL_KINDS: readonly ComponentKind[] = ["note", "group", "reference", "log", "board"];
+/** The kinds whose date is when something is due, not when something happens, so the itinerary leaves them out. */
+export const DUE_KINDS: readonly ComponentKind[] = ["bill", "follow_up"];
 
 /**
  * Where a component stands. "request": asked, nothing found yet. "exploring":

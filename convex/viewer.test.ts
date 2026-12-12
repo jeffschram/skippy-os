@@ -344,6 +344,30 @@ describe("components", () => {
     expect(left[0].parent).toBeUndefined();
   });
 
+  it("take the newer kinds: a roster holds people, a follow-up starts as waiting, and a log has no state", async () => {
+    const t = start();
+    await asClaude(t, "upsert_project", { title: "Birthday dinner" });
+    const guests = (await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "roster", title: "Guests", state: "exploring" })) as Made;
+    const dana = (await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "person", title: "Dana", parent: guests.component.id })) as Made;
+    // A roster does not sit under a board, and a person holds nothing.
+    const board = (await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "board", title: "Restaurants to try" })) as Made;
+    expect(await refusal(asClaude(t, "upsert_component", { id: guests.component.id, parent: board.component.id }))).toBe("invalid_arguments");
+    expect(await refusal(asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "note", title: "Allergy", parent: dana.component.id }))).toBe("invalid_arguments");
+    await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "follow_up", title: "Florist's quote", state: "committed", startAt: "2026-12-18" });
+    await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "log", title: "Calls made" });
+    const page = await thing(t, "birthday-dinner");
+    expect(page.components.map((component) => [component.kind, component.state])).toEqual([
+      ["roster", "exploring"],
+      ["person", "request"],
+      ["board", "done"],
+      ["follow_up", "committed"],
+      ["log", "done"],
+    ]);
+    expect(page.components[1].parent).toBe(guests.component.id);
+    // A day to check back is not something on the calendar.
+    expect(page.events).toHaveLength(0);
+  });
+
   it("bring the older decisions and budget lines across once, and no more", async () => {
     const t = start();
     await asClaude(t, "upsert_project", { title: "Old trip", budget: 500 });

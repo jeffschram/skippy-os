@@ -1,4 +1,4 @@
-import { actorLabel, localDate, type ComponentKind, type ComponentState } from "@skippy/shared";
+import { actorLabel, HOLDER_KINDS, localDate, STILL_KINDS, type ComponentKind, type ComponentState } from "@skippy/shared";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -41,9 +41,9 @@ const KEEP_HISTORY = 20;
 /** The states in which a component is still being worked on. */
 const LIVE: readonly ComponentState[] = ["request", "exploring", "proposed", "committed"];
 /** The kinds that are settled by choosing, with nothing left to do after. */
-const SETTLED_BY_CHOICE: readonly ComponentKind[] = ["decision", "question"];
+const SETTLED_BY_CHOICE: readonly ComponentKind[] = ["decision", "question", "place"];
 /** The kinds that hold what they hold and have no life to speak of. */
-const STILL: readonly ComponentKind[] = ["note", "group"];
+const STILL = STILL_KINDS;
 
 /** An amount of money: not negative, kept to the cent. */
 export function money(value: number, field: string): number {
@@ -294,9 +294,11 @@ export const upsert = internalMutation({
     else if (args.parent !== undefined) {
       const parent = await componentById(ctx, args.parent);
       if (parent.projectId !== project._id) throw refuse("invalid_arguments", "That group belongs to another project.");
-      if (parent.kind !== "group") throw refuse("invalid_arguments", "Only a group holds other components.");
+      if (!HOLDER_KINDS.includes(parent.kind)) {
+        throw refuse("invalid_arguments", "Only a group, a parts list, a roster, a board or a routine holds other components.");
+      }
       if (existing && parent._id === existing._id) throw refuse("invalid_arguments", "A component cannot sit under itself.");
-      if (kind === "group") throw refuse("invalid_arguments", "A group does not sit under another group.");
+      if (HOLDER_KINDS.includes(kind)) throw refuse("invalid_arguments", "A component that holds others does not sit under another one.");
       parentId = parent._id;
     }
 
@@ -422,7 +424,7 @@ export const upsert = internalMutation({
   },
 });
 
-const article = (kind: ComponentKind) => (kind === "event" ? "an event" : `a ${kind}`);
+const article = (kind: ComponentKind) => (kind === "event" || kind === "idea" ? `an ${kind}` : `a ${kind.replace("_", kind === "follow_up" ? "-" : " ")}`);
 
 /**
  * Adds something a component is weighing, changes it, or takes it off. The

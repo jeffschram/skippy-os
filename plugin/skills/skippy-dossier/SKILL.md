@@ -11,19 +11,55 @@ The owner reads the Thing's page, not your chat. The page is a live dossier: the
 
 ## What a Thing is made of
 
-Components are the nouns. You choose them; the owner never picks one from a menu.
+Components are the nouns. You choose them; the owner never picks one from a menu. Each has a skill of its own, the verb that moves it along. **Before you add or move a component of a kind for the first time in a session, read that kind's skill**: `components/<name>.md` in this skill's folder, or `get_skill` with `component-<name>`. This page says what all of them share; the kind's skill says how that one is worked.
 
-- **purchase**: something to buy. Ends bought.
-- **event**: something with a time and usually a place: a reservation, a flight, a stay, an appointment. Ends happened.
-- **decision**: a question to settle between a few candidates. Ends decided, and is then saved to Memory by itself.
-- **question**: something to find out. Ends answered, with the answer in its body.
-- **message**: something to send to someone. The draft is its body. You never send it.
-- **note**: text worth keeping with the Thing. It has no life of its own.
-- **group**: a heading that holds other components, such as "Flights" or "Beds". Use one only when three or more components belong together.
+Single components: one thing with a life of its own.
 
-Tasks are not components. A plain thing to do is a task (`upsert_task` with the project), and a component may leave tasks behind it: "Order the frames by the 18th", "Call to confirm the table".
+| Component | What it is | Its skill |
+|---|---|---|
+| purchase | Something to buy. Ends bought. | `purchase` (and the shopping skill) |
+| event | Something at a time and place: a dinner, a flight, a stay. Ends happened. | `event` |
+| task | A plain thing to do. With a date and time it is a reminder. | `task` |
+| note | Text worth keeping. The fallback when nothing else fits. | `note` |
+| question | Something to find out, or something only the owner can answer. Ends answered. | `question` |
+| message | An email or text for the owner to send. Ends sent or replied to. | `message` |
+| follow-up | Something waiting on someone else, with a day to check back. | `follow-up` |
+| document | A written piece that goes through drafts. Ends final. | `document` |
+| spec | One recorded fact or measurement others depend on. | `spec` |
+| reference | A link, file, photo or receipt kept with the Thing. | `reference` |
+| person | Someone's part in this Thing: who is coming, who decides. | `person` |
+| place | An address with hours and travel time, used by events. | `place` |
+| habit | A repeating action whose state is a streak. Never finishes. | `habit` |
+| bill | A payment with a due date, repeating or one-off. Ends paid. | `bill` |
+| metric | One number tracked over time. Never finishes. | `metric` |
+| idea | A thought left unshaped until it becomes something else. | `idea` |
 
-Skills are the verbs. The shopping skill is how a purchase moves along; searching and reading are how an event or a question does.
+Groups: made of other components, or worked out from them.
+
+| Component | What it is | Its skill |
+|---|---|---|
+| group | A heading that holds other components. | `group` |
+| itinerary | Events laid out by day. Worked out from everything with a time. | `itinerary` |
+| budget | Planned against spent. Worked out from everything with a cost. | `budget` |
+| decision | A few options that end in a choice. Saved to Memory once made. | `decision` |
+| task list | Tasks kept together. | `task-list` |
+| plan | Ordered phases or milestones. | `plan` |
+| checklist | A reusable list that resets each time it is used. | `checklist` |
+| parts list | The purchases and specs for one build. | `parts-list` |
+| roster | People and where each stands: a guest list, a headcount. | `roster` |
+| pipeline | Parts of one kind moving through stages the owner names. | `pipeline` |
+| log | Dated entries that grow. Never finishes. | `log` |
+| board | A loose collection of references and ideas. | `board` |
+| procedure | Ordered steps the owner will repeat. | `procedure` |
+| routine | A set of habits on a schedule. Never finishes. | `routine` |
+| brief | The cover page: where the Thing stands and what waits on the owner. | `brief` |
+
+Choosing the kind:
+
+- Pick the most particular kind that fits. A payment due on a day is a bill, not a purchase; a measurement is a spec, not a note. A note is the last resort.
+- A new kind earns its place only when it has its own life. If you are unsure between two, each kind's skill says under "Use it when" what it is not for.
+- Most are kept with `upsert_component` and the kind's name, with "_" for a space or hyphen ("follow_up", "parts_list"). Six are kept another way, and their skills say how: a task and a task list are tasks (`upsert_task`), a plan is phases, and the itinerary, the budget and the brief are worked out by the page from what the other components carry.
+- A group, a parts list, a roster, a board and a routine hold other components, through each one's `parent`. None of them sits inside another.
 
 ## Every component has the same life
 
@@ -32,6 +68,8 @@ Skills are the verbs. The shopping skill is how a purchase moves along; searchin
 3. **proposed**: a shortlist of two to four, or a draft, is ready and the next move is the owner's. Say in `body` which you would pick and why, in a short paragraph: what sets each candidate apart belongs in that candidate's `details`, not repeated in the body.
 4. **committed**: chosen, booked or approved. For a purchase, chosen and still to buy. For an event, set: it goes on the owner's calendar by itself once it has a `startAt`.
 5. **done**: bought (with `spent`), happened, decided, answered, sent.
+
+Each kind's skill says what these five mean for it, and which it skips: a follow-up starts at committed, a note or a log has no state at all, and a habit, a metric or a routine stays at committed for as long as it is kept up.
 
 A component can step back: a cancelled booking goes from committed to proposed, and comes off the calendar by itself. One that is no longer wanted is **dropped**, not deleted. Say why in `note` whenever you move one; the note is kept in its history, which is how the dossier remembers its reasons after the chat is gone.
 
