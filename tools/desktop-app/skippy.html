@@ -310,7 +310,7 @@
       due.late ? "overdue" : null,
       task.status === "in_progress" ? "in progress" : null,
       task.status === "waiting" ? `waiting${task.waitingOn ? ` on ${task.waitingOn}` : ""}` : null,
-      task.project || null,
+      task.thread || null,
     ].filter(Boolean).join(" · ");
     if (meta) body.append(el("div", "meta", meta));
     return li;

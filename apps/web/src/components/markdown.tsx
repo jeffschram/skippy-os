@@ -68,7 +68,7 @@ const components: Components = {
   td: ({ children }) => <td className="border-b border-foreground/10 px-2 py-1 align-top">{children}</td>,
 };
 
-/** Headings as headings, for a longer piece written to be read as a page, such as a project's description. */
+/** Headings as headings, for a longer piece written to be read as a page, such as a Thread's description. */
 const pageComponents: Components = {
   ...components,
   h1: ({ children }) => <h2 className="mt-6 mb-2 text-xl font-semibold text-foreground first:mt-0">{children}</h2>,

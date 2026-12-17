@@ -468,16 +468,16 @@ function CompanyForm({ company, onClose }: { company: Company; onClose: () => vo
   );
 }
 
-/** The project picker for an event. An archived project the event already belongs to stays in the list. */
-function ProjectField({ value, current, onChange }: { value: string; current?: string; onChange: (slug: string) => void }) {
-  const projects = useQuery(api.viewer.projects, { now: useNow() });
-  const options = (projects?.projects ?? []).map((item) => ({ slug: item.slug, title: item.title }));
+/** The Thread picker for an event. An archived Thread the event already belongs to stays in the list. */
+function ThreadField({ value, current, onChange }: { value: string; current?: string; onChange: (slug: string) => void }) {
+  const threads = useQuery(api.viewer.threads, { now: useNow() });
+  const options = (threads?.threads ?? []).map((item) => ({ slug: item.slug, title: item.title }));
   if (current && !options.some((item) => item.slug === current)) options.push({ slug: current, title: current });
   return (
     <label className="block text-sm">
-      Project
+      Thread
       <select value={value} onChange={(change) => onChange(change.target.value)} className={`mt-1 ${field}`}>
-        <option value="">No project</option>
+        <option value="">No thread</option>
         {options.map((item) => (
           <option key={item.slug} value={item.slug}>
             {item.title}
@@ -491,7 +491,7 @@ function ProjectField({ value, current, onChange }: { value: string; current?: s
 function EventForm({ event, onClose }: { event: EventItem; onClose: () => void }) {
   const save = useMutation(api.viewer.saveEvent);
   const copy = event.origin !== "skippy";
-  const [project, setProject] = useState(event.project ?? "");
+  const [thread, setThread] = useState(event.thread ?? "");
   const [title, setTitle] = useState(event.title);
   const [day, setDay] = useState(event.start.date);
   const [from, setFrom] = useState(event.allDay ? "" : event.start.time);
@@ -518,9 +518,9 @@ function EventForm({ event, onClose }: { event: EventItem; onClose: () => void }
   function submit(submitted: FormEvent) {
     submitted.preventDefault();
     const changes: Parameters<typeof save>[0] = { id: event.id };
-    if (project !== (event.project ?? "")) changes.project = project || null;
+    if (thread !== (event.thread ?? "")) changes.thread = thread || null;
     if (remind !== remindText(event.remindMinutes)) changes.remindMinutes = remindValue(remind);
-    // A copy from the owner's calendar takes only its project and reminder here; the rest is changed in the calendar.
+    // A copy from the owner's calendar takes only its Thread and reminder here; the rest is changed in the calendar.
     if (copy) {
       if (Object.keys(changes).length === 1) return onClose();
       return void run(changes);
@@ -545,10 +545,10 @@ function EventForm({ event, onClose }: { event: EventItem; onClose: () => void }
     return (
       <form onSubmit={submit} className="space-y-4">
         <p className="text-base font-medium">{event.title}</p>
-        <ProjectField value={project} current={event.project} onChange={setProject} />
+        <ThreadField value={thread} current={event.thread} onChange={setThread} />
         {event.allDay ? null : <ReminderField value={remind} onChange={setRemind} className={field} />}
         <p className="text-sm text-foreground/60">
-          This is a copy from your calendar, so its title, time and details are changed there. The project and reminder are kept in Skippy only.
+          This is a copy from your calendar, so its title, time and details are changed there. The Thread and reminder are kept in Skippy only.
         </p>
         {error ? <p className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
         <Buttons busy={busy} onClose={onClose} />
@@ -585,7 +585,7 @@ function EventForm({ event, onClose }: { event: EventItem; onClose: () => void }
         Where
         <input value={location} onChange={(change) => setLocation(change.target.value)} placeholder="A place or address, or Home → somewhere" className={`mt-1 ${field}`} />
       </label>
-      <ProjectField value={project} current={event.project} onChange={setProject} />
+      <ThreadField value={thread} current={event.thread} onChange={setThread} />
       <label className="block text-sm">
         Details
         <textarea value={description} onChange={(change) => setDescription(change.target.value)} rows={5} className={`mt-1 ${field}`} />

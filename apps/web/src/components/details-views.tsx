@@ -86,8 +86,8 @@ export function TaskView({ details }: { details: TaskDetails }) {
   const { task } = details;
   const now = useNow();
   // Only asked for when the task is in a phase, to show the phase by name.
-  const project = useQuery(api.viewer.project, task.project && task.phaseId ? { slug: task.project, now } : "skip");
-  const phase = project?.phases.find((entry) => entry.id === task.phaseId);
+  const thread = useQuery(api.viewer.thread, task.thread && task.phaseId ? { slug: task.thread, now } : "skip");
+  const phase = thread?.phases.find((entry) => entry.id === task.phaseId);
   return (
     <div className="space-y-4">
       <Title
@@ -110,10 +110,10 @@ export function TaskView({ details }: { details: TaskDetails }) {
           ["Reminder", task.hasTime ? showRemind(task.remindMinutes) : null],
           ["Where", task.location ? <PlaceFact location={task.location} /> : null],
           [
-            "Project",
-            task.project ? (
-              <Link href={`/threads/${task.project}`} className={link}>
-                {details.projectTitle ?? task.project}
+            "Thread",
+            task.thread ? (
+              <Link href={`/threads/${task.thread}`} className={link}>
+                {details.threadTitle ?? task.thread}
               </Link>
             ) : null,
           ],
@@ -256,10 +256,10 @@ export function EventView({ event }: { event: EventItem }) {
           ["Reminder", event.allDay ? null : showRemind(event.remindMinutes)],
           ["Where", event.location ? <PlaceFact location={event.location} /> : null],
           [
-            "Project",
-            event.project ? (
-              <Link href={`/threads/${event.project}`} className={link}>
-                {event.project}
+            "Thread",
+            event.thread ? (
+              <Link href={`/threads/${event.thread}`} className={link}>
+                {event.thread}
               </Link>
             ) : null,
           ],
@@ -268,11 +268,11 @@ export function EventView({ event }: { event: EventItem }) {
       <Prose>{event.description}</Prose>
       {event.work ? (
         <p className="text-sm text-foreground/60">
-          A work meeting, copied from the end-of-day work schedule email, so it is changed in Outlook; only its project can be set here.
+          A work meeting, copied from the end-of-day work schedule email, so it is changed in Outlook; only its Thread can be set here.
         </p>
       ) : event.origin !== "skippy" ? (
         <p className="text-sm text-foreground/60">
-          This is a copy from your calendar, so it is changed there; only its project can be set here.
+          This is a copy from your calendar, so it is changed there; only its Thread can be set here.
           {event.link ? (
             <>
               {" "}

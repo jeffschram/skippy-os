@@ -17,8 +17,8 @@ type AnyArgs = Record<string, unknown>;
 
 /** Operations that only read. Each gets the caller's arguments and nothing else. */
 const READS: Partial<Record<Phase1Operation, FunctionReference<"query", "internal", AnyArgs, unknown>>> = {
-  get_project: internal.projects.get as never,
-  list_projects: internal.projects.list as never,
+  get_thread: internal.threads.get as never,
+  list_threads: internal.threads.list as never,
   search: internal.read.search as never,
   get_context_bundle: internal.read.contextBundle as never,
   get_today: internal.read.today as never,
@@ -31,10 +31,10 @@ const READS: Partial<Record<Phase1Operation, FunctionReference<"query", "interna
 
 /** Operations that write. Each gets the caller's arguments plus the actor, which the caller cannot set. */
 const WRITES: Partial<Record<Phase1Operation, FunctionReference<"mutation", "internal", AnyArgs, unknown>>> = {
-  upsert_project: internal.projects.upsert as never,
-  record_project_status: internal.projects.recordStatus as never,
-  create_phase: internal.projects.createPhase as never,
-  update_phase: internal.projects.updatePhase as never,
+  upsert_thread: internal.threads.upsert as never,
+  record_thread_status: internal.threads.recordStatus as never,
+  create_phase: internal.threads.createPhase as never,
+  update_phase: internal.threads.updatePhase as never,
   upsert_component: internal.components.upsert as never,
   upsert_candidate: internal.components.upsertCandidate as never,
   upsert_task: internal.tasks.upsert as never,

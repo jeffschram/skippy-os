@@ -145,7 +145,7 @@ function Conversation({ chat }: { chat: Chat }) {
   return (
     <>
       <div className="flex shrink-0 items-start gap-3 border-b border-line pb-3">
-        <Dot tone={toneOf(record?.type === "project" ? record.id : undefined)} />
+        <Dot tone={toneOf(record?.type === "thread" ? record.id : undefined)} />
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold">{chat.title}</h3>
           <p className="mt-0.5 text-xs text-muted">

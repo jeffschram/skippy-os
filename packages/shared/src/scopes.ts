@@ -16,11 +16,11 @@ export const OPERATIONS = {
   list_captures: { scope: SCOPE_READ },
   resolve_capture: { scope: SCOPE_WRITE },
   // Status.
-  record_project_status: { scope: SCOPE_WRITE },
-  get_project: { scope: SCOPE_READ },
-  list_projects: { scope: SCOPE_READ },
+  record_thread_status: { scope: SCOPE_WRITE },
+  get_thread: { scope: SCOPE_READ },
+  list_threads: { scope: SCOPE_READ },
   // Records.
-  upsert_project: { scope: SCOPE_WRITE },
+  upsert_thread: { scope: SCOPE_WRITE },
   create_phase: { scope: SCOPE_WRITE },
   update_phase: { scope: SCOPE_WRITE },
   upsert_component: { scope: SCOPE_WRITE },

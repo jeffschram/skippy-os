@@ -15,8 +15,8 @@ export const chip = (on: boolean) =>
   `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-foreground text-background" : "border border-line bg-card text-foreground/70 hover:text-foreground"}`;
 
 /**
- * What a project is called on the page. It is a request and whatever has
- * gathered under it, so "project" says too much; the name is kept here, in
+ * What a Thread is called on the page. It is a request and whatever has
+ * gathered under it, so "Thread" says too much; the name is kept here, in
  * one place, until a better one is settled.
  */
 export const THREAD = { one: "Thread", many: "Threads" } as const;
@@ -47,11 +47,11 @@ export function Panel({ title, note, bare, children }: { title: string; note?: R
   );
 }
 
-/** The colours a project's dots and icons come in. */
+/** The colours a Thread's dots and icons come in. */
 const TONES = ["var(--tag-orange)", "var(--tag-green)", "var(--tag-blue)", "var(--tag-yellow)", "var(--tag-pink)", "var(--tag-violet)"];
 
 /**
- * A project's colour, or an area's: picked from its name, so the same project
+ * A Thread's colour, or an area's: picked from its name, so the same Thread
  * always has the same one wherever it shows. Things that belong to neither are ink.
  */
 export function toneOf(name: string | null | undefined): string {
@@ -61,7 +61,7 @@ export function toneOf(name: string | null | undefined): string {
   return TONES[hash % TONES.length];
 }
 
-/** The small round dot that carries a project's colour, level with the first line beside it. */
+/** The small round dot that carries a Thread's colour, level with the first line beside it. */
 export function Dot({ tone, className = "" }: { tone: string; className?: string }) {
   return <span aria-hidden className={`mt-[0.45em] size-2 shrink-0 rounded-full ${className}`} style={{ backgroundColor: tone }} />;
 }
@@ -89,7 +89,7 @@ export function fromToday(date: string): string {
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
 
-/** How a project ends, in words, for its tag and the choice on its page. */
+/** How a Thread ends, in words, for its tag and the choice on its page. */
 export const FINISHES = {
   tasks: { label: "ends when done", choice: "When its tasks are done" },
   date: { label: "ends on a date", choice: "On a date" },
@@ -106,7 +106,7 @@ export function showMoney(amount: number): string {
   });
 }
 
-/** What each stage of a project that ends on a date is called, and its tag's look. */
+/** What each stage of a Thread that ends on a date is called, and its tag's look. */
 export const PLAN_STAGES = {
   intention: { label: "intention", tag: undefined },
   planning: { label: "planning", tag: undefined },
@@ -141,10 +141,10 @@ export function showClock(time: string): string {
 
 export const words = (value: string) => value.replaceAll("_", " ");
 
-/** "no status update in 9 days", or nothing when the project is not stale. */
-export function staleNote(project: { stale: boolean; daysSinceStatus?: number }): string | undefined {
-  if (!project.stale) return undefined;
-  return project.daysSinceStatus === undefined ? "no status update yet" : `no status update in ${project.daysSinceStatus} days`;
+/** "no status update in 9 days", or nothing when the Thread is not stale. */
+export function staleNote(thread: { stale: boolean; daysSinceStatus?: number }): string | undefined {
+  if (!thread.stale) return undefined;
+  return thread.daysSinceStatus === undefined ? "no status update yet" : `no status update in ${thread.daysSinceStatus} days`;
 }
 
 const HEALTH_STYLE: Record<string, string> = {
@@ -153,7 +153,7 @@ const HEALTH_STYLE: Record<string, string> = {
   blocked: "bg-red-600/10 text-red-700 dark:text-red-300",
 };
 
-/** A small pill: a project's health in its colour, anything else in grey. */
+/** A small pill: a Thread's health in its colour, anything else in grey. */
 export function Tag({ kind, children }: { kind?: string; children: ReactNode }) {
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${(kind && HEALTH_STYLE[kind]) || "bg-foreground/[0.06] text-foreground/70"}`}>

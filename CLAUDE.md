@@ -1,6 +1,6 @@
 # Skippy OS
 
-Skippy project: skippy-os. Follow the skippy-status skill.
+Skippy thread: skippy-os. Follow the skippy-status skill.
 
 - The spec is `docs/skippy-os-spec-alt.html`. It records what is decided, what is built and what is open; keep it current.
 - The owner's feedback and ideas for the web app are in `docs/feedback.md`. Add to it when asked, and when an item is done or turned down, move it to "Done or decided" there.

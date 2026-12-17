@@ -78,7 +78,7 @@
   <div class="legend">
     <span><span class="tag new">decided</span> answered in the 2026-11-19 interview</span>
     <span><span class="tag borrow">borrowed</span> from <code>skippy-mcp-and-app</code></span>
-    <span><span class="tag avoid">avoid</span> lesson from the old project</span>
+    <span><span class="tag avoid">avoid</span> lesson from the old Thread</span>
     <span><span class="tag open">Open</span> undecided</span>
   </div>
   <div class="controls">
@@ -107,10 +107,10 @@
 
 <!-- ============================================================ -->
 <h2 id="concept">1. Concept</h2>
-<p>The old Skippy spent most of its effort rebuilding things the Claude app already does: chat history, the agent runner, approval cards, a skills store, session tracking. In this version, Claude is the workspace. My projects live there, and that's where deep work happens, on the Mac or from my phone.</p>
+<p>The old Skippy spent most of its effort rebuilding things the Claude app already does: chat history, the agent runner, approval cards, a skills store, session tracking. In this version, Claude is the workspace. My Threads live there, and that's where deep work happens, on the Mac or from my phone.</p>
 <p>Skippy OS keeps two things Claude doesn't have:</p>
 <ul>
-  <li><strong>A durable knowledge system</strong> (Convex): projects, tasks, people, notes, events and their status, outside any single chat.</li>
+  <li><strong>A durable knowledge system</strong> (Convex): Threads, tasks, people, notes, events and their status, outside any single chat.</li>
   <li><strong>A web app</strong> that shows all of it in one place. I can fully edit it, capture into it, and chat with it to turn ideas into real things.</li>
 </ul>
 
@@ -119,7 +119,7 @@
   <ul>
     <li><strong>Don't rebuild the Claude app.</strong> Before adding a feature, ask: does Claude desktop or iOS already do this? If yes, link to it instead.</li>
     <li><strong>Convex is the one shared record.</strong> Claude and I both write to it: Claude through the Skippy MCP, me through the web app. Every write records who made it.</li>
-    <li><strong>Claude reports as it works.</strong> A Skippy skill and each project's instructions tell Claude to record status. The dashboard is only as fresh as those reports, so staleness is shown, not hidden. <span class="tag new">decided</span></li>
+    <li><strong>Claude reports as it works.</strong> A Skippy skill and each Thread's instructions tell Claude to record status. The dashboard is only as fresh as those reports, so staleness is shown, not hidden. <span class="tag new">decided</span></li>
     <li><strong>Structured, not dumped.</strong> An importance bar, accept directly, provenance on everything. <span class="tag borrow">borrowed</span></li>
     <li><strong>Tasks are actions.</strong> <code>dueAt</code> is only an action deadline. <span class="tag borrow">borrowed</span></li>
     <li><strong>Built for Claude, open to any harness.</strong> Skills and workflows target Claude. The Skippy MCP is a public OAuth endpoint (Clerk), so Claude, ChatGPT, Codex and anything else that speaks MCP can connect. <span class="tag new">decided</span></li>
@@ -130,13 +130,13 @@
 <h2 id="split">2. Claude vs Skippy: who does what</h2>
 <div class="table-scroll"><table>
   <tr><th>Need</th><th>Claude app (desktop / iOS)</th><th>Skippy OS</th></tr>
-  <tr><td>Deep work on a project</td><td>Claude Projects (life/general) and Claude Code folders (code) <span class="tag new">decided</span></td><td>Links to them, and shows their status</td></tr>
+  <tr><td>Deep work on a Thread</td><td>Claude Projects (life/general) and Claude Code folders (code) <span class="tag new">decided</span></td><td>Links to them, and shows their status</td></tr>
   <tr><td>Running agents</td><td>Code sessions, worktrees, permission prompts, Remote Control, scheduled tasks</td><td>Nothing: it has no task runner and tracks no runs.</td></tr>
   <tr><td>Reading Gmail / Calendar / Drive</td><td>Claude's own connectors, in a scheduled task that runs every 2 hours</td><td>Holds the rules and cursors. Stores what ingestion makes (tasks, events, contacts, memories) with a short summary and a pointer back, never the full text.</td></tr>
   <tr><td>Approvals for side effects</td><td>Claude's permission prompts and drafts. Ingestion may prepare a draft, and never sends.</td><td>Nothing</td></tr>
   <tr><td>Skills / behavior</td><td>The Skippy plugin (skills plus MCP config)</td><td>Nothing (no skills table)</td></tr>
   <tr><td>Quick capture</td><td>Can capture through the Skippy MCP from any chat</td><td>The Home input <span class="tag new">decided</span></td></tr>
-  <tr><td>Thinking through a new idea</td><td>Possible anywhere</td><td>The Home idea chat, which promotes ideas to tasks, events or projects <span class="tag new">decided</span></td></tr>
+  <tr><td>Thinking through a new idea</td><td>Possible anywhere</td><td>The Home idea chat, which promotes ideas to tasks, events or Threads <span class="tag new">decided</span></td></tr>
   <tr><td>Seeing everything at once</td><td>Nothing</td><td>The dashboard</td></tr>
   <tr><td>Editing records</td><td>Through MCP while chatting</td><td>Full editing in the web app <span class="tag new">decided</span></td></tr>
 </table></div>
@@ -157,7 +157,7 @@
                 │ signed one-use gateway calls / viewer queries
  ┌──────────────┴───────────────────────────────────────────────────────────┐
  │                         Convex  (single record)                          │
- │   knowledge · projects · tasks · events · chats · activity · cursors     │
+ │   knowledge · threads · tasks · events · chats · activity · cursors     │
  └──────────────▲───────────────────────────────────────────────────────────┘
                 │ host token: claim chat turns, heartbeat
  ┌──────────────┴────────────────── Mac mini (always on) ───────────────────┐
@@ -183,7 +183,7 @@
   <ul>
     <li><strong>Transport:</strong> Streamable HTTP at <code>https://www.skippyos.app/api/mcp</code>. That exact URL is the OAuth resource. Use the host that answers without a redirect, never a per-deploy preview URL.</li>
     <li><strong>Discovery:</strong> protected-resource metadata at <code>/.well-known/oauth-protected-resource</code>, advertised in <code>WWW-Authenticate</code> challenges <span class="tag borrow">borrowed</span></li>
-    <li><strong>Authorization server:</strong> a new Clerk instance just for Skippy OS (not the old project's), which also signs me into the web app</li>
+    <li><strong>Authorization server:</strong> a new Clerk instance just for Skippy OS (not the old Thread's), which also signs me into the web app</li>
     <li><strong>Client registration:</strong>
       <ul>
         <li>Dynamic client registration (DCR). Claude Code needs it: a connector in this session failed with "does not support dynamic client registration".</li>
@@ -198,7 +198,7 @@
     <li><strong>Gateway:</strong> the MCP route signs each operation into a one-use, short-lived Convex gateway call. Convex rechecks scopes and ownership. <span class="tag borrow">borrowed</span></li>
     <li><strong>Static tokens:</strong> for unattended callers only (the chat runner and local connectors). Each is hashed and has a required role.</li>
   </ul>
-  <div class="callout lesson"><strong>Lesson:</strong> the old project built all of this, but it never went live. The Clerk setup was never finished: automatic client registration wasn't advertised, the Skippy scopes didn't exist, and tokens tied to the MCP's URL were never confirmed. So here, OAuth is <strong>Phase 0</strong>: prove it end to end before building any other tools.</div>
+  <div class="callout lesson"><strong>Lesson:</strong> the old Thread built all of this, but it never went live. The Clerk setup was never finished: automatic client registration wasn't advertised, the Skippy scopes didn't exist, and tokens tied to the MCP's URL were never confirmed. So here, OAuth is <strong>Phase 0</strong>: prove it end to end before building any other tools.</div>
 </details>
 
 <details>
@@ -221,16 +221,16 @@
   <summary>Skippy plugin <span class="hint">the behavior lives here</span></summary>
   <p>A Claude plugin, versioned in this repo in <code>plugin/</code>, holding these skills. It does not carry the Skippy MCP config (decided 2026-11-21): the "Skippy OS" connector on the claude.ai account already reaches every Claude surface, including a plain terminal on the mini, and a second copy would list every tool twice and need its own sign-in.</p>
   <ul>
-    <li><strong>skippy-status:</strong> when and how to record project status (see below)</li>
+    <li><strong>skippy-status:</strong> when and how to record Thread status (see below)</li>
     <li><strong>skippy-capture:</strong> how to file a thought, link or person from any chat</li>
     <li><strong>skippy-ingest:</strong> a scheduled pass, every 2 hours from 9am to 7pm. Read Gmail, Calendar and iMessage since the last cursor, follow the rules and block list, create tasks, events, contacts and memories, and record the run. The 9am pass also writes the briefing, and every later pass rewrites it so it stays current through the day. Since 2026-11-24 it says what moved and what is worth knowing, and leaves the day's list to the Today panel. Only the first write of the day sends a notification. Replaces <code>skippy-morning</code>.</li>
     <li><strong>Work schedule</strong> <span class="tag new">decided</span>: the work calendar is in Microsoft 365, readable only from the work computer's Claude account. That computer cannot reach Skippy OS (Zscaler blocks the sign-in) and Outlook publishes free/busy only. So the end-of-day brief task there emails the owner's Gmail with the next 7 days of meetings in a fixed block. The Gmail pass copies that block with <code>sync_calendar</code> under calendar id <code>m365-work</code>, but only from the work address named in the owner's ingestion rules. Those meetings carry the firm's pyramid mark on Home, the Agenda and in their window, so work stands apart at a glance (<code>work: true</code> on the event). Setup is in <code>docs/work-calendar-task.md</code>. <span class="tag open">Open</span>: whether the work task can send mail at all, since Claude's Microsoft 365 connector may only read.</li>
-    <li><strong>skippy-weekly-review:</strong> flag stale projects, overdue tasks and goal check-ins</li>
-    <li><strong>skippy-plan-project:</strong> turn a brief into phases and tasks in Skippy</li>
+    <li><strong>skippy-weekly-review:</strong> flag stale Threads, overdue tasks and goal check-ins</li>
+    <li><strong>skippy-plan-thread:</strong> turn a brief into phases and tasks in Skippy</li>
     <li><strong>skippy-space:</strong> how to keep a Thread: which component fits what, how one moves from a request to a result, how to ask the owner something on the component, and how to reply in a few sentences because the page is the record (added 2026-12-09)</li>
-    <li><strong>skippy-nightly-sweep:</strong> catch unreported activity in code projects (see below)</li>
+    <li><strong>skippy-nightly-sweep:</strong> catch unreported activity in code Threads (see below)</li>
     <li><strong>skippy-delegate:</strong> how a chat session works a task the owner handed it with "Delegate to Skippy": read the task, do what it can, report as it goes, keep the task's description current, and leave the status right when it stops (added 2026-11-24, plugin 0.7.0)</li>
-    <li><strong>shopping:</strong> how to find, compare and source something for the owner to buy: what Skippy already knows first (preferences in Memory, the project's budget and components), the need pinned down with at most one round of questions, where to look, what to check (total price, stock and delivery, who sells it, fit, returns), two to four options with links and one pick, and what goes back into Skippy (a budget line, a decision's options, or a task). It never buys, pays, signs in or puts the owner's details into a site. The owner's own preferences live in Memory, not in the skill, since the repo is public. The first skill about the owner's errands rather than Skippy itself, so its name has no <code>skippy-</code> prefix; the connector's instructions now name every skill <code>get_skill</code> lists, not just <code>skippy-</code> ones, and point a request to find or buy something at it (added 2026-12-06, plugin 0.13.0)</li>
+    <li><strong>shopping:</strong> how to find, compare and source something for the owner to buy: what Skippy already knows first (preferences in Memory, the Thread's budget and components), the need pinned down with at most one round of questions, where to look, what to check (total price, stock and delivery, who sells it, fit, returns), two to four options with links and one pick, and what goes back into Skippy (a budget line, a decision's options, or a task). It never buys, pays, signs in or puts the owner's details into a site. The owner's own preferences live in Memory, not in the skill, since the repo is public. The first skill about the owner's errands rather than Skippy itself, so its name has no <code>skippy-</code> prefix; the connector's instructions now name every skill <code>get_skill</code> lists, not just <code>skippy-</code> ones, and point a request to find or buy something at it (added 2026-12-06, plugin 0.13.0)</li>
   </ul>
 </details>
 
@@ -253,17 +253,17 @@
 <details open>
   <summary>How status gets recorded <span class="tag new">decided</span></summary>
   <ul>
-    <li>Every Code folder gets a line in its <code>CLAUDE.md</code>: <code>Skippy project: &lt;slug&gt;. Follow the skippy-status skill.</code> Every Claude Project gets the same line in its instructions, with a second sentence that says where to find the skill when the plugin has not loaded: <code>If you don't have that skill, get it with get_skill from the Skippy OS connector.</code></li>
-    <li>The skill says to call <code>record_project_status</code> when a milestone is reached, a decision is made, something gets blocked, or a working session ends. It also says to create or complete tasks as they come up.</li>
-    <li>Risk: Claude sometimes forgets. Mitigation (proposed): the dashboard shows "last update from Claude" on every project and flags active projects with no update in <strong>7 days</strong> (adjustable in settings). The weekly review then asks about them. <span class="tag new">decided</span></li>
-    <li><strong>Nightly sweep</strong> <span class="tag new">decided</span>: a scheduled task in Claude desktop on the mini runs the <code>skippy-nightly-sweep</code> skill. For each active code project it reads git commits and branches since the last sweep, plus local Claude Code session transcripts for that folder. Wherever there's activity Claude didn't report, it records a status update with <code>actor: {kind: "claude", surface: "scheduled"}</code>. Each project keeps a <code>lastSweptAt</code> marker, so nothing is double-counted.</li>
-    <li>Limitation: Claude Projects (chat) conversations can't be read by a sweep, because there's no API for them. Life and general projects rely on the skill and the 7-day flag only.</li>
+    <li>Every Code folder gets a line in its <code>CLAUDE.md</code>: <code>Skippy thread: &lt;slug&gt;. Follow the skippy-status skill.</code> Every Claude Project gets the same line in its instructions, with a second sentence that says where to find the skill when the plugin has not loaded: <code>If you don't have that skill, get it with get_skill from the Skippy OS connector.</code></li>
+    <li>The skill says to call <code>record_thread_status</code> when a milestone is reached, a decision is made, something gets blocked, or a working session ends. It also says to create or complete tasks as they come up.</li>
+    <li>Risk: Claude sometimes forgets. Mitigation (proposed): the dashboard shows "last update from Claude" on every Thread and flags active Threads with no update in <strong>7 days</strong> (adjustable in settings). The weekly review then asks about them. <span class="tag new">decided</span></li>
+    <li><strong>Nightly sweep</strong> <span class="tag new">decided</span>: a scheduled task in Claude desktop on the mini runs the <code>skippy-nightly-sweep</code> skill. For each active code Thread it reads git commits and branches since the last sweep, plus local Claude Code session transcripts for that folder. Wherever there's activity Claude didn't report, it records a status update with <code>actor: {kind: "claude", surface: "scheduled"}</code>. Each Thread keeps a <code>lastSweptAt</code> marker, so nothing is double-counted.</li>
+    <li>Limitation: Claude Projects (chat) conversations can't be read by a sweep, because there's no API for them. Life and general Threads rely on the skill and the 7-day flag only.</li>
   </ul>
 </details>
 
 <details>
-  <summary>Linking a Skippy project to its Claude home</summary>
-  <p>Each project stores where it lives in Claude: a Claude Project name or URL for life/general projects, or a Code folder path on the mini for code projects. The dashboard shows an "Open in Claude" link. <span class="tag open">Open</span>: whether Claude supports deep links that open a Project directly on iOS.</p>
+  <summary>Linking a Skippy Thread to its Claude home</summary>
+  <p>Each Thread stores where it lives in Claude: a Claude Project name or URL for life/general Threads, or a Code folder path on the mini for code Threads. The dashboard shows an "Open in Claude" link. <span class="tag open">Open</span>: whether Claude supports deep links that open a Thread directly on iOS.</p>
 </details>
 
 <!-- ============================================================ -->
@@ -282,25 +282,25 @@
 <details open>
   <summary>5.2 Idea chat &amp; promotion <span class="tag new">decided</span></summary>
   <ul>
-    <li>While chatting, Claude spots things that could become real records and shows <strong>inline promotion cards</strong>, such as "Create task: renew passport · due Mar 1" or "New project: Garden redesign".</li>
-    <li>Cards have editable fields (title, due date, project, area). One click creates the record.</li>
-    <li>Card types: task, event (a Skippy-local event), project, note, person, recurrence</li>
-    <li><strong>Promoting to a project:</strong> the chat moves to the new project as its origin history. Claude writes a summary of the idea that seeds the project's notes. The new project page then offers to set up its Claude home: a Claude Project or a Code folder.</li>
+    <li>While chatting, Claude spots things that could become real records and shows <strong>inline promotion cards</strong>, such as "Create task: renew passport · due Mar 1" or "New Thread: Garden redesign".</li>
+    <li>Cards have editable fields (title, due date, Thread, area). One click creates the record.</li>
+    <li>Card types: task, event (a Skippy-local event), Thread, note, person, recurrence</li>
+    <li><strong>Promoting to a Thread:</strong> the chat moves to the new Thread as its origin history. Claude writes a summary of the idea that seeds the Thread's notes. The new Thread page then offers to set up its Claude home: a Claude Project or a Code folder.</li>
     <li>Ignored cards simply expire. <span class="tag avoid">avoid</span> letting this turn into a triage queue: cards exist only inside the chat they came from, and nothing piles up anywhere.</li>
   </ul>
 </details>
 
 <details>
   <summary>5.3 Chat on any item <span class="tag new">decided</span></summary>
-  <p>Every item's details view (task, project, person, note, event) has a chat scoped to that item. Claude gets the item, its links and recent activity as context. The project chat includes the history promoted from the idea chat.</p>
-  <p><span class="tag new">changed 2026-11-24</span> A record that opens in a details window (a task, anything in Memory, an event, a recurrence) has one chat, shown inside the window with the same box as the chat page: images and PDFs, no Capture or Hold. <span class="tag new">changed 2026-11-28</span> A project, code ones included, has one chat too. Its page has the windows' Details / Chat switch under the heading: Chat shows the thread at the height of the screen with its own box, and the docked box steps aside, so there is one box; a chat sent from the docked box in Details switches to Chat. Only Home has many chats. A project that already had several shows the newest, with the others under "Earlier chats about this".</p>
-  <p><span class="tag new">changed 2026-11-29</span> A project's chat is beside its page, where every other page has the chat list (see "Chat beside every page" under Pages), so the page has no Chat button and no Details / Chat halves.</p>
+  <p>Every item's details view (task, Thread, person, note, event) has a chat scoped to that item. Claude gets the item, its links and recent activity as context. The Thread chat includes the history promoted from the idea chat.</p>
+  <p><span class="tag new">changed 2026-11-24</span> A record that opens in a details window (a task, anything in Memory, an event, a recurrence) has one chat, shown inside the window with the same box as the chat page: images and PDFs, no Capture or Hold. <span class="tag new">changed 2026-11-28</span> A Thread, code ones included, has one chat too. Its page has the windows' Details / Chat switch under the heading: Chat shows the thread at the height of the screen with its own box, and the docked box steps aside, so there is one box; a chat sent from the docked box in Details switches to Chat. Only Home has many chats. A Thread that already had several shows the newest, with the others under "Earlier chats about this".</p>
+  <p><span class="tag new">changed 2026-11-29</span> A Thread's chat is beside its page, where every other page has the chat list (see "Chat beside every page" under Pages), so the page has no Chat button and no Details / Chat halves.</p>
 </details>
 
 <details>
   <summary>5.4 Dashboard</summary>
   <ul>
-    <li><strong>Projects board:</strong> status, health, last update from Claude (with a staleness flag), next tasks, and a link to its Claude home</li>
+    <li><strong>Threads board:</strong> status, health, last update from Claude (with a staleness flag), next tasks, and a link to its Claude home</li>
     <li><strong>Today:</strong> tasks due or scheduled, events, recurrences coming up, and waiting-on items. Deterministic, with no LLM call. <span class="tag borrow">borrowed</span></li>
     <li><strong>Overnight:</strong> what Claude recorded since I last looked, from the activity feed</li>
     <li><strong>Ingested:</strong> what each ingestion run made, shown with Overnight. Each item says where it came from and has a one-tap undo; an undo can carry a reason that becomes a rule. <span class="tag new">decided</span></li>
@@ -312,7 +312,7 @@
 <details>
   <summary>5.5 Full editing <span class="tag new">decided</span></summary>
   <ul>
-    <li>Create and edit everything: projects, phases, tasks, notes, people, companies, events, recurrences, goals</li>
+    <li>Create and edit everything: Threads, phases, tasks, notes, people, companies, events, recurrences, goals</li>
     <li>Every write records an <code>actor</code>: me, or Claude plus where it ran. Claude can call <code>get_changes_since</code> to see what I changed in the dashboard.</li>
     <li>Conflicts: last write wins per field, and the activity log shows both writes. Since Convex is the only store, there's nothing to sync.</li>
   </ul>
@@ -338,7 +338,7 @@
     <li>The session gets the Skippy MCP (with a <code>propose_promotion</code> tool), local connectors, and Claude's own connectors. It has the chat's scope as context.</li>
     <li>Streamed events write to <code>chatTurnEvents</code>, which the UI shows live. Promotion cards are tool results rendered as UI.</li>
     <li><strong>Screens (pilot, 2026-11-29):</strong> besides cards, the session can show a small screen under its reply with <code>show_ui</code>: choice buttons, options side by side, or a checklist. It writes the screen in Google's A2UI Express; the site compiles it with A2UI's agent SDK (<code>@a2ui/agent</code>) against A2UI's basic catalog cut down to Text, Row, Column, Card, Divider, Button, CheckBox and ChoicePicker, and refuses anything else with a reason the session can act on. <code>get_ui_guide</code> hands the session Skippy's rules followed by A2UI's own Express guide for that catalog. The A2UI messages are kept on the reply (<code>chatMessages.surfaces</code>) and the chat draws them in the browser with A2UI's React renderer (<code>@a2ui/react</code>), in the page's own colours, with text shown as the chat's Markdown. Pressing a button sends the button's words as the owner's next message, and the session also hears the button's name and what it carried, such as the ticks on a checklist; the screen is then closed. Ticks and choices are not saved until a button sends them. The screen sits under the reply with no frame of its own; a card is a lightly tinted panel (the page's text colour at 5% over its background, as code blocks are), and a card never sits inside another card: Claude's rules say so, and a card that holds other cards loses its outline. Checklist items, whether CheckBoxes or a ChoicePicker shown as boxes, are plain-weight rows with room between them. <span class="tag new">added 2026-11-29</span></li>
-    <li>Working folder: for a code project's chat, the project's Code folder, <strong>read-only</strong> <span class="tag new">decided</span>. The chat can read code to answer questions or plan, but it can't edit files or run shell commands. Code changes happen in a real Claude Code session. For everything else, a neutral scratch workspace.</li>
+    <li>Working folder: for a code Thread's chat, the Thread's Code folder, <strong>read-only</strong> <span class="tag new">decided</span>. The chat can read code to answer questions or plan, but it can't edit files or run shell commands. Code changes happen in a real Claude Code session. For everything else, a neutral scratch workspace.</li>
   </ol>
 </details>
 
@@ -356,7 +356,7 @@
 <details>
   <summary>Web chats vs Claude app chats <span class="tag new">decided</span></summary>
   <p>Web app chats are Claude Code sessions on the mini, so they don't show up in the Claude app's chat list.</p>
-  <p>Any chat has a <strong>Continue in Claude</strong> button. It has Claude write a brief: the goal, decisions so far, open questions, and the linked Skippy records with their IDs, ending with the <code>Skippy project: &lt;slug&gt;</code> line. The brief is saved to the project's notes (or as a note, if there's no project) and copied to the clipboard, ready to paste into a new Claude Project or Code session. The chat then shows "continued in Claude" with the date.</p>
+  <p>Any chat has a <strong>Continue in Claude</strong> button. It has Claude write a brief: the goal, decisions so far, open questions, and the linked Skippy records with their IDs, ending with the <code>Skippy thread: &lt;slug&gt;</code> line. The brief is saved to the Thread's notes (or as a note, if there's no Thread) and copied to the clipboard, ready to paste into a new Claude Project or Code session. The chat then shows "continued in Claude" with the date.</p>
 </details>
 
 <!-- ============================================================ -->
@@ -376,12 +376,12 @@
 </details>
 
 <details open>
-  <summary>projects</summary>
+  <summary>Threads</summary>
   <div class="table-scroll"><table class="fields">
     <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
     <tr><td>title / slug / summary</td><td>string</td><td>the slug is what Claude Projects and CLAUDE.md files reference</td></tr>
-    <tr><td>kind</td><td>"code" | "general"</td><td>code is a type of its own; everything else is general. "plan" (2026-11-26) is the older name for a general project with <code>finish</code> "date": the three stored ones were moved across, and a caller may still send it <span class="tag new">changed 2026-11-26</span></td></tr>
-    <tr><td>finish</td><td>"ongoing" | "date" | "tasks"?</td><td>how a general project ends; unset means "tasks". Ongoing never ends and never goes stale; "date" ends on its fixed <code>targetDate</code> and has a stage worked out from its tasks and date; "tasks" ends when its work is done, <code>targetDate</code> being an aim <span class="tag new">added 2026-11-26</span></td></tr>
+    <tr><td>kind</td><td>"code" | "general"</td><td>code is a type of its own; everything else is general. "plan" (2026-11-26) is the older name for a general Thread with <code>finish</code> "date": the three stored ones were moved across, and a caller may still send it <span class="tag new">changed 2026-11-26</span></td></tr>
+    <tr><td>finish</td><td>"ongoing" | "date" | "tasks"?</td><td>how a general Thread ends; unset means "tasks". Ongoing never ends and never goes stale; "date" ends on its fixed <code>targetDate</code> and has a stage worked out from its tasks and date; "tasks" ends when its work is done, <code>targetDate</code> being an aim <span class="tag new">added 2026-11-26</span></td></tr>
     <tr><td>roughDate</td><td>string?</td><td>roughly when, in words ("early spring"), until there is a date <span class="tag new">added 2026-11-26</span></td></tr>
     <tr><td>request</td><td>string?</td><td>what the owner first asked for, in their words, when it was started from the box on Home <span class="tag new">added 2026-12-09</span></td></tr>
     <tr><td>parts</td><td>("options" | "budget" | "schedule")[]?</td><td>no longer read: components took the place of parts on 2026-12-09. Kept so older rows stay valid.</td></tr>
@@ -391,7 +391,7 @@
     <tr><td>claudeHome</td><td>{ kind: "claude_project", name, url? } | { kind: "code_folder", path, repoUrl? } ?</td><td>where the work happens</td></tr>
     <tr><td>statusNote</td><td>string?</td><td>the latest one-paragraph status</td></tr>
     <tr><td>statusUpdatedAt / statusUpdatedBy</td><td>number / Actor</td><td>drives the staleness flag</td></tr>
-    <tr><td>lastSweptAt</td><td>number?</td><td>the nightly sweep's high-water mark (code projects)</td></tr>
+    <tr><td>lastSweptAt</td><td>number?</td><td>the nightly sweep's high-water mark (code Threads)</td></tr>
     <tr><td>description</td><td>string?</td><td>the longer account in Markdown, up to 20,000 characters <span class="tag new">added 2026-11-25</span></td></tr>
     <tr><td>notesPad</td><td>string</td><td>seeded from the idea chat summary</td></tr>
     <tr><td>originChatId</td><td>Id&lt;chats&gt;?</td><td>the promoted idea chat</td></tr>
@@ -400,23 +400,23 @@
 </details>
 
 <details>
-  <summary>projectUpdates</summary>
-  <p><code>projectId, note, health?, milestone?, actor, at</code>. This is a history of status reports, written by <code>record_project_status</code>; the latest one is copied onto the project.</p>
+  <summary>threadUpdates</summary>
+  <p><code>threadId, note, health?, milestone?, actor, at</code>. This is a history of status reports, written by <code>record_thread_status</code>; the latest one is copied onto the Thread.</p>
 </details>
 
 <details open>
   <summary>components <span class="tag new">added 2026-12-09</span></summary>
-  <p>What a Thread (a project) is made of. Components are the nouns; skills such as shopping are the verbs that move one along. Claude chooses them, and the owner can change or undo anything on the page.</p>
-  <p><code>projectId, parentId?, kind, title, request?, state, body?, candidates?, chosenId?, why?, ask?, startAt?, endAt?, allDay?, location?, planned?, spent?, url?, eventId?, knowledgeId?, history?, order</code></p>
+  <p>What a Thread (a Thread) is made of. Components are the nouns; skills such as shopping are the verbs that move one along. Claude chooses them, and the owner can change or undo anything on the page.</p>
+  <p><code>threadId, parentId?, kind, title, request?, state, body?, candidates?, chosenId?, why?, ask?, startAt?, endAt?, allDay?, location?, planned?, spent?, url?, eventId?, knowledgeId?, history?, order</code></p>
   <ul>
     <li><strong>kind:</strong> "purchase", "event", "decision", "question", "message", "note" or "group", each with a card of its own, and since 2026-12-12 eighteen more that the page draws with the plain card until theirs are built: "follow_up", "document", "spec", "reference", "person", "place", "habit", "bill", "metric", "idea", "checklist", "parts_list", "roster", "pipeline", "log", "board", "procedure" and "routine". A group, a parts list, a roster, a board and a routine hold other components through their <code>parentId</code>; none of them sits under another. A component keeps its kind. <span class="tag new">widened 2026-12-12</span></li>
     <li><strong>One skill for each kind (2026-12-12):</strong> the owner's catalog has 31 components (16 single, 15 groups), and each has a skill, the verb that moves it: <code>plugin/skills/skippy-space/components/&lt;name&gt;.md</code>, served by <code>get_skill</code> as <code>component-&lt;name&gt;</code>. Each says what the kind is, when to use it and when not, what the shared states mean for it, what goes on it, and what never to do. The space skill lists all 31 and tells the session to read a kind's skill before first working one. Six of the 31 are not stored as components: a task and a task list are tasks, a plan is phases, and the itinerary, the budget and the brief are worked out from the rest; their skills say so. A test fails if a stored kind has no skill. Plugin 0.15.0.</li>
     <li><strong>state:</strong> "request" (asked, nothing found), "exploring" (being looked into), "proposed" (a shortlist or draft waits on the owner), "committed" (chosen, booked, approved), "done", or "dropped". It can step back. The kinds with no state (a note, a group, a reference, a log, a board) start done. The new kinds use the same six states under their own words (a bill is "To pay" then "Paid", a follow-up "Waiting" then "Heard back"); a habit, a metric and a routine stay committed while they are kept up. A bill's and a follow-up's date is when it is due, so the itinerary leaves them out.</li>
     <li><strong>candidates:</strong> up to twelve things being weighed, each <code>id, title, details?, url?, price?</code>, kept on the component. The first one moves it from request to exploring. Choosing one (<code>chosenId</code>, with <code>why</code>) decides a decision or a question and commits anything else; taking the choice back returns it to proposed.</li>
     <li><strong>ask:</strong> one question for the owner, with up to six short choices. It shows on the component and under Needs you until answered; the answer goes to the Thread's chat as the owner's next message, naming the component.</li>
-    <li><strong>Projections:</strong> an event component that is committed or done and has a time keeps a calendar event (<code>eventId</code>), which is called off when it steps back, is dropped or removed. A decided decision is saved to Memory (<code>knowledgeId</code>) and archived there if reopened.</li>
+    <li><strong>Threadions:</strong> an event component that is committed or done and has a time keeps a calendar event (<code>eventId</code>), which is called off when it steps back, is dropped or removed. A decided decision is saved to Memory (<code>knowledgeId</code>) and archived there if reopened.</li>
     <li><strong>history:</strong> the last twenty changes of state, choices and questions, each with who and why. This is how the space keeps its reasons once the reply that gave them is gone.</li>
-    <li><strong>Worked out, never stored:</strong> the itinerary (every component with a time, beside the project's events), the budget (planned and spent across components, a chosen candidate's price standing in for a missing planned amount, dropped ones left out), and what is waiting on the owner (a question, or a state of proposed).</li>
+    <li><strong>Worked out, never stored:</strong> the itinerary (every component with a time, beside the Thread's events), the budget (planned and spent across components, a chosen candidate's price standing in for a missing planned amount, dropped ones left out), and what is waiting on the owner (a question, or a state of proposed).</li>
   </ul>
   <p>Tasks stay as they were: a plain thing to do, which Today and the Agenda read. A component may leave tasks behind it. The older <code>decisions</code>, <code>decisionOptions</code> and <code>budgetLines</code> tables are still in the schema with their rows, no longer read; <code>components:bringAcross</code> copied them into components once.</p>
   <p>Left for later: cards of their own for the eighteen newer kinds (drawn in Paper, not built), tick boxes the owner can press on a checklist, a habit or a procedure, a Thread inside a Thread, the ingestion pass moving a component on from a confirmation email, and sending a request typed on Home to a Thread that already exists.</p>
@@ -424,13 +424,13 @@
 
 <details>
   <summary>tasks</summary>
-  <p><code>title, description?, status ("todo" | "in_progress" | "waiting" | "done" | "cancelled"), projectId?, phaseId?, areaId?, commitment?, dueAt?, scheduledFor?, waitingOn?, location?, recurrenceId?, originChatId?, completedAt?, createdBy, updatedBy</code></p>
+  <p><code>title, description?, status ("todo" | "in_progress" | "waiting" | "done" | "cancelled"), threadId?, phaseId?, areaId?, commitment?, dueAt?, scheduledFor?, waitingOn?, location?, recurrenceId?, originChatId?, completedAt?, createdBy, updatedBy</code></p>
   <p>Compared with v0.2, the <code>executionState</code>, brief and acceptance-criteria fields are gone. Claude Code tracks execution now.</p>
 </details>
 
 <details>
   <summary>phases · goals · areas · recurrences <span class="tag borrow">borrowed</span></summary>
-  <p>Same as v0.2: phases ordered within a project; areas as data; recurrences with interval or RRULE rules, an anchor, a lead time, and idempotent complete/skip.</p>
+  <p>Same as v0.2: phases ordered within a Thread; areas as data; recurrences with interval or RRULE rules, an anchor, a lead time, and idempotent complete/skip.</p>
 </details>
 
 <details>
@@ -448,7 +448,7 @@
   <summary>chats · chatMessages · chatTurns · chatTurnEvents</summary>
   <div class="table-scroll"><table class="fields">
     <tr><th>Table</th><th>Key fields</th><th>Notes</th></tr>
-    <tr><td>chats</td><td>scope: {kind:"home"} | {kind:"item", entityRef}; title; sessionId?; state ("open" | "promoted" | "archived"); promotedTo?: EntityRef</td><td>A promoted idea chat changes its scope to the new project</td></tr>
+    <tr><td>chats</td><td>scope: {kind:"home"} | {kind:"item", entityRef}; title; sessionId?; state ("open" | "promoted" | "archived"); promotedTo?: EntityRef</td><td>A promoted idea chat changes its scope to the new Thread</td></tr>
     <tr><td>chatMessages</td><td>chatId, role, content, attachments?: Id&lt;_storage&gt;[], cards?: PromotionCard[], status</td><td></td></tr>
     <tr><td>chatTurns</td><td>chatId, userMessageId, assistantMessageId, status ("queued" | "claimed" | "running" | "done" | "failed" | "cancelled"), lease, usage?</td><td><span class="tag borrow">borrowed</span></td></tr>
     <tr><td>chatTurnEvents</td><td>chatTurnId, seq, type, payload</td><td>ephemeral</td></tr>
@@ -457,7 +457,7 @@
 
 <details open>
   <summary>PromotionCard <span class="hint">embedded in chatMessages</span></summary>
-  <p><code>{ cardId, kind: "task" | "event" | "project" | "note" | "person" | "recurrence", draft: (typed per kind), state: "offered" | "accepted" | "dismissed", resultRef?: EntityRef }</code></p>
+  <p><code>{ cardId, kind: "task" | "event" | "thread" | "note" | "person" | "recurrence", draft: (typed per kind), state: "offered" | "accepted" | "dismissed", resultRef?: EntityRef }</code></p>
   <p>Accepting a card runs a mutation that creates the record from the edited draft, sets <code>resultRef</code>, and links it back to the chat (<code>spawned_from</code>).</p>
 </details>
 
@@ -486,8 +486,8 @@
 <details open>
   <summary>Tools (kept small)</summary>
   <ul>
-    <li><strong>Status:</strong> <code>record_project_status</code>, <code>get_project</code>, <code>list_projects</code></li>
-    <li><strong>Records:</strong> <code>upsert_task</code>, <code>complete_task</code>, <code>upsert_project</code>, <code>create_phase</code>, <code>update_phase</code>, <code>upsert_component</code>, <code>upsert_candidate</code>, <code>upsert_person</code>, <code>upsert_knowledge</code>, <code>upsert_event</code>, <code>upsert_recurrence</code>, <code>complete_recurrence</code>, <code>link_entities</code></li>
+    <li><strong>Status:</strong> <code>record_thread_status</code>, <code>get_thread</code>, <code>list_threads</code></li>
+    <li><strong>Records:</strong> <code>upsert_task</code>, <code>complete_task</code>, <code>upsert_thread</code>, <code>create_phase</code>, <code>update_phase</code>, <code>upsert_component</code>, <code>upsert_candidate</code>, <code>upsert_person</code>, <code>upsert_knowledge</code>, <code>upsert_event</code>, <code>upsert_recurrence</code>, <code>complete_recurrence</code>, <code>link_entities</code></li>
     <li><strong>Capture &amp; ingest:</strong> <code>capture</code>, <code>list_captures</code>, <code>resolve_capture</code>, <code>get_importance_rubric</code> (the rubric, the rules, the block list and every cursor), <code>record_ingestion_run</code>, <code>sync_calendar</code>, <code>ingest_objects</code>, <code>advance_source_cursor</code>, <code>record_briefing</code>, <code>flag_for_owner</code> (what needs the owner, at the top of Home)</li>
     <li><strong>Read:</strong> <code>search</code>, <code>get_context_bundle</code>, <code>get_today</code>, <code>get_agenda</code>, <code>get_changes_since</code>, <code>list_goals</code>, <code>get_skill</code> (the text of any Skippy skill, for a client with no plugin loaded)</li>
     <li><strong>Web chat only:</strong> <code>propose_promotion</code>, <code>show_ui</code> and <code>get_ui_guide</code></li>
@@ -507,40 +507,40 @@
   <table>
     <tr><th>Route</th><th>Purpose</th></tr>
     <tr><td><code>/</code></td><td>Home, top to bottom: Needs you (which lists every component waiting on the owner, with its question and answers to press), Briefing, Today, Upcoming (the next seven days), Weekly review, and the chats from before Threads, folded. Pinned to the foot is the box that asks "What do you need?": Ask starts a Thread and opens its page, Capture saves for the inbox, Hold keeps for seven days. No page has a chat beside it. <span class="tag new">changed 2026-12-09</span></td></tr>
-    <tr><td><code>/threads</code></td><td>One list of every project, a row each: labels for how it ends (ongoing, ends on a date), its stage or status, health and staleness; a line with its date (or rough date) and what is left, or the next task; and the latest report or summary. Code is listed apart under its own heading. The add line chooses: ends when done, ends on a date, ongoing, or code. Finished, archived and past ones fold away <span class="tag new">changed 2026-11-26</span></td></tr>
+    <tr><td><code>/threads</code></td><td>One list of every Thread, a row each: labels for how it ends (ongoing, ends on a date), its stage or status, health and staleness; a line with its date (or rough date) and what is left, or the next task; and the latest report or summary. Code is listed apart under its own heading. The add line chooses: ends when done, ends on a date, ongoing, or code. Finished, archived and past ones fold away <span class="tag new">changed 2026-11-26</span></td></tr>
     <tr><td><code>/threads/[slug]</code></td><td>A Thread's space. Heading, summary or first request, and labels. Then its components as cards, in order: Waiting on you (with the question and buttons to answer, or the candidates and a button to choose), In the works, the Itinerary and Budget worked out from them, Settled (a line each, opening), Notes, and dropped ones folded away. Each card has its state, time, place, cost, what is known, its candidates side by side, what moves it on (Mark bought, Mark it set, Approve the draft), Ask about this, Edit, Drop and Remove, and how it got here. Then tasks, and folded below them the description, status history, phases, files and notes pad. There is no chat beside it: the box is pinned to the foot of the page with only the latest reply above it, which can be put away; "Everything said" unfolds the whole exchange. A message can be pointed at one component. <span class="tag new">changed 2026-12-09</span></td></tr>
     <tr><td><code>/agenda</code></td><td>Tasks, events and recurrences on one page, in day order, with waiting and undated tasks at the bottom. Views: Schedule, Tasks only, Board. Filters and editing. <span class="tag new">decided</span> (replaces separate <code>/tasks</code> and <code>/agenda</code> pages)</td></tr>
     <tr><td><code>/memory/[section]</code></td><td>Notes, links, memories, decisions, people, companies, goals; search</td></tr>
     <tr><td><code>/activity</code></td><td>The inbox of captures to file, what the ingestion passes made (with undo), then who changed what (me vs Claude), ingestion runs</td></tr>
     <tr><td><code>/settings</code></td><td>Connections, Mac mini status, tokens, rubric, ingestion rules and block list, staleness threshold, areas</td></tr>
   </table>
-  <p>Every item opens a shared details view that has its own chat. Navigation: Home, Projects, Agenda, Memory, Activity, and Settings behind an icon.</p>
+  <p>Every item opens a shared details view that has its own chat. Navigation: Home, Threads, Agenda, Memory, Activity, and Settings behind an icon.</p>
 </details>
 
 <details open>
   <summary>Layout <span class="tag new">decided</span> <span class="hint">mockups in docs/mockups</span></summary>
   <ul>
-    <li><strong>Briefing-first, one column.</strong> Home reads like a morning note: the briefing, then a short "Needs you" list, then Today, Projects, Recent chats, and Overnight and Captures collapsed. Chosen over a three-column command center and a project board; all three are in <a href="mockups/home-layouts.html">mockups/home-layouts.html</a>.</li>
+    <li><strong>Briefing-first, one column.</strong> Home reads like a morning note: the briefing, then a short "Needs you" list, then Today, Threads, Recent chats, and Overnight and Captures collapsed. Chosen over a three-column command center and a Thread board; all three are in <a href="mockups/home-layouts.html">mockups/home-layouts.html</a>.</li>
     <li><strong>Navigation:</strong> a top bar on desktop and a menu button on phone. There is no sidebar. <span class="tag new">changed 2026-11-29</span> A wide screen has a top bar and a chat sidebar on the right; a narrower one has three panes to swipe between. See "Chat beside every page".</li>
-    <li><strong>Column widths:</strong> reading pages (Home, a chat, a project) use about 720px. List pages (Projects, Agenda, Memory, Activity) use about 1000px.</li>
-    <li><strong>The input is docked at the bottom of every page</strong>, and its scope follows the page. On Home it captures or starts an idea chat. On a project or any other item it adds to that item or chats about it. A chip in the input names the current scope. <span class="tag new">changed 2026-11-29</span> No longer docked: the box is at the foot of the chat beside the page.</li>
-    <li><strong>Item details open in a large modal</strong> over whatever page I was on, not as their own page and not as a side panel. It's about 1000px wide and most of the window's height: fields in a right-hand column, then description, links, chat and history, with its own docked input scoped to the item. On a phone it fills the screen. Each item still has its own link, so a modal can be opened directly or shared between devices. This applies to tasks, people, notes and events; projects keep a full page.</li>
+    <li><strong>Column widths:</strong> reading pages (Home, a chat, a Thread) use about 720px. List pages (Threads, Agenda, Memory, Activity) use about 1000px.</li>
+    <li><strong>The input is docked at the bottom of every page</strong>, and its scope follows the page. On Home it captures or starts an idea chat. On a Thread or any other item it adds to that item or chats about it. A chip in the input names the current scope. <span class="tag new">changed 2026-11-29</span> No longer docked: the box is at the foot of the chat beside the page.</li>
+    <li><strong>Item details open in a large modal</strong> over whatever page I was on, not as their own page and not as a side panel. It's about 1000px wide and most of the window's height: fields in a right-hand column, then description, links, chat and history, with its own docked input scoped to the item. On a phone it fills the screen. Each item still has its own link, so a modal can be opened directly or shared between devices. This applies to tasks, people, notes and events; Threads keep a full page.</li>
     <li>The phone layout is the same column, not a separate design.</li>
-    <li><strong>Chat beside every page</strong> <span class="tag new">decided 2026-11-29</span>, drawn in Paper (Home, chat sidebar, phone swipe panes, Project). Every page has three panes: the pages, the page, and the chat.
+    <li><strong>Chat beside every page</strong> <span class="tag new">decided 2026-11-29</span>, drawn in Paper (Home, chat sidebar, phone swipe panes, Thread). Every page has three panes: the pages, the page, and the chat.
       <ul>
         <li><strong>1024 pixels and wider:</strong> the pages are in the top bar and the chat is a sidebar on the right, 400 pixels (440 from 1280), the full height of the screen. The page's column is centred in the room left. The page and the chat together are at most 1440 pixels wide and centred, so a wider screen has equal room before the page and after the chat; the chat stays put while the page scrolls (added 2026-11-29, at the owner's request).</li>
-        <li><strong>Narrower:</strong> the three sit in one row that snaps to each: the pages in a sheet on the left (80% of the width, the page darkened beside it), the page in the middle, where it opens, and the chat on the right, the full width. Each pane has a bar at the top: a round ☰ button for the pages, a switch between the page and its chat (Home | Chats, Project | Chat) with the one showing in black, and a round + that starts a new chat (in an open chat, a round ‹ goes back to the list). The buttons are there for anyone who does not swipe. A sideways swipe always changes pane.</li>
-        <li><strong>What the chat shows:</strong> on every page but a project's, the chats started on Home, newest first, each with a line of its latest words, over the box with the Chat / Capture / Hold switch. Sending in Chat starts a chat and opens it there. New chat puts the cursor in the box. A chat opened from the list, or from anywhere by <code>?chat=&lt;id&gt;</code>, takes the list's place, with "All chats" to go back; on a phone it brings the chat pane in. On a project's page it is the project's one chat, with "Project chat" as the way back from an older chat opened there.</li>
-        <li><strong>What went:</strong> the docked box, the chat window over the page, Home's Chats panel, and the project page's Chat button and Details / Chat halves. Details windows still open over everything.</li>
+        <li><strong>Narrower:</strong> the three sit in one row that snaps to each: the pages in a sheet on the left (80% of the width, the page darkened beside it), the page in the middle, where it opens, and the chat on the right, the full width. Each pane has a bar at the top: a round ☰ button for the pages, a switch between the page and its chat (Home | Chats, Thread | Chat) with the one showing in black, and a round + that starts a new chat (in an open chat, a round ‹ goes back to the list). The buttons are there for anyone who does not swipe. A sideways swipe always changes pane.</li>
+        <li><strong>What the chat shows:</strong> on every page but a Thread's, the chats started on Home, newest first, each with a line of its latest words, over the box with the Chat / Capture / Hold switch. Sending in Chat starts a chat and opens it there. New chat puts the cursor in the box. A chat opened from the list, or from anywhere by <code>?chat=&lt;id&gt;</code>, takes the list's place, with "All chats" to go back; on a phone it brings the chat pane in. On a Thread's page it is the Thread's one chat, with "Thread chat" as the way back from an older chat opened there.</li>
+        <li><strong>What went:</strong> the docked box, the chat window over the page, Home's Chats panel, and the Thread page's Chat button and Details / Chat halves. Details windows still open over everything.</li>
         <li>Built in <code>owner-page.tsx</code> (the panes) and <code>chat-side.tsx</code> (the chat); the list's latest words come from <code>viewerChat.chats</code>. Not yet tried on an iPhone, where the row is sized to the part of the screen the keyboard leaves.</li>
       </ul>
     </li>
-    <li><strong>The look</strong> <span class="tag new">decided 2026-12-05</span>, drawn in Paper ("v2" screens, from the owner's inspiration boards) and built the same day. A warm grey desk (<code>#F3F3F1</code>) with white cards on it, thin warm edges, 12-pixel corners and near-black ink; Plus Jakarta Sans throughout, headings bold and slightly tight. Black marks what is on or chosen: the current page in the top bar's row of pills, the pane switch, Done, send, and the owner's chat bubbles. Buttons are pills; icon buttons are round and outlined. Each project has a colour (orange, green, blue, yellow, pink or violet, picked from its name so it never changes), shown as a dot on Needs you, chat and project cards, and on the icons in the day's timeline. A dot or icon sits level with its card's first line, never centred in the card.
+    <li><strong>The look</strong> <span class="tag new">decided 2026-12-05</span>, drawn in Paper ("v2" screens, from the owner's inspiration boards) and built the same day. A warm grey desk (<code>#F3F3F1</code>) with white cards on it, thin warm edges, 12-pixel corners and near-black ink; Plus Jakarta Sans throughout, headings bold and slightly tight. Black marks what is on or chosen: the current page in the top bar's row of pills, the pane switch, Done, send, and the owner's chat bubbles. Buttons are pills; icon buttons are round and outlined. Each Thread has a colour (orange, green, blue, yellow, pink or violet, picked from its name so it never changes), shown as a dot on Needs you, chat and Thread cards, and on the icons in the day's timeline. A dot or icon sits level with its card's first line, never centred in the card.
       <ul>
-        <li><strong>Today, Upcoming and the Agenda</strong> are a timeline: one card per thing, its time inside on the left ("9:30 AM", "All day", "Due today", "Overdue"), the title and a line under it, and a round tick on the right that turns black when done. The thing's icon sits outside the card in its project's colour, lined up with the section's heading, and a dotted line joins the icons down the day.</li>
+        <li><strong>Today, Upcoming and the Agenda</strong> are a timeline: one card per thing, its time inside on the left ("9:30 AM", "All day", "Due today", "Overdue"), the title and a line under it, and a round tick on the right that turns black when done. The thing's icon sits outside the card in its Thread's colour, lined up with the section's heading, and a dotted line joins the icons down the day.</li>
         <li><strong>The app icon</strong> is the S mark in white on an ink tile. Inside the app the mark stands alone, with no tile; phones add the name beside it.</li>
         <li><strong>The top bar</strong> runs the full width of the window, past the 1440-pixel column, and the chat's header sits in it, its line level with the bar's.</li>
-        <li>Built in <code>globals.css</code> (the colours), <code>parts.tsx</code> (cards, pills, project colours), <code>timeline.tsx</code>, <code>owner-page.tsx</code> and <code>chat-side.tsx</code>. Dark mode keeps the same parts on a near-black desk.</li>
+        <li>Built in <code>globals.css</code> (the colours), <code>parts.tsx</code> (cards, pills, Thread colours), <code>timeline.tsx</code>, <code>owner-page.tsx</code> and <code>chat-side.tsx</code>. Dark mode keeps the same parts on a near-black desk.</li>
       </ul>
     </li>
   </ul>
@@ -556,7 +556,7 @@
     <tr><td><code>agentConfigs</code>, schedules, retries</td><td>Claude desktop scheduled tasks</td></tr>
     <tr><td><code>skills</code> table, <code>get_skill</code></td><td>The Skippy plugin's skills</td></tr>
     <tr><td><code>agentApprovals</code>, <code>outboundActions</code></td><td>Claude's permission prompts and Gmail drafts</td></tr>
-    <tr><td>Task <code>executionState</code>, briefs, <code>/agents</code>, <code>/runs</code></td><td>Status reports through <code>record_project_status</code></td></tr>
+    <tr><td>Task <code>executionState</code>, briefs, <code>/agents</code>, <code>/runs</code></td><td>Status reports through <code>record_thread_status</code></td></tr>
     <tr><td>Interviews</td><td>A skill run inside a Claude chat, which writes its results through MCP</td></tr>
     <tr><td>Codex harness adapter</td><td>Claude-first; any harness can connect over OAuth MCP</td></tr>
     <tr><td>Finance (Plaid accounts, transactions, balances, budgets, debts)</td><td>Out of v1. If it comes back later, reuse the old shapes (integer cents, <code>monthKey</code>, categories as data).</td></tr>
@@ -564,21 +564,21 @@
 </details>
 
 <details open>
-  <summary>One-time import from the old project <span class="tag new">decided</span></summary>
+  <summary>One-time import from the old Thread <span class="tag new">decided</span></summary>
   <ul>
     <li><strong>Read-only source.</strong> Take a snapshot export of the old Convex deployment (<code>npx convex export</code>). Nothing ever writes to the old deployment, and Skippy OS never connects to it at runtime.</li>
     <li><strong>A script, not a feature.</strong> <code>scripts/import-v1/</code> transforms the snapshot into the new schema and loads it through internal mutations. It can be re-run against a fresh deployment, and every imported record gets <code>createdBy: {kind: "import"}</code>.</li>
-    <li><strong>Traceability without residue.</strong> A temporary <code>importMap</code> table (<code>oldTable, oldId, newRef</code>) records where each record came from. Once everything has come across, including the records held for Phase 4, the table is dropped. <span class="tag avoid">avoid</span> the old project's permanent <code>legacyId</code> fields.</li>
+    <li><strong>Traceability without residue.</strong> A temporary <code>importMap</code> table (<code>oldTable, oldId, newRef</code>) records where each record came from. Once everything has come across, including the records held for Phase 4, the table is dropped. <span class="tag avoid">avoid</span> the old Thread's permanent <code>legacyId</code> fields.</li>
   </ul>
   <table>
     <tr><th>Old table</th><th>Import?</th><th>Notes</th></tr>
     <tr><td>people, companies</td><td>Yes</td><td></td></tr>
-    <tr><td>projects, phases, projectNoteSnapshots</td><td>Non-code only <span class="tag new">decided</span></td><td>Projects with <code>kind: "code"</code> are skipped entirely, and get recreated fresh from their Code folders. Projects with <code>kind: "general"</code> or no kind are imported. <code>status</code> mapped: planned → idea, in_progress → active, cancelled → archived. <code>notesPad</code> kept. <code>claudeHome</code> filled in by hand afterwards.</td></tr>
-    <tr><td>tasks</td><td>All non-code, full history <span class="tag new">decided</span></td><td>Life tasks (no project) and tasks in imported projects, open and completed. Tasks in code projects are skipped. Agent and PR fields are dropped.</td></tr>
-    <tr><td>projectFiles</td><td>Non-code only</td><td>Blobs are copied from the snapshot into new storage</td></tr>
+    <tr><td>Threads, phases, threadNoteSnapshots</td><td>Non-code only <span class="tag new">decided</span></td><td>Threads with <code>kind: "code"</code> are skipped entirely, and get recreated fresh from their Code folders. Threads with <code>kind: "general"</code> or no kind are imported. <code>status</code> mapped: planned → idea, in_progress → active, cancelled → archived. <code>notesPad</code> kept. <code>claudeHome</code> filled in by hand afterwards.</td></tr>
+    <tr><td>tasks</td><td>All non-code, full history <span class="tag new">decided</span></td><td>Life tasks (no Thread) and tasks in imported Threads, open and completed. Tasks in code Threads are skipped. Agent and PR fields are dropped.</td></tr>
+    <tr><td>threadFiles</td><td>Non-code only</td><td>Blobs are copied from the snapshot into new storage</td></tr>
     <tr><td>goals, recurrences</td><td>Yes</td><td>Recurrence history is kept</td></tr>
     <tr><td>knowledge</td><td>Yes, minus rejected</td><td>Old <code>memoryType</code> mapped to <code>kind</code> (decision, principle, question); the rest become memory</td></tr>
-    <tr><td>relationships, sourceRefs, entitySourceRefs</td><td>Yes</td><td>Only for records that were imported. Links pointing at skipped code projects or tasks are dropped and counted.</td></tr>
+    <tr><td>relationships, sourceRefs, entitySourceRefs</td><td>Yes</td><td>Only for records that were imported. Links pointing at skipped code Threads or tasks are dropped and counted.</td></tr>
     <tr><td>calendarEvents</td><td>No</td><td>Re-synced from Google. Skippy-origin events are imported.</td></tr>
     <tr><td>chats, runs, ingestion, triage, finance, focus</td><td>No</td><td>Runtime state, retired features, or out of scope</td></tr>
   </table>
@@ -953,9 +953,9 @@
   <ol>
     <li>The fallback if Clerk can't pass the Phase 0 OAuth test</li>
     <li><s>When to move Clerk to a production instance.</s> Done on 2026-11-22; see <code>docs/clerk-production.md</code>. Still open there: whether to give Google sign-in its own credentials, or stay with email.</li>
-    <li>Deep links: can "Open in Claude" go straight to a Project on iOS?</li>
+    <li>Deep links: can "Open in Claude" go straight to a Thread on iOS?</li>
     <li>Do skills from a plugin on the claude.ai account work inside Claude Project chats on iOS? And does a synced Code tab session load the plugin twice?</li>
-    <li>Settled 2026-12-17: a project is called a <strong>Thread</strong> and its page is its <strong>space</strong>. Until then the working names were "Thing" and "dossier". The word shown is kept in one constant (<code>THREAD</code> in <code>parts.tsx</code>). The address is <code>/threads</code> (the old <code>/projects</code> links redirect there); the tools and the database still say project.</li>
+    <li>Settled 2026-12-17: what was a project is a <strong>Thread</strong>, and its page is its <strong>space</strong>. Until then the working names were "Thing" and "dossier". The same day the rename was carried all the way down: the address (<code>/threads</code>), the tools (<code>get_thread</code>, <code>list_threads</code>, <code>upsert_thread</code>, <code>record_thread_status</code>, with <code>thread</code> as the field that names one), the database (<code>threads</code>, <code>threadUpdates</code>, <code>threadId</code>, references of type <code>thread</code>) and the code. Three older meanings of the word are left alone: a chat's messages (<code>chat-thread.tsx</code>), a Gmail thread (<code>threadId</code> on a source), and Gmail's own <code>get_thread</code> tool. "Claude Project" still means Claude's own Projects. Sections 11 and 13 below are a record of the time and keep the word "project" where it was used.</li>
   </ol>
 </details>
 
@@ -969,6 +969,7 @@
     <tr><td>2026-12-09</td><td>At the owner's request, after a brainstorm the day before: <strong>a project becomes a Thread made of components</strong>, and its page a live space. A Thread is a request and whatever has gathered under it; nobody decides first whether it "is a project". Components are the nouns (purchase, event, decision, question, message, note, group), skills are the verbs, and every component has the same life: request, exploring, proposed, committed, done, able to step back, or dropped. Claude chooses and moves the components and says what it changed; the owner can undo any of it. A question for the owner sits on its component and shows on Home. The itinerary and the budget are worked out from the components and not stored. The page has no chat beside it: the box is at the foot with one reply above it. Decided along the way: a Thread is stored as a project, so slugs, chats, tasks, files and status reports carry on; tasks and calendar events stay the shared primitives, and components project into them; the parts (options, budget, schedule) and their tools are gone, with their rows copied into components; "Thread" is a working name. A new <code>skippy-space</code> skill says how to keep one, and a session answering in a Thread's chat is told to keep the page as the record and reply in two or three sentences. See components under Data types.</td></tr>
     <tr><td>2026-12-06</td><td>At the owner's request, a <code>shopping</code> skill in the plugin, also served by <code>get_skill</code>. Skills stay in <code>plugin/skills</code> for now; managing them in the web app was discussed and set aside. A skill about the owner's errands is named for what it does, without the <code>skippy-</code> prefix, which stays for skills about Skippy itself. The method lives in the skill and the owner's preferences in Memory.</td></tr>
     <tr><td>2026-12-05</td><td>The look: white cards on a warm grey desk, black for what is chosen, Plus Jakarta Sans, a colour per project, and Today, Upcoming and the Agenda as a timeline of cards with coloured icons. See "The look" under Pages.</td></tr>
+    <tr><td>2026-12-17</td><td>At the owner's request the rename went all the way down: the tools, the database and the code say thread, not project. Convex cannot rename a table, so <code>maintenance:renameProjectsToThreads</code> copies each <code>projects</code> row to <code>threads</code> under a new id and repoints everything that referred to it (matched by slug), a page at a time, safe to run twice. Schema checking is off in <code>convex/schema.ts</code> until that has run in production; turning it back on, and taking out the two old tables kept for the copy, is the follow-up. The old tool names are not kept: the plugin (0.17.0) and the Mac mini's checkout must be updated with it. <code>skippy-status</code> still honours an older <code>Skippy project:</code> line. Tried on the test database: 15 projects and everything under them moved, and every row then passed the full schema check.</td></tr>
     <tr><td>2026-12-17</td><td>The address moved from <code>/projects</code> to <code>/threads</code>, since a project is now a Thread. Old links redirect. The tools, the database and the file names in the code still say project.</td></tr>
     <tr><td>2026-12-17</td><td>The owner settled the names: a <strong>Thread</strong> (was "Thing") and its <strong>space</strong> (was "dossier"). Renamed everywhere: the pages, the code (<code>space.tsx</code>, <code>startThread</code>), the skill (<code>skippy-space</code>, with its component skills under it) and these notes. <code>get_skill</code> still answers to <code>skippy-dossier</code>, so a session started with the older instructions is not refused. Chat code still uses "thread" for a chat's messages (<code>chat-thread.tsx</code>), and ingestion for a Gmail thread; neither is a Thread. Plugin 0.16.0.</td></tr>
     <tr><td>2026-11-18</td><td>Stack: Next.js, React, shadcn/ui, Convex. Fresh project, borrowing from <code>skippy-mcp-and-app</code>.</td></tr>

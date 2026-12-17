@@ -76,7 +76,7 @@ function EventBox({ state, className = "" }: { state: ReturnType<typeof useEvent
   );
 }
 
-export function EventRow({ event, showProject = true }: { event: EventItem; showProject?: boolean }) {
+export function EventRow({ event, showThread = true }: { event: EventItem; showThread?: boolean }) {
   const state = useEventDone(event);
   return (
     <li className="flex items-start gap-3">
@@ -98,7 +98,7 @@ export function EventRow({ event, showProject = true }: { event: EventItem; show
               <PlaceLink location={event.location} />
             </>
           ) : null}
-          {showProject && event.project ? ` · ${event.project}` : null}
+          {showThread && event.thread ? ` · ${event.thread}` : null}
         </p>
         {state.error ? <p className="mt-1 text-sm text-red-700 dark:text-red-300">{state.error}</p> : null}
       </div>

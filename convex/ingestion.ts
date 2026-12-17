@@ -25,7 +25,7 @@ import { actor, ingestSource, knowledgeKind } from "./schema";
 export const LOOKBACK_DAYS = 14;
 const DAY_MS = 86_400_000;
 /** What counts as progress for the briefing's "Since yesterday": things finished or reported, not bookkeeping. */
-const PROGRESS = new Set(["task.completed", "recurrence.completed", "project.status_recorded", "project.created"]);
+const PROGRESS = new Set(["task.completed", "recurrence.completed", "thread.status_recorded", "thread.created"]);
 const PROGRESS_LIMIT = 40;
 
 /**
@@ -413,7 +413,7 @@ const item = v.object({
   description: v.optional(v.string()),
   // A task
   dueAt: v.optional(v.string()),
-  project: v.optional(v.string()),
+  thread: v.optional(v.string()),
   waitingOn: v.optional(v.string()),
   // An event
   startAt: v.optional(v.string()),
@@ -513,7 +513,7 @@ async function make(ctx: MutationCtx, by: Doc<"ingestionRuns">["actor"], entry: 
         title: requireText(entry.title, "title"),
         ...(entry.description ? { description: entry.description } : {}),
         ...(entry.dueAt ? { dueAt: entry.dueAt } : {}),
-        ...(entry.project ? { project: entry.project } : {}),
+        ...(entry.thread ? { thread: entry.thread } : {}),
         ...(entry.waitingOn ? { waitingOn: entry.waitingOn, status: "waiting" as const } : {}),
       });
       return { ref: { entityType: "task", entityId: result.task.id }, created: true };

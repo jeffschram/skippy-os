@@ -141,7 +141,7 @@ export function Messages({ chat, boxed, plain }: { chat: Chat; boxed?: boolean; 
                 {copied ? "Copied" : "Copy the brief"}
               </button>{" "}
               <span className="text-foreground/60">
-                Paste it into a new Claude Project or Code session. It is also saved in {record?.type === "project" ? "the project's notes" : "Memory, as a note"}.
+                Paste it into a new Claude Project or Code session. It is also saved in {record?.type === "thread" ? "the Thread's notes" : "Memory, as a note"}.
               </span>
             </p>
           ) : null}
@@ -190,7 +190,7 @@ export function ChatBox({
 }: {
   chat: Chat | null;
   about?: { type: EntityType; id: string };
-  /** A component of the project the next message is about, when the owner pointed at one. */
+  /** A component of the Thread the next message is about, when the owner pointed at one. */
   component?: string;
   onSent?: () => void;
   tools?: (busy: boolean) => ReactNode;
@@ -287,7 +287,7 @@ const small = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-s
 const KIND_WORDS: Record<Card["kind"], string> = {
   task: "task",
   event: "event",
-  project: "project",
+  thread: "thread",
   note: "note",
   person: "person",
   recurrence: "repeating item",
@@ -359,7 +359,7 @@ function CardView({ messageId, card }: { messageId: string; card: Card }) {
         <label className="flex flex-wrap items-center gap-2 text-sm">
           Due
           <input type="date" value={draft.dueAt?.slice(0, 10) ?? ""} onChange={(event) => set({ dueAt: event.target.value })} className={`w-auto ${small}`} />
-          {draft.project ? <span className="text-foreground/60">in {draft.project}</span> : null}
+          {draft.thread ? <span className="text-foreground/60">in {draft.thread}</span> : null}
         </label>
       ) : null}
       {card.kind === "event" ? (
@@ -368,7 +368,7 @@ function CardView({ messageId, card }: { messageId: string; card: Card }) {
           <input value={draft.location ?? ""} onChange={(event) => set({ location: event.target.value })} aria-label="Where" placeholder="Where (optional)" className={small} />
         </div>
       ) : null}
-      {card.kind === "project" ? (
+      {card.kind === "thread" ? (
         <textarea value={draft.summary ?? ""} onChange={(event) => set({ summary: event.target.value })} rows={2} aria-label="Summary" placeholder="What it is, in a sentence or two" className={small} />
       ) : null}
       {card.kind === "note" ? (
@@ -381,7 +381,7 @@ function CardView({ messageId, card }: { messageId: string; card: Card }) {
         </label>
       ) : null}
       {(card.kind === "task" || card.kind === "event") && draft.description ? <p className="text-sm text-foreground/70">{draft.description}</p> : null}
-      {card.kind === "project" && draft.notes ? <p className="line-clamp-3 text-sm text-foreground/70">Notes to start it with: {draft.notes}</p> : null}
+      {card.kind === "thread" && draft.notes ? <p className="line-clamp-3 text-sm text-foreground/70">Notes to start it with: {draft.notes}</p> : null}
       {error ? <p className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => run(() => accept({ messageId, cardId: card.cardId, draft: cleaned() }))} className={button}>

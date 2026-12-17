@@ -7,7 +7,7 @@ description: 'Planning: how to keep a plan, a Thread''s ordered phases or milest
 
 A plan is the Thread's ordered phases or milestones: design, demolition, rough-in, finish.
 
-**Kept as:** phases, with `create_phase` and `update_phase`; tasks sit in a phase through `phaseId`. The **skippy-plan-project** skill is the full method; follow it.
+**Kept as:** phases, with `create_phase` and `update_phase`; tasks sit in a phase through `phaseId`. The **skippy-plan-thread** skill is the full method; follow it.
 
 ## Use it when
 

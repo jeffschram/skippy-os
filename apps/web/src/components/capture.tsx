@@ -35,7 +35,7 @@ const MODES: { id: Mode; label: string; send: string }[] = [
  * The box pinned to the foot of Home. A switch says what sending does. Ask
  * is the usual one: whatever is typed becomes a Thread, with the words kept
  * as its request, and its page opens while Claude works out what it is made
- * of. There is no deciding first whether it is a project: a small one stays
+ * of. There is no deciding first whether it is a Thread: a small one stays
  * small. Capture saves for the inbox; Hold keeps for seven days. It goes
  * back to Ask after each send, so it is never left on Hold by accident.
  */

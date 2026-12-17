@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Skippy OS",
     short_name: "Skippy",
-    description: "Projects, tasks and what is worth remembering, in one place.",
+    description: "Threads, tasks and what is worth remembering, in one place.",
     start_url: "/",
     scope: "/",
     display: "standalone",

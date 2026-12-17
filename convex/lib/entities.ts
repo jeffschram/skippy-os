@@ -9,7 +9,7 @@ export type Ref = { entityType: EntityType; entityId: string };
 /** What any record looks like from outside: enough to name it and call it up again. */
 export type Found = {
   ref: Ref;
-  /** What tools use to name the record: a project's slug, otherwise its id. */
+  /** What tools use to name the record: a Thread's slug, otherwise its id. */
   publicId: string;
   title: string;
   /** Its status or lifecycle, when it has one. */
@@ -29,7 +29,7 @@ export function knowledgeTitle(item: Pick<Doc<"knowledge">, "title" | "body" | "
   return item.url ?? "Untitled";
 }
 
-/** Finds a record by type and id. A project can be named by slug or by id. */
+/** Finds a record by type and id. A Thread can be named by slug or by id. */
 export async function findEntity(ctx: QueryCtx, entityType: EntityType, id: string): Promise<Found | null> {
   const found = (entityId: string, title: string, state?: string, publicId = entityId): Found => ({
     ref: { entityType, entityId },
@@ -38,12 +38,12 @@ export async function findEntity(ctx: QueryCtx, entityType: EntityType, id: stri
     ...(state ? { state } : {}),
   });
   switch (entityType) {
-    case "project": {
+    case "thread": {
       const doc =
         (await ctx.db
-          .query("projects")
+          .query("threads")
           .withIndex("by_slug", (q) => q.eq("slug", id.trim().toLowerCase()))
-          .unique()) ?? (await byId(ctx, "projects", id));
+          .unique()) ?? (await byId(ctx, "threads", id));
       return doc && found(doc._id, doc.title, doc.status, doc.slug);
     }
     case "phase": {

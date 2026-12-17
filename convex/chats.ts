@@ -80,7 +80,7 @@ export async function queueTurn(
 }
 
 /**
- * The chat about one record, projects included: its newest, archived or not.
+ * The chat about one record, Threads included: its newest, archived or not.
  * Only Home has many chats.
  */
 export async function chatOfRecord(ctx: QueryCtx, ref: Extract<Scope, { kind: "item" }>): Promise<Doc<"chats"> | undefined> {
@@ -175,7 +175,7 @@ const MAX_CARDS = 8;
 const NEEDS: Record<Infer<typeof cardKind>, (draft: Infer<typeof cardDraft>) => string | null> = {
   task: (draft) => (draft.title ? null : "A task card needs a title."),
   event: (draft) => (draft.title && draft.startAt ? null : "An event card needs a title and startAt."),
-  project: (draft) => (draft.title ? null : "A project card needs a title."),
+  thread: (draft) => (draft.title ? null : "A Thread card needs a title."),
   note: (draft) => (draft.title || draft.body ? null : "A note card needs a title or a body."),
   person: (draft) => (draft.name ? null : "A person card needs a name."),
   recurrence: (draft) => (draft.title && draft.rule ? null : "A recurrence card needs a title and a rule."),
@@ -283,24 +283,24 @@ export const BRIEF_REQUEST = [
 const SURFACE = { kind: "agent" as const, harness: "claude" as const, clientId: "skippy-chat-runner", surface: "web_chat" as const };
 
 /**
- * Keeps a finished brief: at the end of the project's notes when the chat is
- * about a project, otherwise as a note. Ends it with the line that tells a
- * Claude session which Skippy project it is working on.
+ * Keeps a finished brief: at the end of the Thread's notes when the chat is
+ * about a Thread, otherwise as a note. Ends it with the line that tells a
+ * Claude session which Skippy Thread it is working on.
  */
 export async function keepBrief(ctx: MutationCtx, chat: Doc<"chats">, messageId: Id<"chatMessages">, brief: string): Promise<void> {
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
-  const project =
-    chat.scope.kind === "item" && chat.scope.entityRef.entityType === "project"
-      ? await ctx.db.get(chat.scope.entityRef.entityId as Id<"projects">)
+  const thread =
+    chat.scope.kind === "item" && chat.scope.entityRef.entityType === "thread"
+      ? await ctx.db.get(chat.scope.entityRef.entityId as Id<"threads">)
       : null;
   let text = brief.trim();
-  if (project) {
-    text += `\n\nSkippy project: ${project.slug}. Follow the skippy-status skill. If you don't have that skill, get it with get_skill from the Skippy OS connector.`;
-    await ctx.runMutation(internal.projects.upsert, {
+  if (thread) {
+    text += `\n\nSkippy thread: ${thread.slug}. Follow the skippy-status skill. If you don't have that skill, get it with get_skill from the Skippy OS connector.`;
+    await ctx.runMutation(internal.threads.upsert, {
       actor: SURFACE,
-      slug: project.slug,
-      notesPad: `${project.notesPad.trim()}${project.notesPad.trim() ? "\n\n" : ""}Brief from a dashboard chat, ${day}\n\n${text}`,
+      slug: thread.slug,
+      notesPad: `${thread.notesPad.trim()}${thread.notesPad.trim() ? "\n\n" : ""}Brief from a dashboard chat, ${day}\n\n${text}`,
     });
   } else {
     await ctx.runMutation(internal.knowledge.upsert, { actor: SURFACE, kind: "note", title: `Brief: ${chat.title}`.slice(0, 200), body: text });

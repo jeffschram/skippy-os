@@ -16,7 +16,7 @@ import { useNow } from "./use-now";
  * where it came from (the email, the calendar event, the record) and buttons
  * to tick it off or dismiss it. Then each component that is waiting on them,
  * with its question and the answers to press. Then a plan within two weeks of its date with
- * things still to arrange, a project in trouble, the projects gone
+ * things still to arrange, a Thread in trouble, the Threads gone
  * quiet as one line, a pass that failed and the mini not answering.
  */
 export function NeedsYou() {
@@ -34,7 +34,7 @@ export function NeedsYou() {
               const href = item.about ? itemHref(item.about.type, item.about.id) : undefined;
               const close = (status: "done" | "dismissed") => void resolve({ id: item.id as Id<"flags">, status });
               return (
-                <Item key={item.id} tone={toneOf(item.about?.type === "project" ? item.about.id : undefined)}>
+                <Item key={item.id} tone={toneOf(item.about?.type === "thread" ? item.about.id : undefined)}>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{item.title}</p>
                     {item.detail ? <p className="mt-0.5 text-sm text-muted">{item.detail}</p> : null}
@@ -95,7 +95,7 @@ export function NeedsYou() {
                 </Item>
               );
             }
-            if (item.kind === "project_health") {
+            if (item.kind === "thread_health") {
               return (
                 <Item key={`health:${item.slug}`} tone={toneOf(item.slug)}>
                   <div className="min-w-0 flex-1">
@@ -109,13 +109,13 @@ export function NeedsYou() {
                 </Item>
               );
             }
-            if (item.kind === "projects_quiet") {
+            if (item.kind === "threads_quiet") {
               const more = item.count - item.titles.length;
               return (
                 <Item key="quiet">
                   <div className="min-w-0 flex-1">
                   <Link href="/threads" className="font-semibold underline-offset-2 hover:underline">
-                    {item.count === 1 ? "A project has" : `${item.count} projects have`} gone quiet
+                    {item.count === 1 ? "A Thread has" : `${item.count} threads have`} gone quiet
                   </Link>
                   <p className="mt-1 text-sm text-muted">
                     {item.titles.join(", ")}
@@ -185,7 +185,7 @@ function Waiting({ item }: { item: WaitingItem }) {
         <p className="mt-0.5 text-sm text-muted">
           {item.question ? `${item.title} · ` : ""}
           <Link href={href} className="underline underline-offset-2">
-            {item.project}
+            {item.thread}
           </Link>
         </p>
         {item.question && item.choices.length > 0 ? (
@@ -206,7 +206,7 @@ function Waiting({ item }: { item: WaitingItem }) {
   );
 }
 
-/** One thing that needs the owner, on its own card, with its project's dot level with the first line. */
+/** One thing that needs the owner, on its own card, with its Thread's dot level with the first line. */
 function Item({ tone, children }: { tone?: string; children: ReactNode }) {
   return (
     <li className={`flex items-start gap-3.5 py-4 pr-4 pl-5 ${card}`}>

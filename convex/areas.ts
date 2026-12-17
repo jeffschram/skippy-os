@@ -91,7 +91,7 @@ export const remove = internalMutation({
     const area = id ? await ctx.db.get(id) : null;
     if (!id || !area) throw refuse("not_found", "That area is no longer there.");
     let cleared = 0;
-    for (const table of ["tasks", "recurrences", "projects", "goals"] as const) {
+    for (const table of ["tasks", "recurrences", "threads", "goals"] as const) {
       for (const row of await ctx.db.query(table).collect()) {
         if (row.areaId === id) {
           await ctx.db.patch(row._id, { areaId: undefined });

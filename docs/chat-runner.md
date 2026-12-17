@@ -10,23 +10,23 @@ If the runner is not going, nothing is lost: your message waits, the page says "
 | --- | --- | --- |
 | The runner | `tools/chat-runner/runner.mjs` | One loop: say "alive" every half minute, claim the oldest waiting turn, run it, finish it. |
 | Its secret | `~/.skippy-os/runner.env` | The address of the Convex deployment and the runner's token. Only your user can read it. The server holds the token's SHA-256, never the token. |
-| The sessions | `~/.skippy-os/chat-workspace` | Where chat sessions run. A chat about a code project runs in that project's folder instead. |
+| The sessions | `~/.skippy-os/chat-workspace` | Where chat sessions run. A chat about a code Thread runs in that Thread's folder instead. |
 
 ## What a chat session may do
 
 - Use the Skippy OS connector on your claude.ai account, to read and change your records.
 - Search the web.
 - Open and read web pages in a browser of its own, for what a search does not answer: fares, prices, timetables. It is a hidden Chrome with an empty profile, signed in nowhere, that remembers nothing between replies. It is not your Chrome. The session can work a search form, but it is told not to sign in, buy, book or send your details anywhere, and it cannot run script on a page or put a file into one.
-- In a chat about a code project, read that project's files.
-- Read the images and PDFs the owner attaches to a message. The runner copies them into `~/.skippy-os/chat-workspace/files/<chat>/` and tells the session where they are. That folder is inside the one idea chats run in, which is the only place such a session can read; a code project's session could already read files. The copies are removed after fourteen days; the originals stay in Skippy OS.
+- In a chat about a code Thread, read that Thread's files.
+- Read the images and PDFs the owner attaches to a message. The runner copies them into `~/.skippy-os/chat-workspace/files/<chat>/` and tells the session where they are. That folder is inside the one idea chats run in, which is the only place such a session can read; a code Thread's session could already read files. The copies are removed after fourteen days; the originals stay in Skippy OS.
 
 It may not edit files or run commands. Code changes happen in a real Claude Code session.
 
-When something in a chat should become a record, the session offers a card under its reply. You change what you like and press Create, or Not now. Nothing is created until you do. Accepting a project card turns the chat into that project's chat, and tasks you accept after it join the project.
+When something in a chat should become a record, the session offers a card under its reply. You change what you like and press Create, or Not now. Nothing is created until you do. Accepting a Thread card turns the chat into that Thread's chat, and tasks you accept after it join the Thread.
 
 ## Carrying a chat on in the Claude app
 
-"Continue in Claude" on a chat has the session write a brief for a Claude session that has not seen the chat. Skippy OS keeps it in the project's notes, or as a note in Memory when the chat is not about a project, and the chat gives you a button to copy it.
+"Continue in Claude" on a chat has the session write a brief for a Claude session that has not seen the chat. Skippy OS keeps it in the Thread's notes, or as a note in Memory when the chat is not about a Thread, and the chat gives you a button to copy it.
 
 ## The browser
 

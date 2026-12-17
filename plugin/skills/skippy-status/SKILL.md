@@ -1,23 +1,25 @@
 ---
 name: skippy-status
-description: 'Use when project instructions or CLAUDE.md contain a "Skippy project:" line. Says when and how to report project status and tasks to Skippy OS. Load it before the first substantial step.'
+description: 'Use when a Claude Project's instructions or CLAUDE.md contain a "Skippy thread:" line, or the older "Skippy project:". Says when and how to report Thread status and tasks to Skippy OS. Load it before the first substantial step.'
 ---
 
 # Reporting to Skippy OS
 
-Skippy OS is the owner's record of their projects and tasks. The owner reads it on a dashboard instead of reading your chats. A project there is only as current as what you report, so report without being asked.
+Skippy OS is the owner's record of their Threads and tasks. The owner reads it on a dashboard instead of reading your chats. A Thread there is only as current as what you report, so report without being asked.
 
-This applies when the project's instructions or `CLAUDE.md` have a line like:
+This applies when a Claude Project's instructions or a folder's `CLAUDE.md` have a line like:
 
 ```
-Skippy project: kitchen-remodel. Follow the skippy-status skill.
+Skippy thread: kitchen-remodel. Follow the skippy-status skill.
 ```
 
-The word after the colon is the project's **slug**. Tools that act on a project take it in a field named `project`. With no such line, do not report anything, and do not guess a slug.
+A Thread is what Skippy OS called a project until December 2026, so an older line reads `Skippy project: kitchen-remodel.` It means the same; when you are editing that file anyway, change it to the new wording.
+
+The word after the colon is the Thread's **slug**. Tools that act on a Thread take it in a field named `thread`. With no such line, do not report anything, and do not guess a slug.
 
 ## Which tools
 
-Use the tools of the connector named **Skippy OS**: `get_project`, `record_project_status`, `upsert_task`, `complete_task`, `update_phase`, `upsert_project`, `get_changes_since`.
+Use the tools of the connector named **Skippy OS**: `get_thread`, `record_thread_status`, `upsert_task`, `complete_task`, `update_phase`, `upsert_thread`, `get_changes_since`.
 
 An older connector named just "Skippy" may also be connected, with similar tool names. It is a different, retired system. Never write to it.
 
@@ -25,24 +27,24 @@ If the Skippy OS tools are missing, or a call fails for a reason you cannot fix,
 
 ## At the start: read
 
-Before the first substantial step, call `get_project` with `project` set to the slug. It returns the project's details and notes, phases, open tasks, recently closed tasks and the last five status reports.
+Before the first substantial step, call `get_thread` with `thread` set to the slug. It returns the Thread's details and notes, phases, open tasks, recently closed tasks and the last five status reports.
 
 The owner edits Skippy OS directly, so what you read can differ from what an earlier session left. Treat it as the truth: a task they closed is closed, a task they added is wanted, a changed deadline is the deadline. If you need to see exactly what changed, call `get_changes_since` with the time of the last status report.
 
-If `get_project` says the project does not exist, the line in the instructions is the owner's say-so that it should. Create it with `upsert_project`: that slug, a plain title, `kind` "code" for a software folder and "general" otherwise, and `claudeHome` set to this Claude Project's name or this folder's path.
+If `get_thread` says the Thread does not exist, the line in the instructions is the owner's say-so that it should. Create it with `upsert_thread`: that slug, a plain title, `kind` "code" for a software folder and "general" otherwise, and `claudeHome` set to this Claude Project's name or this folder's path.
 
 ## While working: tasks
 
-- When work that will outlast this session comes up, add it with `upsert_task` and the project's slug. Start the title with a verb.
+- When work that will outlast this session comes up, add it with `upsert_task` and the Thread's slug. Start the title with a verb.
 - When you finish something that is a task in Skippy OS, call `complete_task`.
 - When a task now depends on someone else, set its status to "waiting" and say who in `waitingOn`.
-- Check the open tasks from `get_project` before adding one, so the same task is not added twice.
+- Check the open tasks from `get_thread` before adding one, so the same task is not added twice.
 - Do not add a task for a step you will finish in this session.
-- When the project has phases, put a new task in the phase it belongs to with `phaseId`. When work on a phase starts, set the phase to "active" with `update_phase`, and to "done" when everything in it is finished.
+- When the Thread has phases, put a new task in the phase it belongs to with `phaseId`. When work on a phase starts, set the phase to "active" with `update_phase`, and to "done" when everything in it is finished.
 
 ## When to report
 
-Call `record_project_status` when any of these happens:
+Call `record_thread_status` when any of these happens:
 
 - A milestone is reached: something shipped, was sent, booked, decided or finished.
 - A decision is made that changes the plan.
@@ -56,7 +58,7 @@ One report per stopping point is enough. Do not report after a quick question, o
 `note` is one short paragraph, written for the owner, who has not read this chat:
 
 - What happened in this session, in outcomes and not steps.
-- Where the project stands now.
+- Where the Thread stands now.
 - What comes next, and anything waiting on the owner.
 
 Use plain words and whole sentences. Name things the way the owner does. Leave out file names, commands and tool names unless the owner needs them.

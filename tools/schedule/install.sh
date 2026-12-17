@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets up two background jobs on this Mac:
-#   the nightly sweep of code projects, at 3:30 each morning
+#   the nightly sweep of code threads, at 3:30 each morning
 #   the weekly review, at 6pm each Sunday
 #
 # To remove them:  tools/schedule/install.sh --remove

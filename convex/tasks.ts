@@ -12,13 +12,13 @@ import { areaNames, resolveArea } from "./lib/areas";
 
 const nullable = <T extends Parameters<typeof v.optional>[0]>(validator: T) => v.optional(v.union(validator, v.null()));
 
-export function presentTask(task: Doc<"tasks">, projectSlug: string | undefined, timeZone: string, areas?: Map<Id<"areas">, string>) {
+export function presentTask(task: Doc<"tasks">, threadSlug: string | undefined, timeZone: string, areas?: Map<Id<"areas">, string>) {
   return {
     id: task._id,
     title: task.title,
     description: task.description,
     status: task.status,
-    project: projectSlug,
+    thread: threadSlug,
     /** The area of life it sits in, such as Household. */
     area: task.areaId ? areas?.get(task.areaId) : undefined,
     phaseId: task.phaseId,
@@ -42,7 +42,7 @@ export const upsert = internalMutation({
     title: v.optional(v.string()),
     description: nullable(v.string()),
     status: v.optional(taskStatus),
-    project: nullable(v.string()),
+    thread: nullable(v.string()),
     /** An area by name. Null takes the task out of its area. */
     area: nullable(v.string()),
     phaseId: nullable(v.string()),
@@ -66,19 +66,19 @@ export const upsert = internalMutation({
       if (!existing) throw refuse("not_found", `There is no task with the id "${args.id}".`);
     }
 
-    // Which project the task ends up in: the one named, or the one it is already in.
-    let projectId: Id<"projects"> | null | undefined;
-    if (args.project === null) projectId = null;
-    else if (args.project !== undefined) {
-      const slug = args.project.trim().toLowerCase();
-      const project = await ctx.db
-        .query("projects")
+    // Which Thread the task ends up in: the one named, or the one it is already in.
+    let threadId: Id<"threads"> | null | undefined;
+    if (args.thread === null) threadId = null;
+    else if (args.thread !== undefined) {
+      const slug = args.thread.trim().toLowerCase();
+      const thread = await ctx.db
+        .query("threads")
         .withIndex("by_slug", (q) => q.eq("slug", slug))
         .unique();
-      if (!project) throw refuse("not_found", `There is no project with the slug "${args.project}".`);
-      projectId = project._id;
+      if (!thread) throw refuse("not_found", `There is no Thread with the slug "${args.thread}".`);
+      threadId = thread._id;
     }
-    const finalProjectId = projectId === undefined ? existing?.projectId : (projectId ?? undefined);
+    const finalThreadId = threadId === undefined ? existing?.threadId : (threadId ?? undefined);
 
     let phaseId: Id<"phases"> | null | undefined;
     if (args.phaseId === null) phaseId = null;
@@ -86,12 +86,12 @@ export const upsert = internalMutation({
       const id = ctx.db.normalizeId("phases", args.phaseId);
       const phase = id ? await ctx.db.get(id) : null;
       if (!phase) throw refuse("not_found", `There is no phase with the id "${args.phaseId}".`);
-      if (phase.projectId !== finalProjectId) {
-        throw refuse("invalid_arguments", "That phase belongs to a different project than the task.");
+      if (phase.threadId !== finalThreadId) {
+        throw refuse("invalid_arguments", "That phase belongs to a different Thread than the task.");
       }
       phaseId = phase._id;
-    } else if (existing?.phaseId && projectId !== undefined && projectId !== existing.projectId) {
-      // Moving a task to another project takes it out of the old project's phase.
+    } else if (existing?.phaseId && threadId !== undefined && threadId !== existing.threadId) {
+      // Moving a task to another Thread takes it out of the old Thread's phase.
       phaseId = null;
     }
 
@@ -100,7 +100,7 @@ export const upsert = internalMutation({
       title: args.title === undefined ? undefined : requireText(args.title, "title"),
       description: cleanText(args.description),
       status,
-      projectId,
+      threadId,
       areaId: await resolveArea(ctx, args.area),
       phaseId,
       commitment: args.commitment,
@@ -120,7 +120,7 @@ export const upsert = internalMutation({
 
     if (existing) {
       const { patch, diff } = buildPatch(existing, fields);
-      const slug = finalProjectId ? (await ctx.db.get(finalProjectId))?.slug : undefined;
+      const slug = finalThreadId ? (await ctx.db.get(finalThreadId))?.slug : undefined;
       if (Object.keys(patch).length === 0) {
         return { created: false, changed: false, task: presentTask(existing, slug, settings.timeZone, areas) };
       }
@@ -148,7 +148,7 @@ export const upsert = internalMutation({
       title,
       status: newStatus,
       ...(fields.description ? { description: fields.description } : {}),
-      ...(finalProjectId ? { projectId: finalProjectId } : {}),
+      ...(finalThreadId ? { threadId: finalThreadId } : {}),
       ...(fields.areaId ? { areaId: fields.areaId } : {}),
       ...(phaseId ? { phaseId } : {}),
       ...(fields.commitment ? { commitment: fields.commitment } : {}),
@@ -162,18 +162,18 @@ export const upsert = internalMutation({
       updatedBy: args.actor,
       updatedAt: now,
     });
-    const project = finalProjectId ? await ctx.db.get(finalProjectId) : null;
+    const thread = finalThreadId ? await ctx.db.get(finalThreadId) : null;
     await logActivity(ctx, {
       entityType: "task",
       entityId: id,
       activityType: "task.created",
       actor: args.actor,
       at: now,
-      summary: `Created task "${title}"${project ? ` in "${project.title}"` : ""}`,
+      summary: `Created task "${title}"${thread ? ` in "${thread.title}"` : ""}`,
     });
     const created = (await ctx.db.get(id))!;
     await indexTask(ctx, created);
-    return { created: true, changed: true, task: presentTask(created, project?.slug, settings.timeZone, areas) };
+    return { created: true, changed: true, task: presentTask(created, thread?.slug, settings.timeZone, areas) };
   },
 });
 
@@ -186,7 +186,7 @@ export const complete = internalMutation({
     const id = ctx.db.normalizeId("tasks", args.id);
     const task = id ? await ctx.db.get(id) : null;
     if (!task) throw refuse("not_found", `There is no task with the id "${args.id}".`);
-    const slug = task.projectId ? (await ctx.db.get(task.projectId))?.slug : undefined;
+    const slug = task.threadId ? (await ctx.db.get(task.threadId))?.slug : undefined;
     // Completing a finished task again changes nothing and logs nothing.
     if (task.status === "done") {
       return { changed: false, task: presentTask(task, slug, settings.timeZone, areas) };
@@ -217,7 +217,7 @@ export const remove = internalMutation({
     const id = ctx.db.normalizeId("tasks", args.id);
     const task = id ? await ctx.db.get(id) : null;
     if (!task) throw refuse("not_found", `There is no task with the id "${args.id}".`);
-    const project = task.projectId ? await ctx.db.get(task.projectId) : null;
+    const thread = task.threadId ? await ctx.db.get(task.threadId) : null;
     await detach(ctx, task._id);
     await ctx.db.delete(task._id);
     await logActivity(ctx, {
@@ -226,7 +226,7 @@ export const remove = internalMutation({
       activityType: "task.deleted",
       actor: args.actor,
       at: now,
-      summary: `Deleted task "${task.title}"${project ? ` from "${project.title}"` : ""}`,
+      summary: `Deleted task "${task.title}"${thread ? ` from "${thread.title}"` : ""}`,
     });
     return { deleted: true };
   },

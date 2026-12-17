@@ -6,7 +6,7 @@ import { ensureLink } from "./links";
 
 /**
  * People named in other records. A task, an event, a note, a recurrence or a
- * project whose words name someone on file, by their full name, one of their
+ * Thread whose words name someone on file, by their full name, one of their
  * other names or one of their numbers, is linked to them as "mentions". It
  * happens on every write to such a record, and for every record already on
  * file when a person is added or gains a name or a number. A first name alone
@@ -18,7 +18,7 @@ import { ensureLink } from "./links";
 export const NAMING: Actor = { kind: "import", source: "names" };
 
 /** The kinds of record that are linked to the people they name. */
-const NAMING_TYPES = new Set<string>(["task", "event", "knowledge", "recurrence", "project"]);
+const NAMING_TYPES = new Set<string>(["task", "event", "knowledge", "recurrence", "thread"]);
 export const namesPeople = (type: string) => NAMING_TYPES.has(type);
 
 type Named = Pick<Doc<"people">, "name" | "aliases" | "phoneNumbers">;

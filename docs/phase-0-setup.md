@@ -8,8 +8,8 @@ All three accounts exist and are configured, and the hosted site has every setti
 
 | Service | What exists | State |
 | --- | --- | --- |
-| Convex | Project `skippy-os` in team `schram-industries`. Dev deployment `tame-toad-217`, production deployment `elated-meerkat-158`. | Functions pushed to both. Gateway secret and MCP address set on both. Owner ID set on both. |
-| Vercel | Project `skippy-os`, building from `main` on GitHub. Root directory `apps/web`. | Live at `www.skippyos.app` since 2026-11-22; `skippyos.app` redirects there. The first address, `skippy-os-two.vercel.app`, still serves the site. Production variables set: `SKIPPY_MCP_RESOURCE_URL`, `CONVEX_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_TELEMETRY_DISABLED`, `CLERK_SECRET_KEY`, `SKIPPY_GATEWAY_SECRET`. A made-up token is refused with `401 invalid_token`. |
+| Convex | Thread `skippy-os` in team `schram-industries`. Dev deployment `tame-toad-217`, production deployment `elated-meerkat-158`. | Functions pushed to both. Gateway secret and MCP address set on both. Owner ID set on both. |
+| Vercel | Thread `skippy-os`, building from `main` on GitHub. Root directory `apps/web`. | Live at `www.skippyos.app` since 2026-11-22; `skippyos.app` redirects there. The first address, `skippy-os-two.vercel.app`, still serves the site. Production variables set: `SKIPPY_MCP_RESOURCE_URL`, `CONVEX_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_TELEMETRY_DISABLED`, `CLERK_SECRET_KEY`, `SKIPPY_GATEWAY_SECRET`. A made-up token is refused with `401 invalid_token`. |
 | Clerk | Application "Skippy OS". Since 2026-11-22 the live site uses its production instance, whose sign-in server is `https://clerk.skippyos.app`; the development instance serves the local site. How the move went is in `clerk-production.md`. | MCP server `https://www.skippyos.app/api/mcp` registered. Public (CIMD) clients allowed. DCR off. Scopes `skippy:read` and `skippy:write` created, advertised, and allowed and default for self-registering clients. JWT access tokens with audience, PKCE required. Convex integration on, so the web app's session is accepted by Convex. One user, the owner. |
 
 The hosted MCP address is `https://www.skippyos.app/api/mcp`. Until 2026-11-22 it was `https://skippy-os-two.vercel.app/api/mcp`.
@@ -26,7 +26,7 @@ One setting names the address: the MCP endpoint's URL, `SKIPPY_MCP_RESOURCE_URL`
 | Cloudflare: the DNS records for `skippyos.app` and `www` set to "DNS only" (grey cloud), so requests go straight to Vercel. | Owner | done |
 | Clerk: Agents, MCP servers, Add MCP server, `https://www.skippyos.app/api/mcp`. | Owner | done |
 | Vercel: `SKIPPY_MCP_RESOURCE_URL` (Production) changed to `https://www.skippyos.app/api/mcp`, and a redeploy. This is the switch: from here the old connector is refused. | Owner | done |
-| claude.ai: the Skippy OS connector removed and added again at the new URL under the same name, "Skippy OS", then connected (sign in and consent). The jobs on the mini and the project instructions use that name. | Owner | done |
+| claude.ai: the Skippy OS connector removed and added again at the new URL under the same name, "Skippy OS", then connected (sign in and consent). The jobs on the mini and the Thread instructions use that name. | Owner | done |
 | A call through the new connector from a fresh session on the mini, then `SKIPPY_MCP_RESOURCE_URL_PREVIOUS` unset in Convex. | Claude | done |
 | Clerk: the check re-run on the new MCP server (all green), and the old MCP server, `https://skippy-os-two.vercel.app/api/mcp`, removed. | Owner | done |
 | On each device: open the new address, sign in, turn notifications on, and add it to the Home Screen. Turn notifications off in the old Home Screen app before deleting it, or each notification arrives twice. | Owner | reported done; at 5:12pm on 2026-11-22 the only device with notifications on was still the one registered on the old address |
@@ -66,7 +66,7 @@ Not checked yet, because it needs a real Clerk instance: a real sign-in, a real 
 
 Clerk allows `http://localhost:3000/...` as an MCP endpoint on a development instance, so the first full pass needs only Clerk. The names below come from Clerk's documentation in November 2026 and may differ slightly in the dashboard.
 
-1. Create a new Clerk application for Skippy OS. Do not reuse the old project's instance.
+1. Create a new Clerk application for Skippy OS. Do not reuse the old Thread's instance.
 2. Under **Agents → MCP servers**, add the MCP endpoint `http://localhost:3000/api/mcp`. Clerk turns on the `aud` claim in access tokens when the first MCP server is added.
 3. On the **OAuth applications** page:
    - Turn on client ID metadata documents ("Allow public clients to connect").
@@ -90,10 +90,10 @@ The main risk this step tests: whether Clerk grants the two custom scopes to a c
 
 Those clients connect from the internet, so they need the public address.
 
-1. Create a Convex project and deploy to it. Set the same three values there as locally: `SKIPPY_GATEWAY_SECRET`, `SKIPPY_OWNER_CLERK_USER_ID` and `SKIPPY_MCP_RESOURCE_URL`.
+1. Create a Convex Thread and deploy to it. Set the same three values there as locally: `SKIPPY_GATEWAY_SECRET`, `SKIPPY_OWNER_CLERK_USER_ID` and `SKIPPY_MCP_RESOURCE_URL`.
 2. Create a Vercel project from this repo with `apps/web` as its root directory. Set the variables from `apps/web/.env.example`, with `SKIPPY_MCP_RESOURCE_URL` set to the site's public address followed by `/api/mcp`. Use the host that answers without a redirect, never a per-deploy preview address.
 3. In Clerk, add that same URL as an MCP server.
-4. So that a push to `main` also deploys Convex: in the Convex dashboard, open the project's production deployment, go to Settings, and generate a production deploy key. In Vercel, add it to the project as `CONVEX_DEPLOY_KEY`, for the Production environment only. The key can change production data, so it goes nowhere else: not in the repo, not in a local file.
+4. So that a push to `main` also deploys Convex: in the Convex dashboard, open the Thread's production deployment, go to Settings, and generate a production deploy key. In Vercel, add it to the Thread as `CONVEX_DEPLOY_KEY`, for the Production environment only. The key can change production data, so it goes nowhere else: not in the repo, not in a local file.
 
 ## Settings
 

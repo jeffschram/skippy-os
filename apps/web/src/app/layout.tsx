@@ -12,7 +12,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 export const metadata: Metadata = {
   title: "Skippy OS",
   applicationName: "Skippy OS",
-  description: "Second brain, project manager and life task manager.",
+  description: "Second brain, thread manager and life task manager.",
   // One person's private dashboard at a public address: keep it out of search engines.
   robots: { index: false, follow: false, nocache: true },
   // Lets an iPhone keep it on the Home Screen as an app, which is also what allows notifications there.

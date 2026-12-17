@@ -73,7 +73,7 @@ export function eventOverAt(event: Pick<Doc<"calendarEvents">, "startAt" | "endA
 /** The calendar id the work schedule email's meetings are kept under. */
 export const WORK_CALENDAR_ID = "m365-work";
 
-export function presentEvent(event: Doc<"calendarEvents">, projectSlug: string | undefined, timeZone: string) {
+export function presentEvent(event: Doc<"calendarEvents">, threadSlug: string | undefined, timeZone: string) {
   return {
     id: event._id,
     title: event.title,
@@ -94,7 +94,7 @@ export function presentEvent(event: Doc<"calendarEvents">, projectSlug: string |
     link: event.htmlLink,
     /** A work meeting, copied from the end-of-day work schedule email. */
     work: event.calendarId === WORK_CALENDAR_ID,
-    project: projectSlug,
+    thread: threadSlug,
   };
 }
 
@@ -109,7 +109,7 @@ export const upsertEvent = internalMutation({
     endAt: nullable(v.string()),
     allDay: v.optional(v.boolean()),
     status: v.optional(eventStatus),
-    project: nullable(v.string()),
+    thread: nullable(v.string()),
     /** Minutes before it starts to remind the owner. Null for no reminder. */
     remindMinutes: remindArg,
     about: v.optional(v.array(v.object({ type: entityType, id: v.string() }))),
@@ -123,7 +123,7 @@ export const upsertEvent = internalMutation({
       const id = ctx.db.normalizeId("calendarEvents", args.id);
       existing = id ? await ctx.db.get(id) : null;
       if (!existing) throw refuse("not_found", `There is no event with the id "${args.id}".`);
-      // A copy from the owner's Google calendar is changed there. Its project and links are
+      // A copy from the owner's Google calendar is changed there. Its Thread and links are
       // Skippy's own, like the done mark and the reminder, so those can be set here and a pass never touches them.
       if (existing.origin !== "skippy") {
         const theirs = (["title", "description", "location", "startAt", "endAt", "allDay", "status"] as const).filter(
@@ -132,22 +132,22 @@ export const upsertEvent = internalMutation({
         if (theirs.length > 0) {
           throw refuse(
             "read_only",
-            `That event is a copy from the owner's Google calendar, so ${theirs.join(", ")} can only be changed there. Its project, links and reminder can be set here.`,
+            `That event is a copy from the owner's Google calendar, so ${theirs.join(", ")} can only be changed there. Its Thread, links and reminder can be set here.`,
           );
         }
       }
     }
 
-    let projectId: Id<"projects"> | null | undefined;
-    if (args.project === null) projectId = null;
-    else if (args.project !== undefined) {
-      const slug = args.project.trim().toLowerCase();
-      const project = await ctx.db
-        .query("projects")
+    let threadId: Id<"threads"> | null | undefined;
+    if (args.thread === null) threadId = null;
+    else if (args.thread !== undefined) {
+      const slug = args.thread.trim().toLowerCase();
+      const thread = await ctx.db
+        .query("threads")
         .withIndex("by_slug", (q) => q.eq("slug", slug))
         .unique();
-      if (!project) throw refuse("not_found", `There is no project with the slug "${args.project}".`);
-      projectId = project._id;
+      if (!thread) throw refuse("not_found", `There is no Thread with the slug "${args.thread}".`);
+      threadId = thread._id;
     }
 
     // A start given as a bare day makes an all-day event unless the caller says otherwise.
@@ -169,7 +169,7 @@ export const upsertEvent = internalMutation({
       endAt,
       allDay,
       status: args.status,
-      projectId,
+      threadId,
       remindMinutes: storedRemind(args.remindMinutes),
     };
     const about = await Promise.all(
@@ -198,7 +198,7 @@ export const upsertEvent = internalMutation({
         ...(fields.location ? { location: fields.location } : {}),
         status: args.status ?? "confirmed",
         origin: "skippy",
-        ...(projectId ? { projectId } : {}),
+        ...(threadId ? { threadId } : {}),
         ...(fields.remindMinutes !== undefined ? { remindMinutes: fields.remindMinutes } : {}),
         createdBy: args.actor,
         updatedBy: args.actor,
@@ -214,7 +214,7 @@ export const upsertEvent = internalMutation({
       const made = await ensureLink(ctx, { from: ref, to: target.ref, type: "related_to", actor: args.actor, at: now });
       if (made) linked.push(target.title);
     }
-    const slug = event.projectId ? (await ctx.db.get(event.projectId))?.slug : undefined;
+    const slug = event.threadId ? (await ctx.db.get(event.threadId))?.slug : undefined;
     const shown = presentEvent(event, slug, settings.timeZone);
     if (!created && Object.keys(diff).length === 0 && linked.length === 0) return { created: false, changed: false, event: shown };
 
@@ -249,7 +249,7 @@ export const markEventDone = internalMutation({
     const id = ctx.db.normalizeId("calendarEvents", args.id);
     const existing = id ? await ctx.db.get(id) : null;
     if (!existing) throw refuse("not_found", `There is no event with the id "${args.id}".`);
-    const slug = existing.projectId ? (await ctx.db.get(existing.projectId))?.slug : undefined;
+    const slug = existing.threadId ? (await ctx.db.get(existing.threadId))?.slug : undefined;
     if ((existing.doneAt !== undefined) === args.done) {
       return { changed: false, event: presentEvent(existing, slug, settings.timeZone) };
     }
@@ -438,13 +438,13 @@ export async function eventsBetween(ctx: QueryCtx, start: number, end: number, t
     .query("calendarEvents")
     .withIndex("by_start", (q) => q.gte("startAt", start - 7 * DAY_MS).lte("startAt", end))
     .take(limit * 2);
-  const slugs = new Map<Id<"projects">, string | undefined>();
+  const slugs = new Map<Id<"threads">, string | undefined>();
   const shown = [];
   for (const row of rows) {
     if (row.status === "cancelled") continue;
     if ((row.endAt ?? row.startAt) < start) continue;
-    if (row.projectId && !slugs.has(row.projectId)) slugs.set(row.projectId, (await ctx.db.get(row.projectId))?.slug);
-    shown.push(presentEvent(row, row.projectId ? slugs.get(row.projectId) : undefined, timeZone));
+    if (row.threadId && !slugs.has(row.threadId)) slugs.set(row.threadId, (await ctx.db.get(row.threadId))?.slug);
+    shown.push(presentEvent(row, row.threadId ? slugs.get(row.threadId) : undefined, timeZone));
     if (shown.length >= limit) break;
   }
   return shown;
@@ -480,7 +480,7 @@ export async function readAgenda(ctx: QueryCtx, args: { from?: string; days?: nu
     (item) => item.status === "active" && item.nextDue <= to && (item.nextDue >= from || from <= today),
   );
   const tasks = [];
-  const slugs = new Map<Id<"projects">, string | undefined>();
+  const slugs = new Map<Id<"threads">, string | undefined>();
   for (const status of ["in_progress", "todo", "waiting"] as const) {
     const rows = await ctx.db
       .query("tasks")
@@ -490,8 +490,8 @@ export async function readAgenda(ctx: QueryCtx, args: { from?: string; days?: nu
       const at = row.dueAt ?? row.scheduledFor;
       // Overdue tasks ride along when the span starts today or earlier.
       if (at === undefined || at > end || (at < start && from > today)) continue;
-      if (row.projectId && !slugs.has(row.projectId)) slugs.set(row.projectId, (await ctx.db.get(row.projectId))?.slug);
-      tasks.push({ at, task: presentTask(row, row.projectId ? slugs.get(row.projectId) : undefined, settings.timeZone, areas) });
+      if (row.threadId && !slugs.has(row.threadId)) slugs.set(row.threadId, (await ctx.db.get(row.threadId))?.slug);
+      tasks.push({ at, task: presentTask(row, row.threadId ? slugs.get(row.threadId) : undefined, settings.timeZone, areas) });
     }
   }
   return {

@@ -13,12 +13,12 @@ import { Loading } from "./loading-screen";
 
 /**
  * The one chat about a record: a task, an event or anything else that opens in
- * a details window, shown in the window itself, or a project, shown beside
+ * a details window, shown in the window itself, or a Thread, shown beside
  * its page. It has the same box as every chat. The first message starts the
  * chat; later ones go on the end of it. Only Home has many chats.
  * A task's box also has "Delegate to Skippy": the session works on the task
  * and writes what it finds here as it goes. `delegable` is false for a
- * closed task. `side` is for the chat beside a page (a project's): it fills
+ * closed task. `side` is for the chat beside a page (a Thread's): it fills
  * the side's height, its messages without a border, its box at the foot.
  */
 export function ItemChat({

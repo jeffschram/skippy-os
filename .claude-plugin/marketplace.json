@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "skippy",
-      "description": "Skills that tell Claude when and how to report project status to Skippy OS and how to file things into it.",
+      "description": "Skills that tell Claude when and how to report Thread status to Skippy OS and how to file things into it.",
       "version": "0.6.0",
       "source": "./plugin"
     }

@@ -168,7 +168,7 @@ describe("the weekly review", () => {
     const owner = t.withIdentity({ subject: OWNER });
     await owner.mutation(api.viewer.savePushSubscription, device);
     await asClaude(t, "record_briefing", { text: "Today: the dentist." });
-    const review = await asClaude<Written>(t, "record_briefing", { kind: "weekly", text: "Two projects have gone quiet." });
+    const review = await asClaude<Written>(t, "record_briefing", { kind: "weekly", text: "Two Threads have gone quiet." });
     expect(review).toMatchObject({ changed: true, notification: "pending" });
     expect((await asClaude<Written>(t, "record_briefing", { kind: "weekly", text: "Three, in fact." })).notification).toBe("duplicate");
 

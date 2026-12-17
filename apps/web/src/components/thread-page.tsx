@@ -15,7 +15,7 @@ import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
 import { button, card, Dot, FINISHES, pinnedFoot, THREAD, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
-import { ClaudeHome } from "./projects-board";
+import { ClaudeHome } from "./threads-board";
 import { AddTask, TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
@@ -23,31 +23,31 @@ import { Loading } from "./loading-screen";
 /**
  * One Thread: a request and whatever has gathered under it. The page is its
  * space: the components and where each stands, the itinerary and budget
- * worked out from them, and its tasks. What a long-running project also keeps
+ * worked out from them, and its tasks. What a long-running Thread also keeps
  * (status reports, phases, files, notes) is folded below. There is no chat
  * beside it: the box at the foot is where the owner asks, and above it is
  * only the latest reply.
  */
 
-type Page = NonNullable<FunctionReturnType<typeof api.viewer.project>>;
-type Project = Page["project"];
+type Page = NonNullable<FunctionReturnType<typeof api.viewer.thread>>;
+type Thread = Page["thread"];
 
 const STATUSES = ["idea", "active", "paused", "completed", "archived"] as const;
 const HEALTHS = ["on_track", "at_risk", "blocked"] as const;
 const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
-export function ProjectPage() {
+export function ThreadPage() {
   const { slug } = useParams<{ slug: string }>();
   return (
     <OwnerPage foot>
-      {/* Keyed by the project, so moving to another one starts out reading, not editing. */}
+      {/* Keyed by the thread, so moving to another one starts out reading, not editing. */}
       <Opened key={slug} slug={slug} />
     </OwnerPage>
   );
 }
 
 function Opened({ slug }: { slug: string }) {
-  const page = useQuery(api.viewer.project, { slug, now: useNow() });
+  const page = useQuery(api.viewer.thread, { slug, now: useNow() });
   // Edit swaps the summary and badges for the form and the selectors.
   const [editing, setEditing] = useState(false);
   // The component the box at the foot is pointed at.
@@ -66,24 +66,24 @@ function Opened({ slug }: { slug: string }) {
       </div>
     );
   }
-  const { project } = page;
-  const stale = staleNote(project);
+  const { thread } = page;
+  const stale = staleNote(thread);
   // One that ends on a date: a trip, a holiday, a party.
-  const plan = project.finish === "date";
-  const stage = project.stage ? PLAN_STAGES[project.stage] : undefined;
+  const plan = thread.finish === "date";
+  const stage = thread.stage ? PLAN_STAGES[thread.stage] : undefined;
   const pointed = page.components.find((component) => component.id === about);
-  // The record behind the space: what a long-running project keeps. Shown open only where there is something in it.
-  const hasRecord = page.recentUpdates.length > 0 || page.phases.length > 0 || Boolean(project.description) || Boolean(project.notesPad);
+  // The record behind the space: what a long-running Thread keeps. Shown open only where there is something in it.
+  const hasRecord = page.recentUpdates.length > 0 || page.phases.length > 0 || Boolean(thread.description) || Boolean(thread.notesPad);
   return (
     <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
       <div className="flex-1 space-y-10 pb-10">
         <div>
           <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted">
-            <Dot tone={toneOf(project.slug)} className="mt-0" />
-            {project.slug}
+            <Dot tone={toneOf(thread.slug)} className="mt-0" />
+            {thread.slug}
           </p>
           <div className="flex items-start justify-between gap-4">
-            <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{editing ? "Edit" : project.title}</h1>
+            <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{editing ? "Edit" : thread.title}</h1>
             <div className="flex shrink-0 items-center gap-2">
               <ToggleButton active={editing} label={editing ? "Stop editing" : "Edit"} onClick={() => setEditing(!editing)}>
                 <PencilSimple aria-hidden size={18} weight={editing ? "fill" : "regular"} />
@@ -92,29 +92,29 @@ function Opened({ slug }: { slug: string }) {
           </div>
           {editing ? (
             <div className="mt-4 space-y-6">
-              <HeaderForm project={project} onDone={() => setEditing(false)} />
-              <Settings project={project} />
+              <HeaderForm thread={thread} onDone={() => setEditing(false)} />
+              <Settings thread={thread} />
             </div>
           ) : (
             <>
-              {project.summary ? <Summary text={project.summary} /> : null}
+              {thread.summary ? <Summary text={thread.summary} /> : null}
               {/* What was first asked, when the title and summary do not already say it. */}
-              {project.request && !project.summary && project.request.trim() !== project.title.trim() ? <Summary text={project.request} /> : null}
+              {thread.request && !thread.summary && thread.request.trim() !== thread.title.trim() ? <Summary text={thread.request} /> : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {stale ? <Tag kind="at_risk">{stale}</Tag> : null}
-                {project.kind === "code" ? <Tag>code</Tag> : project.finish && project.finish !== "tasks" ? <Tag>{FINISHES[project.finish].label}</Tag> : null}
+                {thread.kind === "code" ? <Tag>code</Tag> : thread.finish && thread.finish !== "tasks" ? <Tag>{FINISHES[thread.finish].label}</Tag> : null}
                 {stage ? <Tag kind={stage.tag}>{stage.label}</Tag> : null}
-                {project.finish === "ongoing" ? null : project.targetDate ? (
-                  <Tag>{plan ? `${showDay(project.targetDate)}, ${fromToday(project.targetDate)}` : `target ${showDay(project.targetDate)}`}</Tag>
-                ) : project.roughDate ? (
-                  <Tag>{project.roughDate}</Tag>
+                {thread.finish === "ongoing" ? null : thread.targetDate ? (
+                  <Tag>{plan ? `${showDay(thread.targetDate)}, ${fromToday(thread.targetDate)}` : `target ${showDay(thread.targetDate)}`}</Tag>
+                ) : thread.roughDate ? (
+                  <Tag>{thread.roughDate}</Tag>
                 ) : plan ? (
                   <Tag kind="at_risk">no date yet</Tag>
                 ) : null}
-                {project.status === "active" ? null : <Tag>{words(project.status)}</Tag>}
-                {project.health && project.finish !== "date" ? <Tag kind={project.health}>{words(project.health)}</Tag> : null}
+                {thread.status === "active" ? null : <Tag>{words(thread.status)}</Tag>}
+                {thread.health && thread.finish !== "date" ? <Tag kind={thread.health}>{words(thread.health)}</Tag> : null}
               </div>
-              <ClaudeHome home={project.claudeHome} />
+              <ClaudeHome home={thread.claudeHome} />
             </>
           )}
         </div>
@@ -124,7 +124,7 @@ function Opened({ slug }: { slug: string }) {
         {page.openTasks.length > 0 || page.closedTaskCount > 0 || page.components.length === 0 ? (
           <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
             {page.openTasks.length === 0 ? <Quiet>Nothing open.</Quiet> : <ByPhase tasks={page.openTasks} phases={page.phases} />}
-            <AddTask project={project.slug} />
+            <AddTask thread={thread.slug} />
             {page.recentlyClosedTasks.length > 0 ? (
               <details className="mt-6">
                 <summary className="cursor-pointer text-sm text-foreground/60">
@@ -138,13 +138,13 @@ function Opened({ slug }: { slug: string }) {
             ) : null}
           </Panel>
         ) : (
-          <AddTask project={project.slug} />
+          <AddTask thread={thread.slug} />
         )}
 
         <details open={hasRecord && page.components.length === 0} className="group">
           <summary className="cursor-pointer text-sm font-semibold text-muted">Status, phases, files and notes</summary>
           <div className="mt-6 space-y-10">
-            <Description project={project} />
+            <Description thread={thread} />
             <Panel title="Status">
               {page.recentUpdates.length === 0 ? (
                 <Quiet>No status reports yet. Claude adds one when it works on this from a Claude Project or a code folder.</Quiet>
@@ -165,16 +165,16 @@ function Opened({ slug }: { slug: string }) {
                 </ul>
               )}
             </Panel>
-            <Phases project={project.slug} phases={page.phases} />
+            <Phases thread={thread.slug} phases={page.phases} />
             <Panel title="Files">
-              <Files type="project" id={project.slug} />
+              <Files type="thread" id={thread.slug} />
             </Panel>
-            <Notes project={project} />
+            <Notes thread={thread} />
           </div>
         </details>
       </div>
 
-      <ReplyStrip slug={project.slug} pointed={pointed ? { id: pointed.id, title: pointed.title } : undefined} onUnpoint={() => setAbout(undefined)} />
+      <ReplyStrip slug={thread.slug} pointed={pointed ? { id: pointed.id, title: pointed.title } : undefined} onUnpoint={() => setAbout(undefined)} />
     </div>
   );
 }
@@ -186,7 +186,7 @@ function Opened({ slug }: { slug: string }) {
  * exchange is still there, folded away, for when it is wanted.
  */
 function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id: string; title: string }; onUnpoint: () => void }) {
-  const data = useQuery(api.viewerChat.itemChat, { type: "project", id: slug });
+  const data = useQuery(api.viewerChat.itemChat, { type: "thread", id: slug });
   const chat = data?.chat ?? null;
   const away = useAway(chat);
   const [all, setAll] = useState(false);
@@ -237,7 +237,7 @@ function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id
       ) : null}
       <ChatBox
         chat={chat}
-        about={{ type: "project", id: slug }}
+        about={{ type: "thread", id: slug }}
         component={pointed?.id}
         onSent={onUnpoint}
         placeholder={pointed ? `Ask or say something about ${pointed.title}` : "What do you need? Add to this, change it, or ask"}
@@ -247,13 +247,13 @@ function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id
 }
 
 /** The edit form for the title, summary, dates and Claude home. The selectors for type, status and the rest sit under it. */
-function HeaderForm({ project, onDone }: { project: Project; onDone: () => void }) {
-  const save = useMutation(api.viewer.saveProject);
-  const [title, setTitle] = useState(project.title);
-  const [summary, setSummary] = useState(project.summary ?? "");
-  const [target, setTarget] = useState(project.targetDate ?? "");
-  const [rough, setRough] = useState(project.roughDate ?? "");
-  const [home, setHome] = useState<HomeDraft>(draftOf(project.claudeHome));
+function HeaderForm({ thread, onDone }: { thread: Thread; onDone: () => void }) {
+  const save = useMutation(api.viewer.saveThread);
+  const [title, setTitle] = useState(thread.title);
+  const [summary, setSummary] = useState(thread.summary ?? "");
+  const [target, setTarget] = useState(thread.targetDate ?? "");
+  const [rough, setRough] = useState(thread.roughDate ?? "");
+  const [home, setHome] = useState<HomeDraft>(draftOf(thread.claudeHome));
   const [error, setError] = useState<string>();
 
   async function submit(event: FormEvent) {
@@ -261,7 +261,7 @@ function HeaderForm({ project, onDone }: { project: Project; onDone: () => void 
     setError(undefined);
     try {
       await save({
-        slug: project.slug,
+        slug: thread.slug,
         title,
         summary: summary.trim() ? summary : null,
         targetDate: target || null,
@@ -284,10 +284,10 @@ function HeaderForm({ project, onDone }: { project: Project; onDone: () => void 
         Summary
         <textarea value={summary} onChange={(event) => setSummary(event.target.value)} rows={3} className={`mt-1 w-full ${field}`} />
       </label>
-      {project.finish === "ongoing" ? null : (
+      {thread.finish === "ongoing" ? null : (
         <div className="flex flex-wrap gap-4">
           <label className="block text-sm">
-            {project.finish === "date" ? "Date (the last day, for more than one)" : "Target date"}
+            {thread.finish === "date" ? "Date (the last day, for more than one)" : "Target date"}
             <input type="date" value={target} onChange={(event) => setTarget(event.target.value)} className={`mt-1 block ${field}`} />
           </label>
           <label className="block text-sm">
@@ -303,7 +303,7 @@ function HeaderForm({ project, onDone }: { project: Project; onDone: () => void 
         </div>
       )}
       <fieldset className="space-y-2">
-        <legend className="text-sm">Where this project is worked on in Claude</legend>
+        <legend className="text-sm">Where this Thread is worked on in Claude</legend>
         <select
           value={home.kind}
           onChange={(event) => setHome({ ...home, kind: event.target.value as HomeDraft["kind"] })}
@@ -355,14 +355,14 @@ function HeaderForm({ project, onDone }: { project: Project; onDone: () => void 
 /** The Claude home as the edit form holds it: one name-or-path box and one link box, whichever kind is chosen. */
 type HomeDraft = { kind: "none" | "claude_project" | "code_folder"; where: string; link: string };
 
-function draftOf(home: Project["claudeHome"]): HomeDraft {
+function draftOf(home: Thread["claudeHome"]): HomeDraft {
   if (!home) return { kind: "none", where: "", link: "" };
   return home.kind === "claude_project"
     ? { kind: home.kind, where: home.name, link: home.url ?? "" }
     : { kind: home.kind, where: home.path, link: home.repoUrl ?? "" };
 }
 
-function homeOf(draft: HomeDraft): NonNullable<Project["claudeHome"]> | null {
+function homeOf(draft: HomeDraft): NonNullable<Thread["claudeHome"]> | null {
   const where = draft.where.trim();
   const link = draft.link.trim();
   if (draft.kind === "none" || !where) return null;
@@ -417,7 +417,7 @@ function ByPhase({ tasks, phases }: { tasks: Task[]; phases: Page["phases"] }) {
 const PHASE_STATUSES = ["planned", "active", "done"] as const;
 
 /** The plan: a phase can be added, renamed, moved up or down and removed, and its status changed in place. */
-function Phases({ project, phases }: { project: string; phases: Page["phases"] }) {
+function Phases({ thread, phases }: { thread: string; phases: Page["phases"] }) {
   const save = useMutation(api.viewer.savePhase);
   const move = useMutation(api.viewer.movePhase);
   const remove = useMutation(api.viewer.removePhase);
@@ -441,7 +441,7 @@ function Phases({ project, phases }: { project: string; phases: Page["phases"] }
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    if (title.trim() && (await run({ project, title }))) setTitle("");
+    if (title.trim() && (await run({ thread, title }))) setTitle("");
   }
 
   async function rename(event: FormEvent) {
@@ -458,7 +458,7 @@ function Phases({ project, phases }: { project: string; phases: Page["phases"] }
             {removing === phase.id ? (
               <>
                 <span className="flex-1 text-base">
-                  Remove “{phase.title}”? Its tasks stay in the project. This cannot be undone.
+                  Remove “{phase.title}”? Its tasks stay in the Thread. This cannot be undone.
                 </span>
                 <button
                   type="button"
@@ -554,19 +554,19 @@ function Phases({ project, phases }: { project: string; phases: Page["phases"] }
 }
 
 /** Type, how it ends, status, health and the total to stay within. Each saves as soon as it is changed. */
-function Settings({ project }: { project: Project }) {
-  const save = useMutation(api.viewer.saveProject);
+function Settings({ thread }: { thread: Thread }) {
+  const save = useMutation(api.viewer.saveThread);
   const [error, setError] = useState<string>();
 
   async function change(fields: {
-    kind?: Project["kind"];
-    finish?: NonNullable<Project["finish"]>;
-    status?: Project["status"];
-    health?: NonNullable<Project["health"]> | null;
+    kind?: Thread["kind"];
+    finish?: NonNullable<Thread["finish"]>;
+    status?: Thread["status"];
+    health?: NonNullable<Thread["health"]> | null;
   }) {
     setError(undefined);
     try {
-      await save({ slug: project.slug, ...fields });
+      await save({ slug: thread.slug, ...fields });
     } catch (caught) {
       setError(problem(caught));
     }
@@ -577,17 +577,17 @@ function Settings({ project }: { project: Project }) {
       <div className="flex flex-wrap gap-4">
         <label className="text-sm">
           Type{" "}
-          <select value={project.kind} onChange={(event) => change({ kind: event.target.value as Project["kind"] })} className={field}>
-            <option value="general">Project</option>
+          <select value={thread.kind} onChange={(event) => change({ kind: event.target.value as Thread["kind"] })} className={field}>
+            <option value="general">Thread</option>
             <option value="code">Code</option>
           </select>
         </label>
-        {project.finish ? (
+        {thread.finish ? (
           <label className="text-sm">
             Ends{" "}
             <select
-              value={project.finish}
-              onChange={(event) => change({ finish: event.target.value as NonNullable<Project["finish"]> })}
+              value={thread.finish}
+              onChange={(event) => change({ finish: event.target.value as NonNullable<Thread["finish"]> })}
               className={field}
             >
               {(Object.keys(FINISHES) as (keyof typeof FINISHES)[]).map((value) => (
@@ -601,8 +601,8 @@ function Settings({ project }: { project: Project }) {
         <label className="text-sm">
           Status{" "}
           <select
-            value={project.status}
-            onChange={(event) => change({ status: event.target.value as Project["status"] })}
+            value={thread.status}
+            onChange={(event) => change({ status: event.target.value as Thread["status"] })}
             className={field}
           >
             {STATUSES.map((value) => (
@@ -612,12 +612,12 @@ function Settings({ project }: { project: Project }) {
             ))}
           </select>
         </label>
-        {project.finish === "date" ? null : (
+        {thread.finish === "date" ? null : (
           <label className="text-sm">
             Health{" "}
             <select
-              value={project.health ?? ""}
-              onChange={(event) => change({ health: (event.target.value || null) as NonNullable<Project["health"]> | null })}
+              value={thread.health ?? ""}
+              onChange={(event) => change({ health: (event.target.value || null) as NonNullable<Thread["health"]> | null })}
               className={field}
             >
               <option value="">not set</option>
@@ -630,25 +630,25 @@ function Settings({ project }: { project: Project }) {
           </label>
         )}
       </div>
-      <BudgetTotal project={project} />
+      <BudgetTotal thread={thread} />
       {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
     </div>
   );
 }
 
 /** The total the components' costs are added up against. Saved on leaving the box. */
-function BudgetTotal({ project }: { project: Project }) {
-  const save = useMutation(api.viewer.saveProject);
-  const [text, setText] = useState(project.budget?.toString() ?? "");
+function BudgetTotal({ thread }: { thread: Thread }) {
+  const save = useMutation(api.viewer.saveThread);
+  const [text, setText] = useState(thread.budget?.toString() ?? "");
   const [error, setError] = useState<string>();
 
   async function keep() {
     const amount = text.trim() === "" ? null : Number(text);
     if (amount !== null && (!Number.isFinite(amount) || amount < 0)) return setError("A budget is a number, such as 1500.");
-    if (amount === (project.budget ?? null)) return;
+    if (amount === (thread.budget ?? null)) return;
     setError(undefined);
     try {
-      await save({ slug: project.slug, budget: amount });
+      await save({ slug: thread.slug, budget: amount });
     } catch (caught) {
       setError(problem(caught));
     }
@@ -664,23 +664,23 @@ function BudgetTotal({ project }: { project: Project }) {
 }
 
 /**
- * The longer account of the project, written in Markdown and shown formatted.
+ * The longer account of the Thread, written in Markdown and shown formatted.
  * A long one is cut to a screen until asked for. Editing has a preview.
  */
-function Description({ project }: { project: Project }) {
-  const save = useMutation(api.viewer.saveProject);
+function Description({ thread }: { thread: Thread }) {
+  const save = useMutation(api.viewer.saveThread);
   const [draft, setDraft] = useState<string>();
   const [preview, setPreview] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
-  const text = project.description ?? "";
+  const text = thread.description ?? "";
   const long = text.length > 1200 || text.split("\n").length > 24;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(undefined);
     try {
-      await save({ slug: project.slug, description: draft?.trim() ? draft : null });
+      await save({ slug: thread.slug, description: draft?.trim() ? draft : null });
       setDraft(undefined);
       setPreview(false);
     } catch (caught) {
@@ -710,7 +710,7 @@ function Description({ project }: { project: Project }) {
             ) : null}
           </div>
         ) : (
-          <Quiet>No description yet: what the project is for, its scope and anything worth knowing.</Quiet>
+          <Quiet>No description yet: what the Thread is for, its scope and anything worth knowing.</Quiet>
         )}
       </Panel>
     );
@@ -745,8 +745,8 @@ function Description({ project }: { project: Project }) {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             rows={Math.min(Math.max(draft.split("\n").length + 2, 10), 40)}
-            aria-label="Project description"
-            placeholder={"## Goal\nWhat this project is for.\n\n## Scope\n- In\n- Out\n\nLinks: [the brief](https://…)"}
+            aria-label="Thread description"
+            placeholder={"## Goal\nWhat this Thread is for.\n\n## Scope\n- In\n- Out\n\nLinks: [the brief](https://…)"}
             autoFocus
             className={`w-full font-mono ${field}`}
           />
@@ -774,19 +774,19 @@ function Description({ project }: { project: Project }) {
   );
 }
 
-/** The project's free-form notes. Claude reads and writes the same pad. */
-function Notes({ project }: { project: Project & { notesPad: string } }) {
-  const save = useMutation(api.viewer.saveProject);
+/** The Thread's free-form notes. Claude reads and writes the same pad. */
+function Notes({ thread }: { thread: Thread & { notesPad: string } }) {
+  const save = useMutation(api.viewer.saveThread);
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<string>();
-  const text = draft ?? project.notesPad;
-  const changed = draft !== undefined && draft !== project.notesPad;
+  const text = draft ?? thread.notesPad;
+  const changed = draft !== undefined && draft !== thread.notesPad;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(undefined);
     try {
-      await save({ slug: project.slug, notesPad: text });
+      await save({ slug: thread.slug, notesPad: text });
       setDraft(undefined);
     } catch (caught) {
       setError(problem(caught));
@@ -800,7 +800,7 @@ function Notes({ project }: { project: Project & { notesPad: string } }) {
           value={text}
           onChange={(event) => setDraft(event.target.value)}
           rows={Math.min(Math.max(text.split("\n").length + 1, 6), 30)}
-          aria-label="Project notes"
+          aria-label="Thread notes"
           placeholder="Working notes. Claude reads these at the start of a session."
           className={`w-full font-mono ${field}`}
         />

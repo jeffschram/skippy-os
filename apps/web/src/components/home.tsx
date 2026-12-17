@@ -18,7 +18,7 @@ import { Loading } from "./loading-screen";
  * Home: what needs the owner, the day's briefing, today and the next seven
  * days in time order, then the weekly review. Pinned to the foot is the box that
  * asks "What do you need?", which starts a Thread, captures or holds. The inbox and what the passes made are on Activity; the
- * projects have their own page. Each panel is its own live query.
+ * Threads have their own page. Each panel is its own live query.
  */
 
 export function Home() {
@@ -111,7 +111,7 @@ function Today() {
             <div>
               <h3 className="mb-2 text-[0.9375rem] font-semibold text-foreground/80">Waiting</h3>
               <div className={`p-5 ${card}`}>
-                <TaskList tasks={waiting} showProject />
+                <TaskList tasks={waiting} showThread />
               </div>
             </div>
           ) : null}

@@ -151,7 +151,7 @@ function Form({ details, onDone, onClose }: { details: Details; onDone: () => vo
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [status, setStatus] = useState(task.status);
-  const [project, setProject] = useState(task.project ?? "");
+  const [thread, setThread] = useState(task.thread ?? "");
   const [phaseId, setPhaseId] = useState<string>(task.phaseId ?? "");
   const [area, setArea] = useState(task.area ?? "");
   const [commitment, setCommitment] = useState(task.commitment);
@@ -164,14 +164,14 @@ function Form({ details, onDone, onClose }: { details: Details; onDone: () => vo
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string>();
 
-  const projects = useQuery(api.viewer.projects, { now });
+  const threads = useQuery(api.viewer.threads, { now });
   const areas = useQuery(api.viewer.areas, {})?.areas ?? [];
-  const chosen = useQuery(api.viewer.project, project ? { slug: project, now } : "skip");
+  const chosen = useQuery(api.viewer.thread, thread ? { slug: thread, now } : "skip");
   const phases = chosen?.phases ?? [];
-  // The task's own project stays in the list even when it is archived.
-  const options = [...(projects?.projects ?? []).map((item) => ({ slug: item.slug, title: item.title }))];
-  if (task.project && !options.some((item) => item.slug === task.project)) {
-    options.push({ slug: task.project, title: details.projectTitle ?? task.project });
+  // The task's own Thread stays in the list even when it is archived.
+  const options = [...(threads?.threads ?? []).map((item) => ({ slug: item.slug, title: item.title }))];
+  if (task.thread && !options.some((item) => item.slug === task.thread)) {
+    options.push({ slug: task.thread, title: details.threadTitle ?? task.thread });
   }
 
   async function submit(event: FormEvent) {
@@ -181,7 +181,7 @@ function Form({ details, onDone, onClose }: { details: Details; onDone: () => vo
     if (title !== task.title) changes.title = title;
     if (description !== (task.description ?? "")) changes.description = text(description);
     if (status !== task.status) changes.status = status;
-    if (project !== (task.project ?? "")) changes.project = project || null;
+    if (thread !== (task.thread ?? "")) changes.thread = thread || null;
     if (phaseId !== (task.phaseId ?? "")) changes.phaseId = phaseId || null;
     if (area !== (task.area ?? "")) changes.area = area || null;
     if (commitment !== task.commitment) changes.commitment = commitment;
@@ -263,16 +263,16 @@ function Form({ details, onDone, onClose }: { details: Details; onDone: () => vo
         </label>
         {task.hasTime ? <ReminderField value={remind} onChange={setRemind} className={field} /> : null}
         <label className="block text-sm">
-          Project
+          Thread
           <select
-            value={project}
+            value={thread}
             onChange={(event) => {
-              setProject(event.target.value);
+              setThread(event.target.value);
               setPhaseId("");
             }}
             className={`mt-1 ${field}`}
           >
-            <option value="">No project</option>
+            <option value="">No thread</option>
             {options.map((item) => (
               <option key={item.slug} value={item.slug}>
                 {item.title}

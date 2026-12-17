@@ -109,7 +109,7 @@ export const goals = query({
 
 /**
  * Word search. With no section it covers everything Skippy holds, tasks and
- * projects included; a section narrows it to that kind of record.
+ * Threads included; a section narrows it to that kind of record.
  */
 export const search = query({
   args: {

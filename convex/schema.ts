@@ -31,35 +31,35 @@ export const entityType = oneOf(ENTITY_TYPES);
 /** A pointer to any record, used by the activity log, relationships and sources. */
 export const entityRef = v.object({ entityType, entityId: v.string() });
 
-export const projectStatus = v.union(
+export const threadStatus = v.union(
   v.literal("idea"),
   v.literal("active"),
   v.literal("paused"),
   v.literal("completed"),
   v.literal("archived"),
 );
-export const projectHealth = v.union(v.literal("on_track"), v.literal("at_risk"), v.literal("blocked"));
+export const threadHealth = v.union(v.literal("on_track"), v.literal("at_risk"), v.literal("blocked"));
 /**
- * Code is a type of its own: a software project with a folder, the nightly
- * sweep and Claude Code reporting to it. Every other project is "general",
+ * Code is a type of its own: a software Thread with a folder, the nightly
+ * sweep and Claude Code reporting to it. Every other Thread is "general",
  * and `finish` says how it ends.
  */
 /** Minutes before something to remind the owner, or "none" for no reminder. */
 export const remindMinutes = v.optional(v.union(v.number(), v.literal("none")));
 
-export const projectKind = v.union(v.literal("code"), v.literal("general"));
-/** What a caller may send as a kind: "plan" is the older name for a general project that ends on a date. */
-export const projectKindSent = v.union(projectKind, v.literal("plan"));
+export const threadKind = v.union(v.literal("code"), v.literal("general"));
+/** What a caller may send as a kind: "plan" is the older name for a general Thread that ends on a date. */
+export const threadKindSent = v.union(threadKind, v.literal("plan"));
 /**
- * How a general project ends: "ongoing" never does (the house, the car,
+ * How a general Thread ends: "ongoing" never does (the house, the car,
  * health); "date" ends on its date, which is fixed (a trip, a party);
  * "tasks" ends when its work is done, with an optional target date (a
  * remodel). Unset means "tasks".
  */
-export const projectFinish = v.union(v.literal("ongoing"), v.literal("date"), v.literal("tasks"));
-/** The parts a project can switch on, each a panel on its page. */
-export const PROJECT_PARTS = ["options", "budget", "schedule"] as const;
-export const projectPart = v.union(v.literal("options"), v.literal("budget"), v.literal("schedule"));
+export const threadFinish = v.union(v.literal("ongoing"), v.literal("date"), v.literal("tasks"));
+/** The parts a Thread can switch on, each a panel on its page. */
+export const THREAD_PARTS = ["options", "budget", "schedule"] as const;
+export const threadPart = v.union(v.literal("options"), v.literal("budget"), v.literal("schedule"));
 export const componentKind = oneOf(COMPONENT_KINDS);
 export const componentState = oneOf(COMPONENT_STATES);
 /** Something a component is weighing: a product, a place, a flight, an answer. */
@@ -72,7 +72,7 @@ export const candidate = v.object({
   price: v.optional(v.number()),
 });
 export const decisionStatus = v.union(v.literal("open"), v.literal("decided"), v.literal("dropped"));
-/** Where a project's work happens in Claude. */
+/** Where a Thread's work happens in Claude. */
 export const claudeHome = v.union(
   v.object({ kind: v.literal("claude_project"), name: v.string(), url: v.optional(v.string()) }),
   v.object({ kind: v.literal("code_folder"), path: v.string(), repoUrl: v.optional(v.string()) }),
@@ -135,7 +135,7 @@ const authored = { createdBy: actor, updatedBy: actor, updatedAt: v.number(), cr
 export const cardKind = v.union(
   v.literal("task"),
   v.literal("event"),
-  v.literal("project"),
+  v.literal("thread"),
   v.literal("note"),
   v.literal("person"),
   v.literal("recurrence"),
@@ -143,17 +143,17 @@ export const cardKind = v.union(
 
 /** What a card would create. The fields for its kind are filled and the rest left out. */
 export const cardDraft = v.object({
-  /** A task, an event, a project, a note or a recurrence. */
+  /** A task, an event, a Thread, a note or a recurrence. */
   title: v.optional(v.string()),
   description: v.optional(v.string()),
   // A task
   dueAt: v.optional(v.string()),
-  project: v.optional(v.string()),
+  thread: v.optional(v.string()),
   // An event
   startAt: v.optional(v.string()),
   endAt: v.optional(v.string()),
   location: v.optional(v.string()),
-  // A project
+  // A Thread
   summary: v.optional(v.string()),
   notes: v.optional(v.string()),
   // A note
@@ -207,34 +207,34 @@ export default defineSchema({
     ...authored,
   }).index("by_status", ["status"]),
 
-  projects: defineTable({
+  threads: defineTable({
     title: v.string(),
-    /** What Claude Projects and CLAUDE.md files use to name the project. Never changes. */
+    /** What Claude Projects and CLAUDE.md files use to name the Thread. Never changes. */
     slug: v.string(),
     summary: v.optional(v.string()),
-    /** The longer account of the project, in Markdown. Shown on its page under the summary. */
+    /** The longer account of the Thread, in Markdown. Shown on its page under the summary. */
     description: v.optional(v.string()),
-    kind: projectKind,
-    status: projectStatus,
-    health: v.optional(projectHealth),
+    kind: threadKind,
+    status: threadStatus,
+    health: v.optional(threadHealth),
     claudeHome: v.optional(claudeHome),
-    /** The latest status report, copied from projectUpdates. */
+    /** The latest status report, copied from threadUpdates. */
     statusNote: v.optional(v.string()),
     statusUpdatedAt: v.optional(v.number()),
     statusUpdatedBy: v.optional(actor),
-    /** The nightly sweep's high-water mark, for code projects. */
+    /** The nightly sweep's high-water mark, for code Threads. */
     lastSweptAt: v.optional(v.number()),
     notesPad: v.string(),
     goalId: v.optional(v.id("goals")),
     areaId: v.optional(v.id("areas")),
-    /** For a project that ends on a date, that date (its last day); otherwise a target to finish by. */
+    /** For a Thread that ends on a date, that date (its last day); otherwise a target to finish by. */
     targetDate: v.optional(v.number()),
-    /** General projects only. Unset means "tasks". */
-    finish: v.optional(projectFinish),
+    /** General Threads only. Unset means "tasks". */
+    finish: v.optional(threadFinish),
     /** Roughly when, in words, until there is a date: "early spring", "before the holidays". */
     roughDate: v.optional(v.string()),
     /** The parts switched on, in the order they were added. */
-    parts: v.optional(v.array(projectPart)),
+    parts: v.optional(v.array(threadPart)),
     /** The total to stay within, in the owner's currency. */
     budget: v.optional(v.number()),
     /** What the owner first asked for, in their words, when it began as a request on Home. */
@@ -247,7 +247,7 @@ export default defineSchema({
   // What a Thread is made of. Each component is worked from a request to a
   // result, and says what it is waiting on. See components.ts.
   components: defineTable({
-    projectId: v.id("projects"),
+    threadId: v.id("threads"),
     /** The group it sits under, when it sits under one. */
     parentId: v.optional(v.id("components")),
     kind: componentKind,
@@ -282,13 +282,13 @@ export default defineSchema({
     order: v.number(),
     ...authored,
   })
-    .index("by_project", ["projectId", "order"])
+    .index("by_thread", ["threadId", "order"])
     .index("by_state", ["state"]),
 
   // Older: the Options part. Its rows were brought across to components and are no longer read.
   // The Options part: questions to decide, each with options side by side.
   decisions: defineTable({
-    projectId: v.id("projects"),
+    threadId: v.id("threads"),
     question: v.string(),
     status: decisionStatus,
     /** What matters in choosing, so the options can be weighed against it. */
@@ -301,11 +301,11 @@ export default defineSchema({
     knowledgeId: v.optional(v.id("knowledge")),
     order: v.number(),
     ...authored,
-  }).index("by_project", ["projectId", "order"]),
+  }).index("by_thread", ["threadId", "order"]),
 
   decisionOptions: defineTable({
     decisionId: v.id("decisions"),
-    projectId: v.id("projects"),
+    threadId: v.id("threads"),
     title: v.string(),
     /** Short Markdown: what it is, pros and cons, how it measures up. */
     details: v.optional(v.string()),
@@ -318,7 +318,7 @@ export default defineSchema({
   // Older: the Budget part. Its rows were brought across to components and are no longer read.
   // The Budget part: what is planned and spent, line by line. The lines are also the shopping list.
   budgetLines: defineTable({
-    projectId: v.id("projects"),
+    threadId: v.id("threads"),
     title: v.string(),
     planned: v.optional(v.number()),
     spent: v.optional(v.number()),
@@ -327,32 +327,32 @@ export default defineSchema({
     note: v.optional(v.string()),
     order: v.number(),
     ...authored,
-  }).index("by_project", ["projectId", "order"]),
+  }).index("by_thread", ["threadId", "order"]),
 
-  // The history of status reports. The latest is copied onto its project.
-  projectUpdates: defineTable({
-    projectId: v.id("projects"),
+  // The history of status reports. The latest is copied onto its Thread.
+  threadUpdates: defineTable({
+    threadId: v.id("threads"),
     note: v.string(),
-    health: v.optional(projectHealth),
+    health: v.optional(threadHealth),
     milestone: v.optional(v.string()),
     actor,
     at: v.number(),
-  }).index("by_project", ["projectId", "at"]),
+  }).index("by_thread", ["threadId", "at"]),
 
   phases: defineTable({
-    projectId: v.id("projects"),
+    threadId: v.id("threads"),
     order: v.number(),
     title: v.string(),
     description: v.optional(v.string()),
     status: phaseStatus,
     ...authored,
-  }).index("by_project", ["projectId", "order"]),
+  }).index("by_thread", ["threadId", "order"]),
 
   tasks: defineTable({
     title: v.string(),
     description: v.optional(v.string()),
     status: taskStatus,
-    projectId: v.optional(v.id("projects")),
+    threadId: v.optional(v.id("threads")),
     phaseId: v.optional(v.id("phases")),
     areaId: v.optional(v.id("areas")),
     /** Missing means "must". */
@@ -369,7 +369,7 @@ export default defineSchema({
     completedAt: v.optional(v.number()),
     ...authored,
   })
-    .index("by_project", ["projectId"])
+    .index("by_thread", ["threadId"])
     .index("by_status", ["status"])
     .index("by_due", ["dueAt"])
     .index("by_scheduled", ["scheduledFor"]),
@@ -425,12 +425,12 @@ export default defineSchema({
     doneAt: v.optional(v.number()),
     /** Minutes before it starts to send a reminder. Missing means 15; all-day events get none. Kept on Google copies too. */
     remindMinutes,
-    projectId: v.optional(v.id("projects")),
+    threadId: v.optional(v.id("threads")),
     ...authored,
   })
     .index("by_start", ["startAt"])
     .index("by_external", ["externalId"])
-    .index("by_project", ["projectId", "startAt"]),
+    .index("by_thread", ["threadId", "startAt"]),
 
   // A light address book. Emails and phone numbers are also kept in
   // personHandles, where one can be looked up to find its person.
@@ -572,7 +572,7 @@ export default defineSchema({
   // One row. Owner-wide settings.
   settings: defineTable({
     timeZone: v.string(),
-    /** Days without a status update before an active project is flagged stale. */
+    /** Days without a status update before an active Thread is flagged stale. */
     stalenessDays: v.number(),
     /** No notifications from this hour to that one, by the owner's clock (0 to 23). */
     quietFrom: v.optional(v.number()),
@@ -633,7 +633,7 @@ export default defineSchema({
     leaseUntil: v.optional(v.number()),
     host: v.optional(v.string()),
     /**
-     * "brief": the reply is a hand-off brief, saved to the project's notes or as a note when it is done.
+     * "brief": the reply is a hand-off brief, saved to the Thread's notes or as a note when it is done.
      * "delegate": the owner handed the chat's task to the session to work on.
      */
     kind: v.optional(v.union(v.literal("brief"), v.literal("delegate"))),
@@ -788,7 +788,7 @@ export default defineSchema({
     text: v.optional(v.string()),
     url: v.optional(v.string()),
     intent: captureIntent,
-    /** The record the capture was made about, such as the project whose page it was typed on. */
+    /** The record the capture was made about, such as the Thread whose page it was typed on. */
     about: v.optional(entityRef),
     status: v.union(v.literal("pending"), v.literal("processed"), v.literal("discarded")),
     createdBy: actor,
@@ -835,4 +835,15 @@ export default defineSchema({
   })
     .index("by_nonce", ["nonce"])
     .index("by_expiry", ["expiresAt"]),
-});
+
+  // Until 2026-12-17 a Thread was a "project". These two hold the rows from
+  // then, only so maintenance.renameProjectsToThreads can read and empty them.
+  // Take them out once that has run in production.
+  projects: defineTable(v.any()),
+  projectUpdates: defineTable(v.any()),
+},
+// Off while the rename runs: rows written before it still say "project"
+// (projectId, an entityType of "project"), which the tables above no longer
+// allow. Turn it back on once maintenance.renameProgress reports nothing left;
+// the push that does so checks every row.
+{ schemaValidation: false });

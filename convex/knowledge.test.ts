@@ -176,12 +176,12 @@ describe("knowledge", () => {
 
   it("changes nothing when the same thing is sent again with the same source and links", async () => {
     const t = start();
-    const project = await call(t, "upsert_project", { title: "Kitchen Remodel" });
+    const thread = await call(t, "upsert_thread", { title: "Kitchen Remodel" });
     const args = {
       kind: "note",
       title: "Counter options",
       body: "Quartz or butcher block.",
-      about: [{ type: "project", id: project.project.slug }],
+      about: [{ type: "thread", id: thread.thread.slug }],
       source: { system: "web", url: "https://example.com/counters" },
     };
     const first = await call(t, "upsert_knowledge", args);
@@ -189,7 +189,7 @@ describe("knowledge", () => {
     expect(again.changed).toBe(false);
     expect(await count(t, "relationships")).toBe(1);
     expect(await count(t, "sourceRefs")).toBe(1);
-    expect(await eventTypes(t)).toEqual(["project.created", "knowledge.created"]);
+    expect(await eventTypes(t)).toEqual(["thread.created", "knowledge.created"]);
   });
 
   it("treats the same link saved twice as one link", async () => {
@@ -253,21 +253,21 @@ describe("knowledge", () => {
 describe("links", () => {
   it("links two records once, shows the link from both ends, and removes it", async () => {
     const t = start();
-    const project = await call(t, "upsert_project", { title: "Kitchen Remodel" });
+    const thread = await call(t, "upsert_thread", { title: "Kitchen Remodel" });
     const sam = await call(t, "upsert_person", { name: "Sam Lee" });
     const link = {
       from: { type: "person", id: sam.person.id },
       relation: "supports",
-      to: { type: "project", id: "kitchen-remodel" },
+      to: { type: "thread", id: "kitchen-remodel" },
       reason: "Doing the estimate",
     };
     expect((await call(t, "link_entities", link)).changed).toBe(true);
     expect((await call(t, "link_entities", link)).changed).toBe(false);
     expect(await count(t, "relationships")).toBe(1);
 
-    const fromProject = await call(t, "get_context_bundle", { type: "project", id: project.project.slug });
-    expect(fromProject.record.slug).toBe("kitchen-remodel");
-    expect(fromProject.links).toEqual([
+    const fromThread = await call(t, "get_context_bundle", { type: "thread", id: thread.thread.slug });
+    expect(fromThread.record.slug).toBe("kitchen-remodel");
+    expect(fromThread.links).toEqual([
       {
         direction: "incoming",
         relation: "supports",
@@ -301,8 +301,8 @@ describe("links", () => {
 describe("search", () => {
   it("finds every kind of record by its words, and can be narrowed to one kind", async () => {
     const t = start();
-    await call(t, "upsert_project", { title: "Kitchen Remodel", summary: "New quartz counters" });
-    await call(t, "upsert_task", { title: "Order quartz samples", project: "kitchen-remodel" });
+    await call(t, "upsert_thread", { title: "Kitchen Remodel", summary: "New quartz counters" });
+    await call(t, "upsert_task", { title: "Order quartz samples", thread: "kitchen-remodel" });
     await call(t, "upsert_person", { name: "Sam Lee", company: "Quartz Brothers", notes: "Installs quartz" });
     await call(t, "upsert_knowledge", { kind: "note", title: "Counter care", body: "Seal quartz yearly." });
 
@@ -311,12 +311,12 @@ describe("search", () => {
       "company",
       "knowledge",
       "person",
-      "project",
       "task",
-    ]);
-    const project = all.results.find((row: { type: string }) => row.type === "project");
-    expect(project).toMatchObject({ id: "kitchen-remodel", title: "Kitchen Remodel", state: "active" });
-    expect(project.snippet).toContain("New quartz counters");
+      "thread",
+]);
+    const thread = all.results.find((row: { type: string }) => row.type === "thread");
+    expect(thread).toMatchObject({ id: "kitchen-remodel", title: "Kitchen Remodel", state: "active" });
+    expect(thread.snippet).toContain("New quartz counters");
 
     const people = await call(t, "search", { query: "quartz", type: "person" });
     expect(people.results.map((row: { title: string }) => row.title)).toEqual(["Sam Lee"]);
@@ -334,12 +334,12 @@ describe("search", () => {
 
   it("rebuilds the search rows for records made before search existed", async () => {
     const t = start();
-    await call(t, "upsert_project", { title: "Garden Shed" });
+    await call(t, "upsert_thread", { title: "Garden Shed" });
     await t.run(async (ctx) => {
       for (const row of await ctx.db.query("searchDocs").collect()) await ctx.db.delete(row._id);
     });
     expect((await call(t, "search", { query: "shed" })).results).toEqual([]);
-    expect(await t.mutation(internal.maintenance.reindexSearch, {})).toMatchObject({ project: 1 });
+    expect(await t.mutation(internal.maintenance.reindexSearch, {})).toMatchObject({ thread: 1 });
     expect((await call(t, "search", { query: "shed" })).results).toHaveLength(1);
   });
 });

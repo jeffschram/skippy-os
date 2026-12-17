@@ -16,7 +16,7 @@ import { notify } from "./push";
  * The chat runner can do four things: say it is alive, claim the oldest
  * waiting turn, report progress on a turn it holds, and finish it. The
  * ingestion job, which holds the same token, can do one: report that a pass
- * failed. The nightly sweep can ask which code projects there are and where
+ * failed. The nightly sweep can ask which code Threads there are and where
  * their folders are, and note how far it has swept. None of them can read the
  * owner's tasks, people or memory. The one thing of the owner's the runner is
  * handed is what a chat message carries: its words, and the files sent with it.
@@ -99,26 +99,26 @@ export const ingestFailed = mutation({
 });
 
 /**
- * The code projects the nightly sweep looks at: each active project that has
+ * The code Threads the nightly sweep looks at: each active Thread that has
  * a code folder, with when it was last swept and last reported on.
  */
 export const sweepTargets = mutation({
   args: runner,
   handler: async (ctx, args) => {
     await requireRunner(args.token);
-    const projects = await ctx.db
-      .query("projects")
+    const threads = await ctx.db
+      .query("threads")
       .withIndex("by_status", (q) => q.eq("status", "active"))
       .collect();
-    return projects.flatMap((project) =>
-      project.kind === "code" && project.claudeHome?.kind === "code_folder"
+    return threads.flatMap((thread) =>
+      thread.kind === "code" && thread.claudeHome?.kind === "code_folder"
         ? [
             {
-              slug: project.slug,
-              title: project.title,
-              folder: project.claudeHome.path,
-              lastSweptAt: project.lastSweptAt ?? null,
-              lastReportedAt: project.statusUpdatedAt ?? null,
+              slug: thread.slug,
+              title: thread.title,
+              folder: thread.claudeHome.path,
+              lastSweptAt: thread.lastSweptAt ?? null,
+              lastReportedAt: thread.statusUpdatedAt ?? null,
             },
           ]
         : [],
@@ -126,16 +126,16 @@ export const sweepTargets = mutation({
   },
 });
 
-/** Notes that a project has been swept up to a point, so the next sweep starts there. It never moves back. */
+/** Notes that a Thread has been swept up to a point, so the next sweep starts there. It never moves back. */
 export const sweepDone = mutation({
   args: { ...runner, slug: v.string(), through: v.number() },
   handler: async (ctx, args) => {
     await requireRunner(args.token);
-    const project = await ctx.db
-      .query("projects")
+    const thread = await ctx.db
+      .query("threads")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .unique();
-    if (project && args.through > (project.lastSweptAt ?? 0)) await ctx.db.patch(project._id, { lastSweptAt: Math.min(args.through, Date.now()) });
+    if (thread && args.through > (thread.lastSweptAt ?? 0)) await ctx.db.patch(thread._id, { lastSweptAt: Math.min(args.through, Date.now()) });
     return null;
   },
 });
@@ -160,11 +160,11 @@ export const claim = mutation({
     await ctx.db.patch(turn._id, { status: "claimed", host: args.host, leaseUntil: now + LEASE_MS, startedAt: now });
     await ctx.db.patch(turn.assistantMessageId, { status: "writing" });
 
-    // A chat about a code project runs in that project's folder, to read it. Every other chat runs in an empty one.
+    // A chat about a code Thread runs in that Thread's folder, to read it. Every other chat runs in an empty one.
     let folder: string | undefined;
-    if (chat.scope.kind === "item" && chat.scope.entityRef.entityType === "project") {
-      const project = await ctx.db.get(chat.scope.entityRef.entityId as Id<"projects">);
-      if (project?.claudeHome?.kind === "code_folder") folder = project.claudeHome.path;
+    if (chat.scope.kind === "item" && chat.scope.entityRef.entityType === "thread") {
+      const thread = await ctx.db.get(chat.scope.entityRef.entityId as Id<"threads">);
+      if (thread?.claudeHome?.kind === "code_folder") folder = thread.claudeHome.path;
     }
     return {
       turnId: turn._id,

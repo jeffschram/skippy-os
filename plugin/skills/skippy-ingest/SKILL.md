@@ -52,7 +52,7 @@ For the run's counts, "read" is the number of events you sent. Calendars you lef
 
 ## Gmail
 
-Only when the prompt names it. Use the Gmail connector's `search_threads` to list mail and `get_thread` to read a thread. Use no other Gmail tool.
+Only when the prompt names it. Use the Gmail connector's `search_threads` to list mail and `get_thread` to read a thread. Use no other Gmail tool. Skippy OS has a tool named `get_thread` too, which reads one of the owner's Threads; in this section the name always means Gmail's.
 
 1. The cursor is the time of the newest message seen on the last pass. Take the day it falls on. With no cursor, take the day 14 days before today.
 2. List the threads from that day on with `search_threads`: the query `after:YYYY/MM/DD -category:promotions -category:social -category:forums`, 50 at a time, following the next-page token until there are no more. Each thread comes with its sender, subject, a snippet and the date of its messages. Sent mail is included on purpose: what the owner promised someone is in it.
@@ -140,7 +140,7 @@ Above it is "Needs you"; under it, today's events, tasks, repeating things and w
 
 1. Call `get_today`, so you know what the Today list already shows. From 4pm in the owner's time zone, also call `get_agenda` with `from` set to tomorrow and `days: 1`.
 2. Write up to two sections, each a `**bold label**` on its own line followed by lines that start with `- `. Leave out a section with nothing in it.
-   - **Since yesterday:** what moved in the owner's life and work, from the rubric's `progress.items`: tasks finished, projects reported on or started, repeating things done. Sum it up; do not copy each line. Group what belongs together ("Three Thanksgiving tasks done: …"). Leave out what is trivial. A reply or a confirmation this pass read, such as someone saying yes to a plan, belongs here too. Leave out reports of software built or shipped, such as changes to Skippy OS itself, unless the owner has to do something because of them.
+   - **Since yesterday:** what moved in the owner's life and work, from the rubric's `progress.items`: tasks finished, Threads reported on or started, repeating things done. Sum it up; do not copy each line. Group what belongs together ("Three Thanksgiving tasks done: …"). Leave out what is trivial. A reply or a confirmation this pass read, such as someone saying yes to a plan, belongs here too. Leave out reports of software built or shipped, such as changes to Skippy OS itself, unless the owner has to do something because of them.
    - **Worth knowing:** what this pass or an earlier one read that made no record, needs nothing from the owner and still matters: a bill's amount, a change of plan someone mentioned, a reply that settled something.
 3. Do not repeat "Needs you" or the lists. Do not restate a flag, a task, an event, a due date or a waiting item.
 4. Keep it short: about 80 words at most, one line per point, no more than three points in a section. Use only the bold labels and `- ` lists: no `#` headings, no links, no tables.

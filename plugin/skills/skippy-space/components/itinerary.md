@@ -11,7 +11,7 @@ The itinerary is the Thread's events laid out by day. On the day it is what the 
 
 ## Use it when
 
-The Thread is built around days: a trip, a party, a move. Set the Thread's `finish` to "date" and its `targetDate` with `upsert_project`, and it shows from the first dated component.
+The Thread is built around days: a trip, a party, a move. Set the Thread's `finish` to "date" and its `targetDate` with `upsert_thread`, and it shows from the first dated component.
 
 ## How it fills
 

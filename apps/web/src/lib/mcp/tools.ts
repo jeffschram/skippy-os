@@ -25,9 +25,9 @@ export type ToolDefinition = {
   idempotent?: boolean;
 };
 
-const projectSlug = z
+const threadSlug = z
   .string()
-  .describe('The project\'s slug, for example "kitchen-remodel". Use list_projects to find it.');
+  .describe('The thread\'s slug, for example "kitchen-remodel". Use list_threads to find it.');
 const when = (what: string) =>
   z
     .string()
@@ -49,8 +49,8 @@ const list = <T extends z.ZodType>(schema: z.ZodArray<T>) =>
     }
   }, schema);
 
-const projectStatus = z.enum(["idea", "active", "paused", "completed", "archived"]);
-const projectHealth = z.enum(["on_track", "at_risk", "blocked"]);
+const threadStatus = z.enum(["idea", "active", "paused", "completed", "archived"]);
+const threadHealth = z.enum(["on_track", "at_risk", "blocked"]);
 const claudeHome = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("claude_project"),
@@ -68,7 +68,7 @@ const record = (what: string) =>
   z
     .object({
       type: z.enum(ENTITY_TYPES),
-      id: z.string().describe("The record's id. For a project, its slug."),
+      id: z.string().describe("The record's id. For a Thread, its slug."),
     })
     .describe(what);
 const source = z
@@ -99,7 +99,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     input: {
       text: z.string().trim().max(4000).optional().describe("What to capture, in the owner's words."),
       url: z.string().trim().max(2000).optional().describe("A web address, when the capture is a link."),
-      about: record("The project or other record this capture concerns, when there is one.").optional(),
+      about: record("The Thread or other record this capture concerns, when there is one.").optional(),
       intent: z
         .enum(["remember", "hold"])
         .optional()
@@ -136,47 +136,47 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     idempotent: true,
   },
 
-  list_projects: {
-    title: "List projects",
+  list_threads: {
+    title: "List Threads",
     description:
-      "Lists the owner's projects with status, health, the latest status note and whether each is stale (active with no status report for a week). Leaves out archived projects unless asked for them.",
-    input: { status: projectStatus.optional().describe("Only projects with this status.") },
+      "Lists the owner's Threads with status, health, the latest status note and whether each is stale (active with no status report for a week). Leaves out archived Threads unless asked for them.",
+    input: { status: threadStatus.optional().describe("Only Threads with this status.") },
     kind: "read",
   },
-  get_project: {
-    title: "Get project",
+  get_thread: {
+    title: "Get Thread",
     description:
-      "Reads one project in full: its details (with how it ends and what the owner first asked for), description and notes, its components (each with its state, candidates, any question waiting on the owner, time, cost and history), the budget their costs add up to, phases, open tasks, recently closed tasks, its events still to come, the last five status reports, and what files it holds. Files are listed by name and size only; they are opened from the dashboard.",
-    input: { project: projectSlug },
+      "Reads one Thread in full: its details (with how it ends and what the owner first asked for), description and notes, its components (each with its state, candidates, any question waiting on the owner, time, cost and history), the budget their costs add up to, phases, open tasks, recently closed tasks, its events still to come, the last five status reports, and what files it holds. Files are listed by name and size only; they are opened from the dashboard.",
+    input: { thread: threadSlug },
     kind: "read",
   },
-  upsert_project: {
-    title: "Create or update project",
+  upsert_thread: {
+    title: "Create or update Thread",
     description:
-      "Creates a project, or updates one when `slug` names an existing project. To create, give a title; the slug is made from it unless you pass one. To update, pass the slug and only the fields that change. Send null to clear an optional field.",
+      "Creates a Thread, or updates one when `slug` names an existing Thread. To create, give a title; the slug is made from it unless you pass one. To update, pass the slug and only the fields that change. Send null to clear an optional field.",
     input: {
-      slug: z.string().optional().describe("Lowercase letters, digits and hyphens. Names the project to update."),
+      slug: z.string().optional().describe("Lowercase letters, digits and hyphens. Names the Thread to update."),
       title: z.string().optional().describe("Required when creating."),
-      summary: clearable(z.string()).describe("One or two sentences on what the project is."),
+      summary: clearable(z.string()).describe("One or two sentences on what the Thread is."),
       description: clearable(z.string().max(20_000)).describe(
-        "The longer account of the project in Markdown: goals, scope, background, links. Replaces the whole description. Working notes go in notesPad.",
+        "The longer account of the Thread in Markdown: goals, scope, background, links. Replaces the whole description. Working notes go in notesPad.",
       ),
       kind: z
         .enum(["code", "general", "plan"])
         .optional()
         .describe(
-          '"code" for a software project, which is a type of its own; "general" for everything else. ("plan" is the older name for a general project with finish "date".)',
+          '"code" for a software Thread, which is a type of its own; "general" for everything else. ("plan" is the older name for a general Thread with finish "date".)',
         ),
       finish: z
         .enum(["ongoing", "date", "tasks"])
         .optional()
         .describe(
-          'How a general project ends. "ongoing": never, a part of life to keep up (the house, the car, health). "date": on its date, which is fixed, such as a trip, a holiday or a party; targetDate is the day (the last day, for several). "tasks" (the default): when its work is done, with targetDate as an optional aim, such as a remodel.',
+          'How a general Thread ends. "ongoing": never, a part of life to keep up (the house, the car, health). "date": on its date, which is fixed, such as a trip, a holiday or a party; targetDate is the day (the last day, for several). "tasks" (the default): when its work is done, with targetDate as an optional aim, such as a remodel.',
         ),
       roughDate: clearable(z.string().max(100)).describe('Roughly when, in words, until there is a date: "early spring", "before the holidays".'),
       budget: clearable(z.number().min(0)).describe("The total to stay within, in the owner's currency. What its components cost is added up against it."),
-      status: projectStatus.optional().describe('Defaults to "active" for a new project.'),
-      health: clearable(projectHealth),
+      status: threadStatus.optional().describe('Defaults to "active" for a new Thread.'),
+      health: clearable(threadHealth),
       claudeHome: clearable(claudeHome).describe("Where the work happens in Claude."),
       targetDate: clearable(when("For finish \"date\", the day it happens; otherwise when it should be finished.")),
       notesPad: z.string().optional().describe("Free-form working notes. Replaces the whole pad."),
@@ -184,14 +184,14 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     kind: "write",
     idempotent: true,
   },
-  record_project_status: {
-    title: "Record project status",
+  record_thread_status: {
+    title: "Record Thread status",
     description:
-      "Records a status report for a project: what happened and where it stands. Call it when a milestone is reached, a decision is made, something gets blocked, or a working session ends. The newest report becomes the project's current status.",
+      "Records a status report for a Thread: what happened and where it stands. Call it when a milestone is reached, a decision is made, something gets blocked, or a working session ends. The newest report becomes the Thread's current status.",
     input: {
-      project: projectSlug,
+      thread: threadSlug,
       note: z.string().trim().min(1).max(4000).describe("One short paragraph, written for the owner."),
-      health: projectHealth.optional().describe("Set it when the project's health has changed."),
+      health: threadHealth.optional().describe("Set it when the Thread's health has changed."),
       milestone: z.string().max(200).optional().describe("The milestone reached, if any."),
       surface: z.enum(AGENT_SURFACES).optional().describe("Where you are working, if you know."),
       ref: z.string().max(300).optional().describe("A pointer to your session or run, if you have one."),
@@ -200,9 +200,9 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   },
   create_phase: {
     title: "Add phase",
-    description: "Adds a phase to the end of a project's plan.",
+    description: "Adds a phase to the end of a Thread's plan.",
     input: {
-      project: projectSlug,
+      thread: threadSlug,
       title: z.string().trim().min(1).max(200),
       description: z.string().max(4000).optional(),
       status: z.enum(["planned", "active", "done"]).optional().describe('Defaults to "planned".'),
@@ -212,9 +212,9 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   update_phase: {
     title: "Update phase",
     description:
-      'Changes a phase of a project\'s plan: its status, title or description. Set the status to "active" when work on the phase starts and "done" when it is finished. Pass only the fields that change, and null to clear the description.',
+      'Changes a phase of a thread\'s plan: its status, title or description. Set the status to "active" when work on the phase starts and "done" when it is finished. Pass only the fields that change, and null to clear the description.',
     input: {
-      id: z.string().describe("The phase's id, from get_project."),
+      id: z.string().describe("The phase's id, from get_thread."),
       title: z.string().trim().min(1).max(200).optional(),
       description: clearable(z.string().max(4000)),
       status: z.enum(["planned", "active", "done"]).optional(),
@@ -225,10 +225,10 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   upsert_component: {
     title: "Create or update component",
     description:
-      'Adds a component to a project, or changes one when `id` is given. A project is a Thread: a request and whatever has gathered under it, and components are what it is made of. Kinds: "purchase" (something to buy), "event" (something with a time: a reservation, a flight, a stay), "decision" (a question to settle between candidates), "question" (something to find out, ending in an answer), "message" (something to send, with the draft in `body`), "note" (text worth keeping with the Thread) and "group" (a heading that holds other components, through their `parent`). There are more: "follow_up", "document", "spec", "reference", "person", "place", "habit", "bill", "metric", "idea", "checklist", "parts_list", "roster", "pipeline", "log", "board", "procedure" and "routine"; the skippy-space skill says what each is, and get_skill with component-<name> says how to work one. A parts list, a roster, a board and a routine hold other components as a group does. Every component moves through the same states: "request" (asked, nothing found yet), "exploring" (being looked into; add what you find with upsert_candidate), "proposed" (a shortlist or a draft is ready and waits on the owner), "committed" (chosen, booked or approved), "done" (bought, happened, decided, answered, sent), or "dropped". It can move back. When you need something from the owner, put it on the component as `ask`, not in your reply: it shows on their Home until answered. To choose, pass `chosen` with a candidate\'s id: that decides a decision or a question, and commits anything else. An event that is committed with a `startAt` goes on the owner\'s calendar by itself, and comes off if it steps back. What components cost (`planned`, `spent`, or the chosen candidate\'s price) adds up to the project\'s budget. Pass only the fields that change, null to clear one, and `note` to say why. Follow the skippy-space skill.',
+      'Adds a component to a Thread, or changes one when `id` is given. A Thread is a request and whatever has gathered under it, and components are what it is made of. Kinds: "purchase" (something to buy), "event" (something with a time: a reservation, a flight, a stay), "decision" (a question to settle between candidates), "question" (something to find out, ending in an answer), "message" (something to send, with the draft in `body`), "note" (text worth keeping with the Thread) and "group" (a heading that holds other components, through their `parent`). There are more: "follow_up", "document", "spec", "reference", "person", "place", "habit", "bill", "metric", "idea", "checklist", "parts_list", "roster", "pipeline", "log", "board", "procedure" and "routine"; the skippy-space skill says what each is, and get_skill with component-<name> says how to work one. A parts list, a roster, a board and a routine hold other components as a group does. Every component moves through the same states: "request" (asked, nothing found yet), "exploring" (being looked into; add what you find with upsert_candidate), "proposed" (a shortlist or a draft is ready and waits on the owner), "committed" (chosen, booked or approved), "done" (bought, happened, decided, answered, sent), or "dropped". It can move back. When you need something from the owner, put it on the component as `ask`, not in your reply: it shows on their Home until answered. To choose, pass `chosen` with a candidate\'s id: that decides a decision or a question, and commits anything else. An event that is committed with a `startAt` goes on the owner\'s calendar by itself, and comes off if it steps back. What components cost (`planned`, `spent`, or the chosen candidate\'s price) adds up to the thread\'s budget. Pass only the fields that change, null to clear one, and `note` to say why. Follow the skippy-space skill.',
     input: {
-      id: z.string().optional().describe("The component's id, from get_project, to change it."),
-      project: projectSlug.optional().describe("Required when adding one."),
+      id: z.string().optional().describe("The component's id, from get_thread, to change it."),
+      thread: threadSlug.optional().describe("Required when adding one."),
       kind: z.enum(COMPONENT_KINDS).optional().describe("Required when adding one. A component keeps its kind."),
       title: z.string().trim().min(1).max(200).optional().describe('Required when adding one. Short and plain: "Dinner on Saturday", "Bed frames", "Where to stay?"'),
       parent: clearable(z.string()).describe("The id of the group, parts list, roster, board or routine it sits under. Null takes it out."),
@@ -260,7 +260,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
     description:
       "Adds something a component is weighing (a product, a restaurant, a flight, a possible answer), or changes one when `id` is given. Say what it is and how it measures up in `details`. The first candidate moves a component from request to exploring. Offering the same title and link again adds nothing. Pass remove: true with an id to take one off. Up to twelve a component.",
     input: {
-      component: z.string().describe("The component's id, from get_project or upsert_component."),
+      component: z.string().describe("The component's id, from get_thread or upsert_component."),
       id: z.string().optional().describe("The candidate's id, to change it or take it off."),
       title: z.string().trim().min(1).max(200).optional().describe("Required when adding one: the name and model, the place, the flight."),
       details: clearable(z.string().max(4000)).describe("Short Markdown: what sets it apart, pros and cons, when it would arrive."),
@@ -274,7 +274,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   upsert_task: {
     title: "Create or update task",
     description:
-      "Creates a task, or updates one when `id` is given. To create, give a title. To update, pass the id and only the fields that change. Send null to clear an optional field. A task can stand alone or belong to a project.",
+      "Creates a task, or updates one when `id` is given. To create, give a title. To update, pass the id and only the fields that change. Send null to clear an optional field. A task can stand alone or belong to a Thread.",
     input: {
       id: z.string().optional().describe("The id of the task to update."),
       title: z.string().optional().describe("Required when creating. Start with a verb."),
@@ -283,9 +283,9 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
         .enum(["todo", "in_progress", "waiting", "done", "cancelled"])
         .optional()
         .describe('Defaults to "todo". Use "waiting" with waitingOn when it depends on someone else.'),
-      project: clearable(projectSlug),
+      thread: clearable(threadSlug),
       area: clearable(z.string().max(60)).describe('The area of life it belongs to, by name, such as "Household". Areas are the owner\'s list: a name that is not on it is refused, and the refusal lists the names.'),
-      phaseId: clearable(z.string()).describe("A phase of the same project, from get_project."),
+      phaseId: clearable(z.string()).describe("A phase of the same Thread, from get_thread."),
       commitment: clearable(z.enum(["must", "want"])).describe('"must" when it has to happen, "want" when it is optional.'),
       dueAt: clearable(when("The deadline.")),
       scheduledFor: clearable(when("When the owner plans to do it.")),
@@ -342,7 +342,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   upsert_knowledge: {
     title: "Save or update knowledge",
     description:
-      'Saves something worth remembering, or updates it when `id` is given. Kinds: "note" (free-form), "link" (a web page; needs a url, and the same url saved twice is one link), "memory" (a fact about the owner or their world), "decision" (what was decided and why), "principle" (a rule the owner works by) and "question" (something still open). Search first so the same thing is not saved twice. Use `about` to tie it to the people, projects or other records it concerns.',
+      'Saves something worth remembering, or updates it when `id` is given. Kinds: "note" (free-form), "link" (a web page; needs a url, and the same url saved twice is one link), "memory" (a fact about the owner or their world), "decision" (what was decided and why), "principle" (a rule the owner works by) and "question" (something still open). Search first so the same thing is not saved twice. Use `about` to tie it to the people, threads or other records it concerns.',
     input: {
       id: z.string().optional().describe("The id of the item to update."),
       kind: z.enum(KNOWLEDGE_KINDS).optional().describe("Required when saving something new."),
@@ -370,7 +370,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   link_entities: {
     title: "Link two records",
     description:
-      'Relates one record to another, read as "from <relation> to": a person works_at a company, a task is blocked_by another task, a note belongs_to a project. Linking the same two records the same way again changes nothing. Pass remove: true to take a link away.',
+      'Relates one record to another, read as "from <relation> to": a person works_at a company, a task is blocked_by another task, a note belongs_to a Thread. Linking the same two records the same way again changes nothing. Pass remove: true to take a link away.',
     input: {
       from: record("The record the link starts from."),
       relation: z.enum(RELATIONS),
@@ -386,7 +386,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   search: {
     title: "Search",
     description:
-      "Finds projects, tasks, people, companies and saved knowledge by the words in them, best match first. Each result has a type and an id; pass them to get_context_bundle to read the record in full. A result of type \"capture\" is something in the inbox that has not been filed yet; read those with list_captures. Search matches words, not meaning, so try the plainest words that would appear in the record.",
+      "Finds Threads, tasks, people, companies and saved knowledge by the words in them, best match first. Each result has a type and an id; pass them to get_context_bundle to read the record in full. A result of type \"capture\" is something in the inbox that has not been filed yet; read those with list_captures. Search matches words, not meaning, so try the plainest words that would appear in the record.",
     input: {
       query: z.string().trim().min(1).max(200).describe("Words to look for."),
       type: z.enum(SEARCHABLE_TYPES).optional().describe("Only this kind of record."),
@@ -397,10 +397,10 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   get_context_bundle: {
     title: "Get context bundle",
     description:
-      "Reads one record together with what surrounds it: the record in full, every record linked to it and how, where it came from, and its last five changes. Use it after search, or before working on something, to see what Skippy already knows. For a project's phases and tasks, use get_project.",
+      "Reads one record together with what surrounds it: the record in full, every record linked to it and how, where it came from, and its last five changes. Use it after search, or before working on something, to see what Skippy already knows. For a Thread's phases and tasks, use get_thread.",
     input: {
       type: z.enum(ENTITY_TYPES),
-      id: z.string().describe("The record's id. For a project, its slug."),
+      id: z.string().describe("The record's id. For a Thread, its slug."),
     },
     kind: "read",
   },
@@ -495,7 +495,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
               title: z.string().max(300).optional().describe("For a task, an event or knowledge. A task's title starts with a verb."),
               description: z.string().max(2000).optional().describe("For a task or an event."),
               dueAt: z.string().optional().describe("For a task with a real deadline. A date like 2026-11-25."),
-              project: z.string().optional().describe("For a task: the slug of the project it belongs to."),
+              thread: z.string().optional().describe("For a task: the slug of the Thread it belongs to."),
               waitingOn: z.string().max(300).optional().describe("For a task the owner is waiting on someone for."),
               startAt: z.string().optional().describe("For an event. A date, a local time or a full ISO time."),
               endAt: z.string().optional().describe("For an event."),
@@ -522,21 +522,21 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   propose_promotion: {
     title: "Propose promotion",
     description:
-      "Only inside a chat in the owner's Skippy OS dashboard, where your instructions give you a chatId. Offers the owner a record to create, shown as a card under your reply that they can edit, accept or ignore. Nothing is created until they accept. Use it whenever something in the conversation should become a task, an event, a project, a note, a person or a recurrence, rather than creating the record yourself. Fill the draft's fields for its kind and leave the rest out.",
+      "Only inside a chat in the owner's Skippy OS dashboard, where your instructions give you a chatId. Offers the owner a record to create, shown as a card under your reply that they can edit, accept or ignore. Nothing is created until they accept. Use it whenever something in the conversation should become a task, an event, a Thread, a note, a person or a recurrence, rather than creating the record yourself. Fill the draft's fields for its kind and leave the rest out.",
     input: {
       chatId: z.string().describe("The id of the dashboard chat you are answering in, from your instructions."),
-      kind: z.enum(["task", "event", "project", "note", "person", "recurrence"]),
+      kind: z.enum(["task", "event", "thread", "note", "person", "recurrence"]),
       draft: z
         .object({
           title: z.string().max(300).optional().describe("For everything but a person. A task's title starts with a verb."),
           description: z.string().max(2000).optional().describe("For a task, an event or a recurrence."),
           dueAt: z.string().optional().describe("For a task with a real deadline: a date like 2026-11-25."),
-          project: z.string().optional().describe("For a task: the slug of an existing project it belongs to. Leave out for a task of a project offered in this same chat; it joins that project when the owner accepts both."),
+          thread: z.string().optional().describe("For a task: the slug of an existing Thread it belongs to. Leave out for a task of a Thread offered in this same chat; it joins that Thread when the owner accepts both."),
           startAt: z.string().optional().describe("For an event: a date, or a local time like 2026-11-25T15:00."),
           endAt: z.string().optional().describe("For an event."),
           location: z.string().max(500).optional().describe("For an event."),
-          summary: z.string().max(1000).optional().describe("For a project: one or two sentences on what it is."),
-          notes: z.string().max(6000).optional().describe("For a project: the idea as worked out in this chat, to seed the project's notes."),
+          summary: z.string().max(1000).optional().describe("For a Thread: one or two sentences on what it is."),
+          notes: z.string().max(6000).optional().describe("For a Thread: the idea as worked out in this chat, to seed the Thread's notes."),
           body: z.string().max(6000).optional().describe("For a note."),
           name: z.string().max(200).optional().describe("For a person."),
           email: z.string().max(320).optional().describe("For a person."),
@@ -640,7 +640,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
   upsert_event: {
     title: "Create or update event",
     description:
-      "Adds an event to the owner's Skippy calendar, or changes one when `id` is given: an appointment, a trip, a call, anything with a time. A start given as a bare date makes an all-day event. To call an event off, set status to \"cancelled\". Events copied from the owner's Google calendar are changed there; here only their project, links and reminder can be set. Use get_agenda first so the same event is not added twice.",
+      "Adds an event to the owner's Skippy calendar, or changes one when `id` is given: an appointment, a trip, a call, anything with a time. A start given as a bare date makes an all-day event. To call an event off, set status to \"cancelled\". Events copied from the owner's Google calendar are changed there; here only their thread, links and reminder can be set. Use get_agenda first so the same event is not added twice.",
     input: {
       id: z.string().optional().describe("The event to change."),
       title: z.string().max(300).optional().describe("Required for a new event."),
@@ -650,9 +650,9 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
       location: clearable(z.string().max(500)).describe('Where it is, with the address when known. The app links it to Google Maps. For travel write "From → To", such as "Home → City Airport"; Home means the owner\'s home address.'),
       description: clearable(z.string().max(4000)),
       status: z.enum(["confirmed", "cancelled"]).optional(),
-      project: clearable(projectSlug),
+      thread: clearable(threadSlug),
       about: z
-        .array(record("A person, project or other record this event concerns."))
+        .array(record("A person, thread or other record this event concerns."))
         .max(10)
         .optional()
         .describe("Links the event to these records."),

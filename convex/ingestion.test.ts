@@ -107,14 +107,14 @@ describe("an ingestion run", () => {
     const since = (await t.run(async (ctx) => (await ctx.db.query("briefings").first())!._creationTime));
     const made = await asClaude<{ task: { id: string } }>(t, "upsert_task", { title: "Buy stamps" });
     await asClaude(t, "complete_task", { id: made.task.id });
-    await asClaude(t, "upsert_project", { slug: "garden", title: "Garden" });
-    await asClaude(t, "record_project_status", { project: "garden", note: "Beds dug." });
+    await asClaude(t, "upsert_thread", { slug: "garden", title: "Garden" });
+    await asClaude(t, "record_thread_status", { thread: "garden", note: "Beds dug." });
 
     const rubric = await asClaude<{ progress: { since: string; items: { what: string; by: string }[] } }>(t, "get_importance_rubric", {});
     expect(rubric.progress.since).toBe(new Date(since).toISOString());
     expect(rubric.progress.items.map((item) => item.what)).toEqual([
       'Status for "Garden": Beds dug.',
-      'Created project "Garden"',
+      'Created Thread "Garden"',
       'Completed task "Buy stamps"',
     ]);
   });

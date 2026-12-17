@@ -8,7 +8,7 @@ import { actor, entityType } from "./schema";
 
 /**
  * Files the owner has put into Skippy. A file belongs to one record (a
- * project, a task, a note, a person…), waits on a capture in the inbox, or
+ * Thread, a task, a note, a person…), waits on a capture in the inbox, or
  * was sent with a chat message.
  * The bytes live in Convex file storage; a row here says what they are.
  *

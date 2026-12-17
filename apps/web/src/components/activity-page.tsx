@@ -120,11 +120,11 @@ function Log() {
                   <p className="line-clamp-5 text-base">{event.summary}</p>
                   <p className="text-sm text-foreground/60">
                     {event.by} · {showTime(event.at)}
-                    {event.project ? (
+                    {event.thread ? (
                       <>
                         {" · "}
-                        <Link href={`/threads/${event.project}`} className="underline underline-offset-2">
-                          {event.project}
+                        <Link href={`/threads/${event.thread}`} className="underline underline-offset-2">
+                          {event.thread}
                         </Link>
                       </>
                     ) : null}

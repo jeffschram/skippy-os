@@ -16,7 +16,7 @@ import { useNow } from "./use-now";
  * A day as a column of cards, for Home's Today and Upcoming and the Agenda.
  * Each card has its time inside on the left ("9:30 AM", "All day", "Due
  * today"), the title and a line under it, and a round tick on the right. The
- * thing's icon sits outside the card in its project's colour, level with the
+ * thing's icon sits outside the card in its Thread's colour, level with the
  * title, and a dotted line joins the icons down the day.
  */
 
@@ -77,7 +77,7 @@ function EventEntry({ event }: { event: EventItem }) {
   const state = useEventDone(event);
   return (
     <Row
-      icon={<ItemIcon kind="event" title={event.title} location={event.location} work={event.work} size="mark" tone={toneOf(event.project)} />}
+      icon={<ItemIcon kind="event" title={event.title} location={event.location} work={event.work} size="mark" tone={toneOf(event.thread)} />}
       when={event.allDay ? "All day" : showClock(event.start.time)}
       title={event.title}
       href={`?item=event:${event.id}`}
@@ -87,12 +87,12 @@ function EventEntry({ event }: { event: EventItem }) {
       onToggle={state.toggle}
       error={state.error}
     >
-      {[event.allDay ? (event.end && event.end.date !== event.start.date ? eventTime(event) : undefined) : eventTime(event), event.project]
+      {[event.allDay ? (event.end && event.end.date !== event.start.date ? eventTime(event) : undefined) : eventTime(event), event.thread]
         .filter(Boolean)
         .join(" · ")}
       {event.location ? (
         <>
-          {event.project || !event.allDay ? " · " : null}
+          {event.thread || !event.allDay ? " · " : null}
           <PlaceLink location={event.location} />
         </>
       ) : null}
@@ -120,11 +120,11 @@ function TaskEntry({ task, today }: { task: Task; today: string }) {
     task.status === "in_progress" ? "in progress" : undefined,
     task.status === "waiting" ? `waiting${task.waitingOn ? ` on ${task.waitingOn}` : ""}` : undefined,
     task.commitment === "want" ? "optional" : undefined,
-    !task.project ? task.area : undefined,
+    !task.thread ? task.area : undefined,
   ].filter(Boolean);
   return (
     <Row
-      icon={<ItemIcon kind="task" title={task.title} location={task.location} size="mark" tone={toneOf(task.project ?? task.area)} />}
+      icon={<ItemIcon kind="task" title={task.title} location={task.location} size="mark" tone={toneOf(task.thread ?? task.area)} />}
       when={when}
       title={task.title}
       href={`?task=${task.id}`}
@@ -133,16 +133,16 @@ function TaskEntry({ task, today }: { task: Task; today: string }) {
       onToggle={toggle}
       error={error}
     >
-      {task.project ? (
-        <Link href={`/threads/${task.project}`} className="hover:underline">
-          {task.project}
+      {task.thread ? (
+        <Link href={`/threads/${task.thread}`} className="hover:underline">
+          {task.thread}
         </Link>
       ) : null}
-      {task.project && details.length > 0 ? " · " : null}
+      {task.thread && details.length > 0 ? " · " : null}
       {details.join(" · ")}
       {task.location ? (
         <>
-          {task.project || details.length > 0 ? " · " : null}
+          {task.thread || details.length > 0 ? " · " : null}
           <PlaceLink location={task.location} />
         </>
       ) : null}

@@ -6,9 +6,9 @@ export function chatHref(id: string): string {
   return `/chat/${encodeURIComponent(id)}`;
 }
 
-/** Where a record opens: a project has its page, a task its own details, and the rest open in the details window. */
+/** Where a record opens: a Thread has its page, a task its own details, and the rest open in the details window. */
 export function itemHref(type: string, id: string): string | undefined {
-  if (type === "project") return `/threads/${id}`;
+  if (type === "thread") return `/threads/${id}`;
   if (type === "task") return `?task=${id}`;
   if ((ITEM_TYPES as readonly string[]).includes(type)) return `?item=${type}:${id}`;
   return undefined;

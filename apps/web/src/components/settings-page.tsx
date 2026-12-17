@@ -10,7 +10,7 @@ import { button, Panel, problem, Quiet, showDay, showTime } from "./parts";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
-/** The owner-wide settings: the time zone dates are read in, the home address directions start from, and when a quiet project is flagged. */
+/** The owner-wide settings: the time zone dates are read in, the home address directions start from, and when a quiet Thread is flagged. */
 
 const field = "rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
@@ -115,7 +115,7 @@ function Form({ settings }: { settings: { timeZone: string; stalenessDays: numbe
         </span>
       </label>
       <label className="block text-sm">
-        Flag an active project as stale after
+        Flag an active Thread as stale after
         <span className="mt-1 flex items-center gap-2">
           <input
             type="number"

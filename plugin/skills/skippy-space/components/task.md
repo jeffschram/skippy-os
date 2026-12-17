@@ -7,7 +7,7 @@ description: 'Doing: how to keep a task, a plain thing to do, and a reminder, wh
 
 A task is a plain thing to do. Give it a date and a time and it is a reminder: "remind me to call the vet tomorrow at 9".
 
-**Kept as:** a task, not a component: `upsert_task` with `project` set to the Thread's slug. It then shows on Today and in the owner's lists as well as on the Thread.
+**Kept as:** a task, not a component: `upsert_task` with `thread` set to the Thread's slug. It then shows on Today and in the owner's lists as well as on the Thread.
 
 ## Use it when
 

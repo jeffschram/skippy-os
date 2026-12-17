@@ -4,19 +4,19 @@ Two jobs that catch what a busy week hides. Both run a Claude Code session from 
 
 ## The nightly sweep
 
-Sessions that work on a code project are meant to report their status to Skippy OS. When one does not, the dashboard goes quiet although work was done.
+Sessions that work on a code Thread are meant to report their status to Skippy OS. When one does not, the dashboard goes quiet although work was done.
 
-At 3:30 each morning `tools/schedule/sweep.mjs` looks at every active code project that has a code folder. It reads the commits in that folder, on any branch. If there are commits newer than the project's last status report, it has a session write the report that was missed, from the commit messages alone, and the report is marked "from the nightly sweep, written from commits" on the project's page.
+At 3:30 each morning `tools/schedule/sweep.mjs` looks at every active code Thread that has a code folder. It reads the commits in that folder, on any branch. If there are commits newer than the Thread's last status report, it has a session write the report that was missed, from the commit messages alone, and the report is marked "from the nightly sweep, written from commits" on the Thread's page.
 
-A project is never reported twice for the same commits: once the report is written it is newer than they are, and each project keeps the time it was swept up to.
+A Thread is never reported twice for the same commits: once the report is written it is newer than they are, and each Thread keeps the time it was swept up to.
 
-The sweep's session can read one project and record one status report. It cannot change tasks, set a project's health, or read files.
+The sweep's session can read one Thread and record one status report. It cannot change tasks, set a Thread's health, or read files.
 
-It covers code projects only. A general project has no commits to read, so it relies on the status skill and on the stale flag.
+It covers code Threads only. A general Thread has no commits to read, so it relies on the status skill and on the stale flag.
 
 ## The weekly review
 
-At 6pm each Sunday `tools/schedule/review.mjs` has a session read the week in Skippy OS (projects, what changed, what is overdue or waiting, the next seven days, your goals) and write you about 300 words: what moved, what has gone quiet with a question about each, what is overdue or waiting, what is coming, and how each goal stands.
+At 6pm each Sunday `tools/schedule/review.mjs` has a session read the week in Skippy OS (Threads, what changed, what is overdue or waiting, the next seven days, your goals) and write you about 300 words: what moved, what has gone quiet with a question about each, what is overdue or waiting, what is coming, and how each goal stands.
 
 The review is kept for a week under the briefing on Home, and your phone is told when it is ready. Its session reads, and saves the review; it changes nothing else.
 

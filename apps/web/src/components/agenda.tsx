@@ -20,8 +20,8 @@ import { Loading } from "./loading-screen";
  * is still running is shown under today.
  *
  * Three views: Schedule (all of it), Tasks only, and Board (open tasks in
- * columns by status). A project can be picked to narrow any of them. The
- * choice of view and project is remembered in this browser.
+ * columns by status). A Thread can be picked to narrow any of them. The
+ * choice of view and Thread is remembered in this browser.
  */
 
 const VIEWS = [
@@ -30,7 +30,7 @@ const VIEWS = [
   { key: "board", label: "Board" },
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
-const NO_PROJECT = "(none)";
+const NO_THREAD = "(none)";
 const NO_AREA = "(none)";
 
 /** A choice kept in this browser. It is a convenience: the page works the same without it. */
@@ -76,27 +76,27 @@ function Days() {
   const all = useQuery(api.viewer.openTasks, { now });
   const whole = useQuery(api.viewer.calendar, { now });
   const [storedView, setView] = useRemembered<View>("skippy.agenda.view", "schedule");
-  const [project, setProject] = useRemembered<string>("skippy.agenda.project", "");
+  const [thread, setThread] = useRemembered<string>("skippy.agenda.thread", "");
   const [area, setArea] = useRemembered<string>("skippy.agenda.area", "");
   if (all === undefined || whole === undefined) return <Loading />;
   const view = VIEWS.some((item) => item.key === storedView) ? storedView : "schedule";
   const today = all.today;
 
-  // The projects that have something open, for the filter.
-  const projects = [...new Set(all.tasks.map((task) => task.project).filter((slug): slug is string => Boolean(slug)))].sort();
-  const chosen = project === NO_PROJECT || projects.includes(project) ? project : "";
-  const inProject = (slug: string | undefined) => chosen === "" || (chosen === NO_PROJECT ? !slug : slug === chosen);
+  // The Threads that have something open, for the filter.
+  const threads = [...new Set(all.tasks.map((task) => task.thread).filter((slug): slug is string => Boolean(slug)))].sort();
+  const chosen = thread === NO_THREAD || threads.includes(thread) ? thread : "";
+  const inThread = (slug: string | undefined) => chosen === "" || (chosen === NO_THREAD ? !slug : slug === chosen);
   // The areas that have something in them, for the second filter.
   const areas = [...new Set([...all.tasks, ...whole.recurrences].map((item) => item.area).filter((name): name is string => Boolean(name)))].sort();
   const chosenArea = area === NO_AREA || areas.includes(area) ? area : "";
   const inArea = (name: string | undefined) => chosenArea === "" || (chosenArea === NO_AREA ? !name : name === chosenArea);
-  const data = { ...all, tasks: all.tasks.filter((task) => inProject(task.project) && inArea(task.area)) };
-  // Recurrences belong to no project, so they show only when no project is picked.
+  const data = { ...all, tasks: all.tasks.filter((task) => inThread(task.thread) && inArea(task.area)) };
+  // Recurrences belong to no Thread, so they show only when no Thread is picked.
   // Events have no area, so they show only when no area is picked.
   const withCalendar = view === "schedule";
   const calendar = {
-    events: withCalendar && chosenArea === "" ? whole.events.filter((event) => inProject(event.project)) : [],
-    recurrences: withCalendar && (chosen === "" || chosen === NO_PROJECT) ? whole.recurrences.filter((item) => inArea(item.area)) : [],
+    events: withCalendar && chosenArea === "" ? whole.events.filter((event) => inThread(event.thread)) : [],
+    recurrences: withCalendar && (chosen === "" || chosen === NO_THREAD) ? whole.recurrences.filter((item) => inArea(item.area)) : [],
   };
 
   const days = new Map<string, Day>();
@@ -152,13 +152,13 @@ function Days() {
         </div>
         <select
           value={chosen}
-          onChange={(event) => setProject(event.target.value)}
-          aria-label="Project"
+          onChange={(event) => setThread(event.target.value)}
+          aria-label="Thread"
           className="ml-auto rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm"
         >
-          <option value="">All projects</option>
-          <option value={NO_PROJECT}>No project</option>
-          {projects.map((slug) => (
+          <option value="">All threads</option>
+          <option value={NO_THREAD}>No thread</option>
+          {threads.map((slug) => (
             <option key={slug} value={slug}>
               {slug}
             </option>
@@ -251,7 +251,7 @@ function Board({ tasks }: { tasks: Task[] }) {
                     </Link>
                     <p className="mt-1 text-xs text-foreground/60">
                       {[
-                        task.project,
+                        task.thread,
                         task.due ? `due ${showDay(task.due.date)}` : task.scheduledFor ? `planned ${showDay(task.scheduledFor.date)}` : undefined,
                         task.status === "waiting" && task.waitingOn ? `on ${task.waitingOn}` : undefined,
                         task.commitment === "want" ? "optional" : undefined,

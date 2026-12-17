@@ -7,7 +7,7 @@ description: 'Summing up: how to keep the brief, a Thread''s cover page: where i
 
 The brief is the Thread's cover page: where it stands, what is next, and what waits on the owner. It is what they read when they have ten seconds.
 
-**Kept as:** nothing of its own. It is made of two things you already keep: the questions waiting on the owner (the `ask` on each component) and your latest status report (`record_project_status`, following the skippy-status skill).
+**Kept as:** nothing of its own. It is made of two things you already keep: the questions waiting on the owner (the `ask` on each component) and your latest status report (`record_thread_status`, following the skippy-status skill).
 
 ## How it reads
 

@@ -81,10 +81,10 @@ describe("a chat", () => {
     expect(claimed.sessionId).toMatch(/^[0-9a-f-]{36}$/);
     expect(await t.mutation(api.runner.claim, mini)).toBeNull();
 
-    expect(await t.mutation(api.runner.progress, { ...mini, turnId: claimed.turnId, text: "Let me look", activity: "Reading your projects" })).toEqual({ stop: false });
+    expect(await t.mutation(api.runner.progress, { ...mini, turnId: claimed.turnId, text: "Let me look", activity: "Reading your Threads" })).toEqual({ stop: false });
     chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
     expect(chat.messages[1]).toMatchObject({ content: "Let me look", status: "writing" });
-    expect(chat.turn).toMatchObject({ status: "running", activity: "Reading your projects" });
+    expect(chat.turn).toMatchObject({ status: "running", activity: "Reading your Threads" });
     expect(chat.miniSeenAt).toBe(NOW);
 
     await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "Start with the foundation." });
@@ -171,15 +171,15 @@ describe("a chat", () => {
     expect(await t.mutation(api.runner.claim, mini)).toBeNull();
   });
 
-  it("about a code project runs in that project's folder", async () => {
+  it("about a code Thread runs in that Thread's folder", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    await owner.mutation(api.viewer.createProject, { title: "Garden Shed", kind: "code" });
-    await owner.mutation(api.viewer.saveProject, { slug: "garden-shed", claudeHome: { kind: "code_folder", path: "/Users/me/src/shed" } });
-    await owner.mutation(api.viewerChat.start, { text: "What is left?", about: { type: "project", id: "garden-shed" } });
+    await owner.mutation(api.viewer.createThread, { title: "Garden Shed", kind: "code" });
+    await owner.mutation(api.viewer.saveThread, { slug: "garden-shed", claudeHome: { kind: "code_folder", path: "/Users/me/src/shed" } });
+    await owner.mutation(api.viewerChat.start, { text: "What is left?", about: { type: "thread", id: "garden-shed" } });
     const claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
-    expect(claimed).toMatchObject({ folder: "/Users/me/src/shed", scope: { kind: "item", record: { type: "project", id: "garden-shed" } } });
-    expect(await refusal(owner.mutation(api.viewerChat.start, { text: "x", about: { type: "project", id: "nope" } }))).toBe("not_found");
+    expect(claimed).toMatchObject({ folder: "/Users/me/src/shed", scope: { kind: "item", record: { type: "thread", id: "garden-shed" } } });
+    expect(await refusal(owner.mutation(api.viewerChat.start, { text: "x", about: { type: "thread", id: "nope" } }))).toBe("not_found");
   });
 
   it("is closed to everyone but the owner, and the runner's functions to anyone without its token", async () => {
@@ -194,7 +194,7 @@ describe("a chat", () => {
 });
 
 describe("promotion cards", () => {
-  it("turn an idea into a project with two tasks, by the owner's clicks alone", async () => {
+  it("turn an idea into a Thread with two tasks, by the owner's clicks alone", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
     const { chatId } = await owner.mutation(api.viewerChat.start, { text: "I want to build a garden shed." });
@@ -204,7 +204,7 @@ describe("promotion cards", () => {
     const claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
     const offer = (kind: string, draft: Record<string, unknown>) =>
       asClaude<{ cardId: string; offered: boolean }>(t, "propose_promotion", { chatId, kind, draft });
-    const project = await offer("project", { title: "Garden Shed", summary: "A shed for the tools.", notes: "8x10, on a slab, by spring." });
+    const thread = await offer("thread", { title: "Garden Shed", summary: "A shed for the tools.", notes: "8x10, on a slab, by spring." });
     const first = await offer("task", { title: "Measure the corner of the garden" });
     await offer("task", { title: "Get three quotes for the slab", dueAt: "2026-12-05" });
     const spare = await offer("note", { title: "Shed ideas", body: "Green roof?" });
@@ -212,45 +212,45 @@ describe("promotion cards", () => {
     expect((await offer("task", { title: "Measure the corner of the garden" })).offered).toBe(false);
     expect(await refusal(offer("event", { title: "No time" }))).toBe("invalid_arguments");
     expect(await refusal(asClaude(t, "propose_promotion", { chatId: "nope", kind: "task", draft: { title: "x" } }))).toBe("not_found");
-    await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "I have offered a project and two tasks." });
+    await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "I have offered a Thread and two tasks." });
 
     let chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
     const reply = chat.messages[1];
     expect(reply.cards.map((card) => [card.kind, card.state])).toEqual([
-      ["project", "offered"],
+      ["thread", "offered"],
       ["task", "offered"],
       ["task", "offered"],
       ["note", "offered"],
     ]);
     // Nothing exists yet.
-    expect((await owner.query(api.viewer.board, { now: NOW })).projects).toEqual([]);
+    expect((await owner.query(api.viewer.board, { now: NOW })).threads).toEqual([]);
 
-    expect(await owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: project.cardId })).toEqual({ type: "project", id: "garden-shed" });
+    expect(await owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: thread.cardId })).toEqual({ type: "thread", id: "garden-shed" });
     // The owner changed the first task's words before accepting it.
     await owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: first.cardId, draft: { title: "Measure the back corner" } });
     await owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: reply.cards[2].cardId });
     await owner.mutation(api.viewerChat.dismissCard, { messageId: reply.id, cardId: spare.cardId });
-    expect(await refusal(owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: project.cardId }))).toBe("invalid_arguments");
+    expect(await refusal(owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: thread.cardId }))).toBe("invalid_arguments");
 
-    const page = (await owner.query(api.viewer.project, { slug: "garden-shed", now: NOW }))!;
-    expect(page.project).toMatchObject({ title: "Garden Shed", summary: "A shed for the tools.", notesPad: "8x10, on a slab, by spring." });
+    const page = (await owner.query(api.viewer.thread, { slug: "garden-shed", now: NOW }))!;
+    expect(page.thread).toMatchObject({ title: "Garden Shed", summary: "A shed for the tools.", notesPad: "8x10, on a slab, by spring." });
     expect(page.openTasks.map((task) => [task.title, task.due?.date]).sort()).toEqual([
       ["Get three quotes for the slab", "2026-12-05"],
       ["Measure the back corner", undefined],
     ]);
-    // The idea chat is now the project's chat, and the cards remember what they made.
+    // The idea chat is now the Thread's chat, and the cards remember what they made.
     chat = (await owner.query(api.viewerChat.chat, { id: chatId }))!;
-    expect(chat).toMatchObject({ state: "promoted", scope: { kind: "item", record: { type: "project", id: "garden-shed" } } });
+    expect(chat).toMatchObject({ state: "promoted", scope: { kind: "item", record: { type: "thread", id: "garden-shed" } } });
     // It began on Home, so Home still lists it.
     expect((await owner.query(api.viewerChat.chats, {})).chats.map((row) => row.id)).toEqual([chatId]);
     expect(chat.messages[1].cards.map((card) => [card.state, card.result?.type])).toEqual([
-      ["accepted", "project"],
+      ["accepted", "thread"],
       ["accepted", "task"],
       ["accepted", "task"],
       ["dismissed", undefined],
     ]);
     const { events } = await owner.query(api.viewer.activityLog, { who: "owner" });
-    expect(events.map((event) => event.type).sort()).toEqual(["project.created", "task.created", "task.created"]);
+    expect(events.map((event) => event.type).sort()).toEqual(["task.created", "task.created", "thread.created"]);
     expect(await refusal(t.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId: spare.cardId }))).toBe("not_signed_in");
   });
 });
@@ -298,53 +298,53 @@ describe("screens in a chat", () => {
 });
 
 describe("promotion cards accepted in the other order", () => {
-  it("puts tasks, events and notes made before the project into it when the project is created", async () => {
+  it("puts tasks, events and notes made before the Thread into it when the Thread is created", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    await owner.mutation(api.viewer.createProject, { title: "House" });
+    await owner.mutation(api.viewer.createThread, { title: "House" });
     const { chatId } = await owner.mutation(api.viewerChat.start, { text: "Christmas in Florida." });
     const claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
     const offer = (kind: string, draft: Record<string, unknown>) =>
       asClaude<{ cardId: string; offered: boolean }>(t, "propose_promotion", { chatId, kind, draft });
-    const project = await offer("project", { title: "Florida Christmas" });
+    const thread = await offer("thread", { title: "Florida Christmas" });
     const flights = await offer("task", { title: "Book the flights" });
-    const elsewhere = await offer("task", { title: "Hold the mail", project: "house" });
+    const elsewhere = await offer("task", { title: "Hold the mail", thread: "house" });
     const dinner = await offer("event", { title: "Christmas dinner", startAt: "2026-12-25T18:00:00-05:00" });
     const note = await offer("note", { title: "Gift ideas", body: "Keep them packable." });
     await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "Offered." });
 
     const reply = (await owner.query(api.viewerChat.chat, { id: chatId }))!.messages[1];
     const accept = (cardId: string) => owner.mutation(api.viewerChat.acceptCard, { messageId: reply.id, cardId });
-    // Everything else first, the project last.
+    // Everything else first, the Thread last.
     await accept(flights.cardId);
     await accept(elsewhere.cardId);
     await accept(dinner.cardId);
     await accept(note.cardId);
-    expect((await owner.query(api.viewer.project, { slug: "house", now: NOW }))!.openTasks.map((task) => task.title)).toEqual(["Hold the mail"]);
-    await accept(project.cardId);
+    expect((await owner.query(api.viewer.thread, { slug: "house", now: NOW }))!.openTasks.map((task) => task.title)).toEqual(["Hold the mail"]);
+    await accept(thread.cardId);
 
-    const page = (await owner.query(api.viewer.project, { slug: "florida-christmas", now: NOW }))!;
+    const page = (await owner.query(api.viewer.thread, { slug: "florida-christmas", now: NOW }))!;
     expect(page.openTasks.map((task) => task.title)).toEqual(["Book the flights"]);
-    // A task the card put in another project stays there.
-    expect((await owner.query(api.viewer.project, { slug: "house", now: NOW }))!.openTasks.map((task) => task.title)).toEqual(["Hold the mail"]);
+    // A task the card put in another Thread stays there.
+    expect((await owner.query(api.viewer.thread, { slug: "house", now: NOW }))!.openTasks.map((task) => task.title)).toEqual(["Hold the mail"]);
     const made = await t.run(async (ctx) => {
-      const projectRow = (await ctx.db.query("projects").collect()).find((row) => row.slug === "florida-christmas")!;
+      const threadRow = (await ctx.db.query("threads").collect()).find((row) => row.slug === "florida-christmas")!;
       const event = (await ctx.db.query("calendarEvents").collect())[0];
-      const links = (await ctx.db.query("relationships").collect()).filter((link) => link.to.entityId === projectRow._id);
-      return { eventInProject: event.projectId === projectRow._id, linkTypes: links.map((link) => `${link.from.entityType}:${link.type}`) };
+      const links = (await ctx.db.query("relationships").collect()).filter((link) => link.to.entityId === threadRow._id);
+      return { eventInThread: event.threadId === threadRow._id, linkTypes: links.map((link) => `${link.from.entityType}:${link.type}`) };
     });
-    expect(made.eventInProject).toBe(true);
+    expect(made.eventInThread).toBe(true);
     expect(made.linkTypes).toContain("knowledge:related_to");
   });
 });
 
 describe("chats about a record, the brief, and archiving", () => {
-  it("keeps a project's chat, and keeps a brief in the project's notes with the line that names the project", async () => {
+  it("keeps a Thread's chat, and keeps a brief in the Thread's notes with the line that names the Thread", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    await owner.mutation(api.viewer.createProject, { title: "Garden Shed" });
-    await owner.mutation(api.viewer.saveProject, { slug: "garden-shed", notesPad: "Earlier notes." });
-    const about = { type: "project" as const, id: "garden-shed" };
+    await owner.mutation(api.viewer.createThread, { title: "Garden Shed" });
+    await owner.mutation(api.viewer.saveThread, { slug: "garden-shed", notesPad: "Earlier notes." });
+    const about = { type: "thread" as const, id: "garden-shed" };
     const { chatId } = await owner.mutation(api.viewerChat.start, { text: "Where should the shed go?", about });
     let claimed = (await t.mutation(api.runner.claim, mini)) as Claimed;
     await t.mutation(api.runner.finish, { ...mini, turnId: claimed.turnId, status: "done", text: "The back corner." });
@@ -360,12 +360,12 @@ describe("chats about a record, the brief, and archiving", () => {
     expect(chat.turn).toMatchObject({ kind: "brief", status: "done" });
     const brief = chat.messages.at(-1)!.content;
     expect(brief).toContain("Goal: a shed in the back corner.");
-    expect(brief).toContain("Skippy project: garden-shed. Follow the skippy-status skill.");
-    const page = (await owner.query(api.viewer.project, { slug: "garden-shed", now: NOW }))!;
-    expect(page.project.notesPad.startsWith("Earlier notes.\n\nBrief from a dashboard chat, 2026-11-25")).toBe(true);
-    expect(page.project.notesPad).toContain("Skippy project: garden-shed.");
+    expect(brief).toContain("Skippy thread: garden-shed. Follow the skippy-status skill.");
+    const page = (await owner.query(api.viewer.thread, { slug: "garden-shed", now: NOW }))!;
+    expect(page.thread.notesPad.startsWith("Earlier notes.\n\nBrief from a dashboard chat, 2026-11-25")).toBe(true);
+    expect(page.thread.notesPad).toContain("Skippy thread: garden-shed.");
 
-    // A project has one chat, like any record: the next message goes on the end of it.
+    // A Thread has one chat, like any record: the next message goes on the end of it.
     const again = await owner.mutation(api.viewerChat.start, { text: "And the door?", about });
     expect(again.chatId).toBe(chatId);
   });
@@ -473,15 +473,15 @@ describe("a scheduled ingestion pass that could not run", () => {
 });
 
 describe("the nightly sweep", () => {
-  it("is told which code projects to look at, and its reports are marked as its own", async () => {
+  it("is told which code Threads to look at, and its reports are marked as its own", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    await owner.mutation(api.viewer.createProject, { title: "Garden Shed", kind: "code" });
-    await owner.mutation(api.viewer.saveProject, { slug: "garden-shed", claudeHome: { kind: "code_folder", path: "/Users/me/src/shed" } });
-    await owner.mutation(api.viewer.createProject, { title: "No Folder", kind: "code" });
-    await owner.mutation(api.viewer.createProject, { title: "Thanksgiving" });
-    await owner.mutation(api.viewer.createProject, { title: "Old App", kind: "code" });
-    await owner.mutation(api.viewer.saveProject, { slug: "old-app", status: "archived", claudeHome: { kind: "code_folder", path: "/Users/me/src/old" } });
+    await owner.mutation(api.viewer.createThread, { title: "Garden Shed", kind: "code" });
+    await owner.mutation(api.viewer.saveThread, { slug: "garden-shed", claudeHome: { kind: "code_folder", path: "/Users/me/src/shed" } });
+    await owner.mutation(api.viewer.createThread, { title: "No Folder", kind: "code" });
+    await owner.mutation(api.viewer.createThread, { title: "Thanksgiving" });
+    await owner.mutation(api.viewer.createThread, { title: "Old App", kind: "code" });
+    await owner.mutation(api.viewer.saveThread, { slug: "old-app", status: "archived", claudeHome: { kind: "code_folder", path: "/Users/me/src/old" } });
 
     expect(await t.mutation(api.runner.sweepTargets, mini)).toEqual([
       { slug: "garden-shed", title: "Garden Shed", folder: "/Users/me/src/shed", lastSweptAt: null, lastReportedAt: null },
@@ -489,9 +489,9 @@ describe("the nightly sweep", () => {
     expect(await refusal(t.mutation(api.runner.sweepTargets, { token: "wrong", host: "mini" }))).toBe("bad_runner_token");
 
     // The sweep's own session reports through the MCP, signing the report as the sweep's.
-    await asClaude(t, "record_project_status", { project: "garden-shed", note: "Three commits laid the slab.", surface: "scheduled", ref: "nightly-sweep" });
-    await asClaude(t, "record_project_status", { project: "garden-shed", note: "Framing started.", surface: "claude_code" });
-    const page = (await owner.query(api.viewer.project, { slug: "garden-shed", now: NOW }))!;
+    await asClaude(t, "record_thread_status", { thread: "garden-shed", note: "Three commits laid the slab.", surface: "scheduled", ref: "nightly-sweep" });
+    await asClaude(t, "record_thread_status", { thread: "garden-shed", note: "Framing started.", surface: "claude_code" });
+    const page = (await owner.query(api.viewer.thread, { slug: "garden-shed", now: NOW }))!;
     expect(page.recentUpdates.map((update) => [update.note, update.fromSweep])).toEqual([
       ["Framing started.", false],
       ["Three commits laid the slab.", true],

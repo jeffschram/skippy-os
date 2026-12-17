@@ -56,33 +56,33 @@ describe("files on a record", () => {
   it("are added and opened by the owner, described to Claude, and deleted with their bytes", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    await owner.mutation(api.viewer.createProject, { title: "Garden Shed" });
+    await owner.mutation(api.viewer.createThread, { title: "Garden Shed" });
     const storageId = await upload(t, "the plan");
     const added = await owner.mutation(api.viewer.addFile, {
       storageId,
       fileName: "plan.txt",
       note: "From the builder",
-      to: { type: "project", id: "garden-shed" },
+      to: { type: "thread", id: "garden-shed" },
     });
 
-    const { files } = await owner.query(api.viewer.files, { type: "project", id: "garden-shed" });
+    const { files } = await owner.query(api.viewer.files, { type: "thread", id: "garden-shed" });
     expect(files).toEqual([
       expect.objectContaining({ fileName: "plan.txt", contentType: "text/plain", sizeBytes: 8, note: "From the builder", addedBy: "You" }),
     ]);
     expect(files[0].url).toEqual(expect.any(String));
 
     // Claude learns the file is there, and gets no way to fetch it.
-    const project = await asClaude<{ files: Record<string, unknown>[] }>(t, "get_project", { project: "garden-shed" });
-    expect(project.files).toEqual([expect.objectContaining({ fileName: "plan.txt", sizeBytes: 8 })]);
-    expect(project.files[0]).not.toHaveProperty("url");
-    expect(project.files[0]).not.toHaveProperty("storageId");
+    const thread = await asClaude<{ files: Record<string, unknown>[] }>(t, "get_thread", { thread: "garden-shed" });
+    expect(thread.files).toEqual([expect.objectContaining({ fileName: "plan.txt", sizeBytes: 8 })]);
+    expect(thread.files[0]).not.toHaveProperty("url");
+    expect(thread.files[0]).not.toHaveProperty("storageId");
 
     expect(await refusal(t.mutation(api.viewer.removeFile, { id: added.id }))).toBe("not_signed_in");
     await owner.mutation(api.viewer.removeFile, { id: added.id });
-    expect((await owner.query(api.viewer.files, { type: "project", id: "garden-shed" })).files).toEqual([]);
+    expect((await owner.query(api.viewer.files, { type: "thread", id: "garden-shed" })).files).toEqual([]);
     expect(await stored(t, storageId)).toBe(false);
     const { events } = await owner.query(api.viewer.activityLog, {});
-    expect(events.map((event) => event.type)).toEqual(["file.removed", "file.added", "project.created"]);
+    expect(events.map((event) => event.type)).toEqual(["file.removed", "file.added", "thread.created"]);
   });
 
   it("go when the record they are on is deleted, and are closed to everyone else", async () => {
@@ -90,12 +90,12 @@ describe("files on a record", () => {
     const owner = t.withIdentity({ subject: OWNER });
     const storageId = await upload(t);
     expect(await refusal(t.mutation(api.viewer.uploadUrl, {}))).toBe("not_signed_in");
-    expect(await refusal(t.query(api.viewer.files, { type: "project", id: "x" }))).toBe("not_signed_in");
+    expect(await refusal(t.query(api.viewer.files, { type: "thread", id: "x" }))).toBe("not_signed_in");
     expect(
-      await refusal(t.mutation(api.viewer.addFile, { storageId, fileName: "x.txt", to: { type: "project", id: "x" } })),
+      await refusal(t.mutation(api.viewer.addFile, { storageId, fileName: "x.txt", to: { type: "thread", id: "x" } })),
     ).toBe("not_signed_in");
     expect(
-      await refusal(owner.mutation(api.viewer.addFile, { storageId, fileName: "x.txt", to: { type: "project", id: "nope" } })),
+      await refusal(owner.mutation(api.viewer.addFile, { storageId, fileName: "x.txt", to: { type: "thread", id: "nope" } })),
     ).toBe("not_found");
 
     await owner.mutation(api.viewer.saveTask, { title: "Scan the receipt" });

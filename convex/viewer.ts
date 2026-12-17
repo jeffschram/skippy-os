@@ -14,7 +14,7 @@ import { notify } from "./push";
 import { remindArg } from "./reminders";
 import { findEntity } from "./lib/entities";
 import { waitingOnOwner } from "./components";
-import { listProjects, plansDueSoon, projectBoard, readProject } from "./projects";
+import { listThreads, plansDueSoon, threadBoard, readThread } from "./threads";
 import { readToday, recentActivity } from "./read";
 import {
   captureIntent,
@@ -26,10 +26,10 @@ import {
   phaseStatus,
   componentKind,
   componentState,
-  projectFinish,
-  projectHealth,
-  projectKindSent,
-  projectStatus,
+  threadFinish,
+  threadHealth,
+  threadKindSent,
+  threadStatus,
   recurrenceRule,
   recurrenceStatus,
   taskStatus,
@@ -114,8 +114,8 @@ const DAY = 24 * 60 * 60_000;
 /**
  * The top of Home: what needs the owner. First what a pass or a chat flagged,
  * each with links back to where it came from; then every component that is
- * waiting on them, with its question; then a project that is blocked
- * or at risk, one line for the projects gone quiet, a pass that failed and the
+ * waiting on them, with its question; then a Thread that is blocked
+ * or at risk, one line for the Threads gone quiet, a pass that failed and the
  * mini not answering.
  */
 export const needsYou = query({
@@ -126,32 +126,32 @@ export const needsYou = query({
       | ({ kind: "flag" } & Awaited<ReturnType<typeof openFlags>>[number])
       | ({ kind: "component"; componentKind: Doc<"components">["kind"] } & Omit<Awaited<ReturnType<typeof waitingOnOwner>>[number], "kind">)
       | { kind: "plan_due"; slug: string; title: string; date: string; open: number }
-      | { kind: "project_health"; slug: string; title: string; health: "blocked" | "at_risk"; note?: string; since?: string }
-      | { kind: "projects_quiet"; count: number; titles: string[] }
+      | { kind: "thread_health"; slug: string; title: string; health: "blocked" | "at_risk"; note?: string; since?: string }
+      | { kind: "threads_quiet"; count: number; titles: string[] }
       | { kind: "pass_failed"; pass?: string; at: string; note?: string }
       | { kind: "mini_away"; since: string };
     const items: Item[] = (await openFlags(ctx, args.now)).map((flag) => ({ kind: "flag" as const, ...flag }));
     // A component that asks the owner something, or has a shortlist or a draft ready for them.
     for (const { kind, ...waiting } of await waitingOnOwner(ctx)) items.push({ kind: "component", componentKind: kind, ...waiting });
-    // A project close to its fixed date with things still to arrange.
+    // A Thread close to its fixed date with things still to arrange.
     for (const plan of await plansDueSoon(ctx, args.now)) items.push({ kind: "plan_due", ...plan });
-    const { projects: active } = await listProjects(ctx, { status: "active", now: args.now });
-    const troubled = active.filter((project) => project.health === "blocked" || project.health === "at_risk");
+    const { threads: active } = await listThreads(ctx, { status: "active", now: args.now });
+    const troubled = active.filter((thread) => thread.health === "blocked" || thread.health === "at_risk");
     // Blocked first, then at risk.
     troubled.sort((a, b) => (a.health === "blocked" ? 0 : 1) - (b.health === "blocked" ? 0 : 1));
-    for (const project of troubled) {
+    for (const thread of troubled) {
       items.push({
-        kind: "project_health",
-        slug: project.slug,
-        title: project.title,
-        health: project.health as "blocked" | "at_risk",
-        ...(project.statusNote ? { note: project.statusNote } : {}),
-        ...(project.statusUpdatedAt ? { since: project.statusUpdatedAt } : {}),
+        kind: "thread_health",
+        slug: thread.slug,
+        title: thread.title,
+        health: thread.health as "blocked" | "at_risk",
+        ...(thread.statusNote ? { note: thread.statusNote } : {}),
+        ...(thread.statusUpdatedAt ? { since: thread.statusUpdatedAt } : {}),
       });
     }
     // The quiet ones can be many, so they make one line.
-    const quiet = active.filter((project) => project.stale && !troubled.includes(project));
-    if (quiet.length > 0) items.push({ kind: "projects_quiet", count: quiet.length, titles: quiet.slice(0, 3).map((project) => project.title) });
+    const quiet = active.filter((thread) => thread.stale && !troubled.includes(thread));
+    if (quiet.length > 0) items.push({ kind: "threads_quiet", count: quiet.length, titles: quiet.slice(0, 3).map((thread) => thread.title) });
 
     const lastRun = await ctx.db.query("ingestionRuns").withIndex("by_started").order("desc").first();
     if (lastRun?.status === "failed" && args.now - lastRun.startedAt < DAY) {
@@ -182,11 +182,11 @@ export const resolveFlag = mutation({
   },
 });
 
-export const projects = query({
+export const threads = query({
   args: { now: v.number() },
   handler: async (ctx, args) => {
     await requireOwner(ctx);
-    return await listProjects(ctx, { now: args.now });
+    return await listThreads(ctx, { now: args.now });
   },
 });
 
@@ -218,7 +218,7 @@ export const activityLog = query({
           by: actorLabel(event.actor),
           type: event.activityType,
           summary: event.summary,
-          project: await projectOf(ctx, event.entityRef),
+          thread: await threadOf(ctx, event.entityRef),
         })),
       ),
       more: matching.length > limit,
@@ -233,7 +233,7 @@ export const openTasks = query({
     await requireOwner(ctx);
     const settings = await getSettings(ctx);
     const areas = await areaNames(ctx);
-    const slugs = new Map<Id<"projects">, string | undefined>();
+    const slugs = new Map<Id<"threads">, string | undefined>();
     const tasks = [];
     for (const status of ["in_progress", "todo", "waiting"] as const) {
       const rows = await ctx.db
@@ -241,8 +241,8 @@ export const openTasks = query({
         .withIndex("by_status", (q) => q.eq("status", status))
         .collect();
       for (const row of rows) {
-        if (row.projectId && !slugs.has(row.projectId)) slugs.set(row.projectId, (await ctx.db.get(row.projectId))?.slug);
-        tasks.push(presentTask(row, row.projectId ? slugs.get(row.projectId) : undefined, settings.timeZone, areas));
+        if (row.threadId && !slugs.has(row.threadId)) slugs.set(row.threadId, (await ctx.db.get(row.threadId))?.slug);
+        tasks.push(presentTask(row, row.threadId ? slugs.get(row.threadId) : undefined, settings.timeZone, areas));
       }
     }
     return { today: localDate(args.now, settings.timeZone), timeZone: settings.timeZone, tasks };
@@ -259,22 +259,22 @@ export const settings = query({
   },
 });
 
-/** Every project, archived ones included, for the projects board. */
+/** Every Thread, archived ones included, for the Threads board. */
 export const board = query({
   args: { now: v.number() },
   handler: async (ctx, args) => {
     await requireOwner(ctx);
-    return await projectBoard(ctx, { now: args.now });
+    return await threadBoard(ctx, { now: args.now });
   },
 });
 
-/** One project in full, or null when no project has that slug. */
-export const project = query({
+/** One Thread in full, or null when no Thread has that slug. */
+export const thread = query({
   args: { slug: v.string(), now: v.number() },
   handler: async (ctx, args) => {
     await requireOwner(ctx);
     try {
-      return await readProject(ctx, { project: args.slug, now: args.now });
+      return await readThread(ctx, { thread: args.slug, now: args.now });
     } catch (error) {
       if (error instanceof ConvexError && (error.data as { code?: unknown }).code === "not_found") return null;
       throw error;
@@ -282,19 +282,19 @@ export const project = query({
   },
 });
 
-/** The slug of the project an activity line belongs to, when it is about a project or one of its tasks. */
-async function projectOf(ctx: QueryCtx, ref: Doc<"activityEvents">["entityRef"]): Promise<string | undefined> {
+/** The slug of the Thread an activity line belongs to, when it is about a Thread or one of its tasks. */
+async function threadOf(ctx: QueryCtx, ref: Doc<"activityEvents">["entityRef"]): Promise<string | undefined> {
   if (!ref) return undefined;
-  let projectId: Id<"projects"> | null | undefined;
-  if (ref.entityType === "project") projectId = ctx.db.normalizeId("projects", ref.entityId);
+  let threadId: Id<"threads"> | null | undefined;
+  if (ref.entityType === "thread") threadId = ctx.db.normalizeId("threads", ref.entityId);
   else if (ref.entityType === "task") {
     const id = ctx.db.normalizeId("tasks", ref.entityId);
-    projectId = id ? (await ctx.db.get(id))?.projectId : undefined;
+    threadId = id ? (await ctx.db.get(id))?.threadId : undefined;
   } else if (ref.entityType === "phase") {
     const id = ctx.db.normalizeId("phases", ref.entityId);
-    projectId = id ? (await ctx.db.get(id))?.projectId : undefined;
+    threadId = id ? (await ctx.db.get(id))?.threadId : undefined;
   }
-  return projectId ? (await ctx.db.get(projectId))?.slug : undefined;
+  return threadId ? (await ctx.db.get(threadId))?.slug : undefined;
 }
 
 const UNSEEN_LIMIT = 40;
@@ -327,14 +327,14 @@ export const sinceLastLook = query({
           by: actorLabel(event.actor),
           type: event.activityType,
           summary: event.summary,
-          project: await projectOf(ctx, event.entityRef),
+          thread: await threadOf(ctx, event.entityRef),
         })),
       ),
     };
   },
 });
 
-/** One task with what the details view needs: its project's phases and its own history. */
+/** One task with what the details view needs: its Thread's phases and its own history. */
 export const task = query({
   args: { id: v.string() },
   handler: async (ctx, args) => {
@@ -344,15 +344,15 @@ export const task = query({
     if (!found) return null;
     const settings = await getSettings(ctx);
     const areas = await areaNames(ctx);
-    const project = found.projectId ? await ctx.db.get(found.projectId) : null;
+    const thread = found.threadId ? await ctx.db.get(found.threadId) : null;
     const history = await ctx.db
       .query("activityEvents")
       .withIndex("by_entity", (q) => q.eq("entityRef.entityId", found._id))
       .order("desc")
       .take(10);
     return {
-      task: presentTask(found, project?.slug, settings.timeZone, areas),
-      projectTitle: project?.title,
+      task: presentTask(found, thread?.slug, settings.timeZone, areas),
+      threadTitle: thread?.title,
       history: history.map((event) => ({
         id: event._id,
         at: new Date(event.at).toISOString(),
@@ -388,7 +388,7 @@ export const saveTask = mutation({
     title: v.optional(v.string()),
     description: nullable(v.string()),
     status: v.optional(taskStatus),
-    project: nullable(v.string()),
+    thread: nullable(v.string()),
     area: nullable(v.string()),
     phaseId: nullable(v.string()),
     commitment: nullable(commitment),
@@ -419,8 +419,8 @@ export const system = query({
     const briefings = await ctx.db.query("briefings").withIndex("by_date").order("desc").take(40);
     const daily = briefings.find((entry) => entry.kind === undefined);
     const weekly = briefings.find((entry) => entry.kind === "weekly");
-    const swept = (await ctx.db.query("projects").collect()).reduce<number | undefined>(
-      (latest, project) => (project.lastSweptAt !== undefined && project.lastSweptAt > (latest ?? 0) ? project.lastSweptAt : latest),
+    const swept = (await ctx.db.query("threads").collect()).reduce<number | undefined>(
+      (latest, thread) => (thread.lastSweptAt !== undefined && thread.lastSweptAt > (latest ?? 0) ? thread.lastSweptAt : latest),
       undefined,
     );
     // Every client that has written lately, newest first. Reads leave no trace, so a client that only reads is not here.
@@ -490,58 +490,58 @@ export const removeArea = mutation({
   },
 });
 
-/** Changes a project. Only the fields passed change; null clears one. */
-export const saveProject = mutation({
+/** Changes a Thread. Only the fields passed change; null clears one. */
+export const saveThread = mutation({
   args: {
     slug: v.string(),
     title: v.optional(v.string()),
     summary: nullable(v.string()),
     description: nullable(v.string()),
-    kind: v.optional(projectKindSent),
-    finish: v.optional(projectFinish),
+    kind: v.optional(threadKindSent),
+    finish: v.optional(threadFinish),
     roughDate: nullable(v.string()),
     budget: nullable(v.number()),
-    status: v.optional(projectStatus),
-    health: nullable(projectHealth),
+    status: v.optional(threadStatus),
+    health: nullable(threadHealth),
     claudeHome: nullable(claudeHome),
     targetDate: nullable(v.string()),
     notesPad: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ changed: boolean }> => {
     await requireOwner(ctx);
-    // The slug must name a project that exists: the page never creates one by accident.
-    await readProject(ctx, { project: args.slug, now: Date.now() });
-    const result = await ctx.runMutation(internal.projects.upsert, { actor: OWNER, ...args });
+    // The slug must name a Thread that exists: the page never creates one by accident.
+    await readThread(ctx, { thread: args.slug, now: Date.now() });
+    const result = await ctx.runMutation(internal.threads.upsert, { actor: OWNER, ...args });
     return { changed: result.changed };
   },
 });
 
-/** Adds a project. A title already in use is refused, the same as for an agent. */
-export const createProject = mutation({
+/** Adds a Thread. A title already in use is refused, the same as for an agent. */
+export const createThread = mutation({
   args: {
     title: v.string(),
     summary: v.optional(v.string()),
-    kind: v.optional(projectKindSent),
-    finish: v.optional(projectFinish),
+    kind: v.optional(threadKindSent),
+    finish: v.optional(threadFinish),
     targetDate: v.optional(v.string()),
     roughDate: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ slug: string }> => {
     await requireOwner(ctx);
-    const result = await ctx.runMutation(internal.projects.upsert, { actor: OWNER, ...args });
-    return { slug: result.project.slug };
+    const result = await ctx.runMutation(internal.threads.upsert, { actor: OWNER, ...args });
+    return { slug: result.thread.slug };
   },
 });
 
 /**
- * Adds a component to a project, or changes one: its words, where it stands,
+ * Adds a component to a Thread, or changes one: its words, where it stands,
  * what it costs, when it is. Choosing a candidate settles a decision or a
  * question and commits anything else; `chosen: null` takes the choice back.
  */
 export const saveComponent = mutation({
   args: {
     id: v.optional(v.string()),
-    project: v.optional(v.string()),
+    thread: v.optional(v.string()),
     parent: nullable(v.string()),
     kind: v.optional(componentKind),
     title: v.optional(v.string()),
@@ -589,28 +589,28 @@ export const removeComponent = mutation({
   },
 });
 
-/** Adds a phase to a project, or changes one when `id` is given. */
+/** Adds a phase to a Thread, or changes one when `id` is given. */
 export const savePhase = mutation({
   args: {
     id: v.optional(v.string()),
-    project: v.optional(v.string()),
+    thread: v.optional(v.string()),
     title: v.optional(v.string()),
     description: nullable(v.string()),
     status: v.optional(phaseStatus),
   },
   handler: async (ctx, args): Promise<{ changed: boolean }> => {
     await requireOwner(ctx);
-    const { id, project, title, description, status } = args;
+    const { id, thread, title, description, status } = args;
     if (id !== undefined) {
-      const result = await ctx.runMutation(internal.projects.updatePhase, { actor: OWNER, id, title, description, status });
+      const result = await ctx.runMutation(internal.threads.updatePhase, { actor: OWNER, id, title, description, status });
       return { changed: result.changed };
     }
-    if (project === undefined || title === undefined) {
-      throw refuse("invalid_arguments", "A new phase needs a project and a title.");
+    if (thread === undefined || title === undefined) {
+      throw refuse("invalid_arguments", "A new phase needs a Thread and a title.");
     }
-    await ctx.runMutation(internal.projects.createPhase, {
+    await ctx.runMutation(internal.threads.createPhase, {
       actor: OWNER,
-      project,
+      thread,
       title,
       ...(description ? { description } : {}),
       ...(status ? { status } : {}),
@@ -619,22 +619,22 @@ export const savePhase = mutation({
   },
 });
 
-/** Moves a phase one place earlier or later in its project's plan. */
+/** Moves a phase one place earlier or later in its Thread's plan. */
 export const movePhase = mutation({
   args: { id: v.string(), direction: v.union(v.literal("up"), v.literal("down")) },
   handler: async (ctx, args): Promise<{ changed: boolean }> => {
     await requireOwner(ctx);
-    const result = await ctx.runMutation(internal.projects.movePhase, { actor: OWNER, ...args });
+    const result = await ctx.runMutation(internal.threads.movePhase, { actor: OWNER, ...args });
     return { changed: result.changed };
   },
 });
 
-/** Deletes a phase. Its tasks stay in the project. */
+/** Deletes a phase. Its tasks stay in the Thread. */
 export const removePhase = mutation({
   args: { id: v.string() },
   handler: async (ctx, args): Promise<{ tasksKept: number }> => {
     await requireOwner(ctx);
-    const result = await ctx.runMutation(internal.projects.removePhase, { actor: OWNER, id: args.id });
+    const result = await ctx.runMutation(internal.threads.removePhase, { actor: OWNER, id: args.id });
     return { tasksKept: result.tasksKept };
   },
 });
@@ -676,7 +676,7 @@ export const saveEvent = mutation({
     endAt: nullable(v.string()),
     allDay: v.optional(v.boolean()),
     status: v.optional(eventStatus),
-    project: nullable(v.string()),
+    thread: nullable(v.string()),
     remindMinutes: remindArg,
   },
   handler: async (ctx, args): Promise<{ id: string; changed: boolean }> => {
@@ -772,7 +772,7 @@ export const uploadUrl = mutation({
   },
 });
 
-/** Attaches an uploaded file to a record: a project (by slug), a task, a note, a person… */
+/** Attaches an uploaded file to a record: a Thread (by slug), a task, a note, a person… */
 export const addFile = mutation({
   args: {
     storageId: v.id("_storage"),
@@ -822,9 +822,9 @@ export const fileCapture = mutation({
     // A capture that is only a file is named after the file.
     const first = lines[0]?.trim() || ((await fileOnCapture(ctx, capture._id))?.fileName ?? "");
     const rest = lines.slice(1).join("\n").trim();
-    // What the capture was made about carries over: a task joins that project, anything else is linked to it.
+    // What the capture was made about carries over: a task joins that Thread, anything else is linked to it.
     const about = capture.about ? await findEntity(ctx, capture.about.entityType, capture.about.entityId) : null;
-    const aboutProject = about?.ref.entityType === "project" ? about.publicId : undefined;
+    const aboutThread = about?.ref.entityType === "thread" ? about.publicId : undefined;
     let made: { type: "task" | "knowledge"; id: string };
     if (args.as === "task") {
       const description = [rest, capture.url].filter(Boolean).join("\n\n");
@@ -832,10 +832,10 @@ export const fileCapture = mutation({
         actor: OWNER,
         title: (first || capture.url || "").slice(0, 200),
         ...(description ? { description } : {}),
-        ...(aboutProject ? { project: aboutProject } : {}),
+        ...(aboutThread ? { thread: aboutThread } : {}),
       });
       made = { type: "task", id: result.task.id };
-      if (about && !aboutProject) {
+      if (about && !aboutThread) {
         await ctx.runMutation(internal.links.link, {
           actor: OWNER,
           from: made,

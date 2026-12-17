@@ -7,7 +7,7 @@ import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describe
 import { filesOnMessage, presentFile } from "./files";
 import { componentById } from "./components";
 import { refuse, requireText } from "./lib/common";
-import { slugify } from "./projects";
+import { slugify } from "./threads";
 import { cardDraft, entityType } from "./schema";
 import { OWNER, requireOwner } from "./viewer";
 
@@ -21,7 +21,7 @@ const upload = v.object({ storageId: v.id("_storage"), fileName: v.string() });
 
 /**
  * Starts a chat with its first message. `about` makes it a chat about one
- * record; without it, an idea chat. A record, projects included, has one chat,
+ * record; without it, an idea chat. A record, Threads included, has one chat,
  * so a message about it goes on the end of that chat when there is one.
  */
 export const start = mutation({
@@ -29,7 +29,7 @@ export const start = mutation({
     text: v.string(),
     about: v.optional(v.object({ type: entityType, id: v.string() })),
     files: v.optional(v.array(upload)),
-    /** A component of the project the message is about, when the owner pointed at one. */
+    /** A component of the Thread the message is about, when the owner pointed at one. */
     component: v.optional(v.string()),
   },
   handler: async (ctx, { component, ...args }): Promise<{ chatId: string }> => {
@@ -44,13 +44,13 @@ export const start = mutation({
 const THREAD_REQUEST = (text: string) =>
   [
     "[The owner has just started this Thread from Home with the request below. Nothing has been made for it yet.",
-    "Give it a short, plain title with upsert_project, keeping its slug. Then add the components it needs, as the space rules in your instructions say, and start on them.]",
+    "Give it a short, plain title with upsert_thread, keeping its slug. Then add the components it needs, as the space rules in your instructions say, and start on them.]",
     "",
     text,
   ].join("\n");
 
 /**
- * Starts a Thread from a request typed on Home: a project named after the
+ * Starts a Thread from a request typed on Home: a Thread named after the
  * request's first line, holding the request in the owner's words, with the
  * request sent to its chat. The session works out what it is made of.
  */
@@ -65,13 +65,13 @@ export const startThread = mutation({
     const base = slugify(firstLine.split(/\s+/).slice(0, 6).join(" ")).slice(0, 40).replace(/-+$/, "") || "thing";
     const taken = async (slug: string) =>
       (await ctx.db
-        .query("projects")
+        .query("threads")
         .withIndex("by_slug", (q) => q.eq("slug", slug))
         .unique()) !== null;
     let slug = base;
     for (let n = 2; await taken(slug); n++) slug = `${base}-${n}`;
-    await ctx.runMutation(internal.projects.upsert, { actor: OWNER, slug, title, request: text });
-    await startChat(ctx, { text, about: { type: "project", id: slug }, files: args.files, prompt: THREAD_REQUEST(text) });
+    await ctx.runMutation(internal.threads.upsert, { actor: OWNER, slug, title, request: text });
+    await startChat(ctx, { text, about: { type: "thread", id: slug }, files: args.files, prompt: THREAD_REQUEST(text) });
     return { slug };
   },
 });
@@ -88,11 +88,11 @@ export const answerAsk = mutation({
     const component = await componentById(ctx, args.id);
     if (!component.ask) throw refuse("invalid_arguments", "That question has been answered.");
     const answer = requireText(args.answer, "answer");
-    const project = (await ctx.db.get(component.projectId))!;
+    const thread = (await ctx.db.get(component.threadId))!;
     // Queued first: if the last message is still being answered this refuses, and the question stays.
     await startChat(ctx, {
       text: answer,
-      about: { type: "project", id: project.slug },
+      about: { type: "thread", id: thread.slug },
       prompt: `[The owner's answer to the question on the ${component.kind} component "${component.title}" (id ${component._id}): "${component.ask.question}"]\n\n${answer}`,
     });
     await ctx.runMutation(internal.components.upsert, { actor: OWNER, id: component._id, ask: null, note: `Answered: ${answer}`.slice(0, 500) });
@@ -274,9 +274,9 @@ async function presentCard(ctx: QueryCtx, card: Card) {
 
 /**
  * Creates the record a card offers, from the draft as the owner left it. A
- * project card also moves the chat to the new project: the chat becomes that
- * project's, and what the chat's other cards make joins it, whether they are
- * accepted before the project card or after.
+ * Thread card also moves the chat to the new Thread: the chat becomes that
+ * Thread's, and what the chat's other cards make joins it, whether they are
+ * accepted before the Thread card or after.
  */
 export const acceptCard = mutation({
   args: { messageId: v.string(), cardId: v.string(), draft: v.optional(cardDraft) },
@@ -289,18 +289,18 @@ export const acceptCard = mutation({
     if (card.state === "accepted") throw refuse("invalid_arguments", "That card has already been used.");
     const chat = (await ctx.db.get(message.chatId))!;
     const draft = args.draft ?? card.draft;
-    const promoted = chat.promotedTo?.entityType === "project" ? await findEntity(ctx, "project", chat.promotedTo.entityId) : null;
+    const promoted = chat.promotedTo?.entityType === "thread" ? await findEntity(ctx, "thread", chat.promotedTo.entityId) : null;
 
     let ref: Ref;
     switch (card.kind) {
       case "task": {
-        const project = draft.project ?? promoted?.publicId;
+        const thread = draft.thread ?? promoted?.publicId;
         const result = await ctx.runMutation(internal.tasks.upsert, {
           actor: OWNER,
           title: draft.title ?? "",
           ...(draft.description ? { description: draft.description } : {}),
           ...(draft.dueAt ? { dueAt: draft.dueAt } : {}),
-          ...(project ? { project } : {}),
+          ...(thread ? { thread } : {}),
         });
         ref = { entityType: "task", entityId: result.task.id };
         break;
@@ -313,24 +313,24 @@ export const acceptCard = mutation({
           ...(draft.endAt ? { endAt: draft.endAt } : {}),
           ...(draft.location ? { location: draft.location } : {}),
           ...(draft.description ? { description: draft.description } : {}),
-          ...(promoted ? { project: promoted.publicId } : {}),
+          ...(promoted ? { thread: promoted.publicId } : {}),
         });
         ref = { entityType: "event", entityId: result.event.id };
         break;
       }
-      case "project": {
-        const result = await ctx.runMutation(internal.projects.upsert, {
+      case "thread": {
+        const result = await ctx.runMutation(internal.threads.upsert, {
           actor: OWNER,
           title: draft.title ?? "",
           ...(draft.summary ? { summary: draft.summary } : {}),
           ...(draft.notes ? { notesPad: draft.notes } : {}),
         });
-        if (!result.created) throw refuse("project_exists", "There is already a project with that name. Change the title and try again.");
-        const project = (await findEntity(ctx, "project", result.project.slug))!;
-        ref = project.ref;
-        // The idea chat becomes the new project's chat.
+        if (!result.created) throw refuse("thread_exists", "There is already a Thread with that name. Change the title and try again.");
+        const thread = (await findEntity(ctx, "thread", result.thread.slug))!;
+        ref = thread.ref;
+        // The idea chat becomes the new Thread's chat.
         await ctx.db.patch(chat._id, { scope: { kind: "item", entityRef: ref }, state: "promoted", promotedTo: ref, updatedAt: Date.now() });
-        await gatherEarlier(ctx, chat._id, result.project.slug);
+        await gatherEarlier(ctx, chat._id, result.thread.slug);
         break;
       }
       case "note": {
@@ -339,7 +339,7 @@ export const acceptCard = mutation({
           kind: "note",
           ...(draft.title ? { title: draft.title } : {}),
           ...(draft.body ? { body: draft.body } : {}),
-          ...(promoted ? { about: [{ type: "project" as const, id: promoted.publicId }] } : {}),
+          ...(promoted ? { about: [{ type: "thread" as const, id: promoted.publicId }] } : {}),
         });
         ref = { entityType: "knowledge", entityId: result.knowledge.id };
         break;
@@ -390,7 +390,7 @@ export const dismissCard = mutation({
 
 /**
  * Asks the chat's session for a brief to carry the work on in the Claude app.
- * When it is written it is kept: in the project's notes, or as a note.
+ * When it is written it is kept: in the Thread's notes, or as a note.
  */
 export const continueInClaude = mutation({
   args: { chatId: v.string() },
@@ -420,7 +420,7 @@ export const archive = mutation({
 /**
  * The latest chats started on Home, newest first, for the chat list beside
  * every page. A chat about a record lives on that record's page and is left
- * out, unless it began on Home and became a project's chat. Archived ones are
+ * out, unless it began on Home and became a Thread's chat. Archived ones are
  * left out too. Each comes with a line of its latest words to tell it by.
  */
 export const chats = query({
@@ -473,9 +473,9 @@ async function latestWords(ctx: QueryCtx, chatId: Id<"chats">): Promise<string |
 }
 
 /**
- * What this chat's cards made before the project existed joins the project,
+ * What this chat's cards made before the Thread existed joins the Thread,
  * so the order the cards are accepted in does not matter. A task or event that
- * is already in another project stays where it is.
+ * is already in another Thread stays where it is.
  */
 async function gatherEarlier(ctx: MutationCtx, chatId: Id<"chats">, slug: string) {
   const messages = await ctx.db
@@ -489,15 +489,15 @@ async function gatherEarlier(ctx: MutationCtx, chatId: Id<"chats">, slug: string
       if (card.kind === "task") {
         const id = ctx.db.normalizeId("tasks", made);
         const task = id ? await ctx.db.get(id) : null;
-        if (task && !task.projectId) await ctx.runMutation(internal.tasks.upsert, { actor: OWNER, id: made, project: slug });
+        if (task && !task.threadId) await ctx.runMutation(internal.tasks.upsert, { actor: OWNER, id: made, thread: slug });
       } else if (card.kind === "event") {
         const id = ctx.db.normalizeId("calendarEvents", made);
         const event = id ? await ctx.db.get(id) : null;
-        if (event && !event.projectId) await ctx.runMutation(internal.agenda.upsertEvent, { actor: OWNER, id: made, project: slug });
+        if (event && !event.threadId) await ctx.runMutation(internal.agenda.upsertEvent, { actor: OWNER, id: made, thread: slug });
       } else if (card.kind === "note") {
         const id = ctx.db.normalizeId("knowledge", made);
         if (id && (await ctx.db.get(id))) {
-          await ctx.runMutation(internal.knowledge.upsert, { actor: OWNER, id: made, about: [{ type: "project", id: slug }] });
+          await ctx.runMutation(internal.knowledge.upsert, { actor: OWNER, id: made, about: [{ type: "thread", id: slug }] });
         }
       }
     }

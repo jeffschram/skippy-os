@@ -12,7 +12,7 @@ import { LINK_LIMIT } from "./lib/links";
 import { listSources } from "./lib/sources";
 import { presentKnowledge } from "./knowledge";
 import { presentCompany, presentPerson } from "./people";
-import { presentProject } from "./projects";
+import { presentThread } from "./threads";
 import { entityType, searchableType } from "./schema";
 import { presentTask } from "./tasks";
 import { areaNames } from "./lib/areas";
@@ -44,12 +44,12 @@ export async function readToday(ctx: QueryCtx, args: { date?: string; now: numbe
         .collect()),
     );
   }
-  const slugs = new Map<Id<"projects">, string | undefined>();
+  const slugs = new Map<Id<"threads">, string | undefined>();
   const show = async (task: Doc<"tasks">) => {
-    if (task.projectId && !slugs.has(task.projectId)) {
-      slugs.set(task.projectId, (await ctx.db.get(task.projectId))?.slug);
+    if (task.threadId && !slugs.has(task.threadId)) {
+      slugs.set(task.threadId, (await ctx.db.get(task.threadId))?.slug);
     }
-    return presentTask(task, task.projectId ? slugs.get(task.projectId) : undefined, settings.timeZone, areas);
+    return presentTask(task, task.threadId ? slugs.get(task.threadId) : undefined, settings.timeZone, areas);
   };
   const byDue = (a: Doc<"tasks">, b: Doc<"tasks">) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity);
 
@@ -209,13 +209,13 @@ async function presentRecord(ctx: QueryCtx, entity: Found, now: number) {
   const areas = await areaNames(ctx);
   const { entityType: type, entityId } = entity.ref;
   switch (type) {
-    case "project": {
-      const doc = (await ctx.db.get(entityId as Id<"projects">))!;
-      return presentProject(doc, settings, now);
+    case "thread": {
+      const doc = (await ctx.db.get(entityId as Id<"threads">))!;
+      return presentThread(doc, settings, now);
     }
     case "task": {
       const doc = (await ctx.db.get(entityId as Id<"tasks">))!;
-      const slug = doc.projectId ? (await ctx.db.get(doc.projectId))?.slug : undefined;
+      const slug = doc.threadId ? (await ctx.db.get(doc.threadId))?.slug : undefined;
       return presentTask(doc, slug, settings.timeZone, areas);
     }
     case "person":
@@ -226,7 +226,7 @@ async function presentRecord(ctx: QueryCtx, entity: Found, now: number) {
       return presentKnowledge((await ctx.db.get(entityId as Id<"knowledge">))!, settings.timeZone);
     case "event": {
       const doc = (await ctx.db.get(entityId as Id<"calendarEvents">))!;
-      const slug = doc.projectId ? (await ctx.db.get(doc.projectId))?.slug : undefined;
+      const slug = doc.threadId ? (await ctx.db.get(doc.threadId))?.slug : undefined;
       return presentEvent(doc, slug, settings.timeZone);
     }
     case "recurrence":

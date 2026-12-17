@@ -16,17 +16,17 @@ export type Task = FunctionReturnType<typeof api.viewer.today>["dueToday"][numbe
 
 const field = "w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm";
 
-export function TaskList({ tasks, showProject }: { tasks: Task[]; showProject?: boolean }) {
+export function TaskList({ tasks, showThread }: { tasks: Task[]; showThread?: boolean }) {
   return (
     <ul className="space-y-2">
       {tasks.map((task) => (
-        <TaskItem key={task.id} task={task} showProject={showProject} />
+        <TaskItem key={task.id} task={task} showThread={showThread} />
       ))}
     </ul>
   );
 }
 
-export function TaskItem({ task, showProject }: { task: Task; showProject?: boolean }) {
+export function TaskItem({ task, showThread }: { task: Task; showThread?: boolean }) {
   const save = useMutation(api.viewer.saveTask);
   const [error, setError] = useState<string>();
   const closed = task.status === "done" || task.status === "cancelled";
@@ -68,10 +68,10 @@ export function TaskItem({ task, showProject }: { task: Task; showProject?: bool
           {task.title}
         </Link>
         <p className="truncate text-sm text-foreground/60" title={details.join(" · ") || undefined}>
-          {showProject && task.project ? (
+          {showThread && task.thread ? (
             <>
-              <Link href={`/threads/${task.project}`} className="underline underline-offset-2">
-                {task.project}
+              <Link href={`/threads/${task.thread}`} className="underline underline-offset-2">
+                {task.thread}
               </Link>
               {details.length > 0 ? " · " : ""}
             </>
@@ -79,7 +79,7 @@ export function TaskItem({ task, showProject }: { task: Task; showProject?: bool
           {details.join(" · ")}
           {task.location ? (
             <>
-              {details.length > 0 || (showProject && task.project) ? " · " : ""}
+              {details.length > 0 || (showThread && task.thread) ? " · " : ""}
               <PlaceLink location={task.location} />
             </>
           ) : null}
@@ -90,8 +90,8 @@ export function TaskItem({ task, showProject }: { task: Task; showProject?: bool
   );
 }
 
-/** One line to add a task, to a project when a slug is given. */
-export function AddTask({ project }: { project?: string }) {
+/** One line to add a task, to a Thread when a slug is given. */
+export function AddTask({ thread }: { thread?: string }) {
   const save = useMutation(api.viewer.saveTask);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
@@ -104,7 +104,7 @@ export function AddTask({ project }: { project?: string }) {
     setBusy(true);
     setError(undefined);
     try {
-      await save({ title, ...(project ? { project } : {}), ...(due ? { dueAt: due } : {}) });
+      await save({ title, ...(thread ? { thread } : {}), ...(due ? { dueAt: due } : {}) });
       setTitle("");
       setDue("");
     } catch (caught) {

@@ -37,7 +37,7 @@ export function useUpload() {
 }
 
 /**
- * A record's files. On a project's page the list sits above an "Add a file"
+ * A record's files. On a Thread's page the list sits above an "Add a file"
  * button. In a details window (`folded`) there is no button, since the chat
  * box below the record takes files and they land here; the list is folded
  * away under a "Files" line, and nothing at all is shown while there are none.

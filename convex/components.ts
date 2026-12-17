@@ -5,11 +5,11 @@ import { internal } from "./_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { showMoment } from "./agenda";
 import { buildPatch, cleanText, getSettings, iso, logActivity, refuse, requireText, when } from "./lib/common";
-import { indexProject } from "./lib/searchIndex";
+import { indexThread } from "./lib/searchIndex";
 import { actor, componentKind, componentState } from "./schema";
 
 /**
- * What a Thread is made of. A Thread is a project seen as a request and
+ * What a Thread is made of. A Thread is a Thread seen as a request and
  * whatever has gathered under it; its components are the nouns in it: a
  * purchase, an event, a decision, a question, a message, a note, or a group
  * holding others. Skills are the verbs that move a component along.
@@ -24,7 +24,7 @@ import { actor, componentKind, componentState } from "./schema";
  * kind: a set Event keeps a calendar event, so Today and the Agenda show it,
  * and the Thread's budget is the sum of what its components cost.
  *
- * Changes are logged against the project, and the last few moves are kept on
+ * Changes are logged against the Thread, and the last few moves are kept on
  * the component itself, so it can say how it got where it is.
  */
 
@@ -64,26 +64,26 @@ function webAddress(value: string | null | undefined) {
   return text;
 }
 
-async function projectNamed(ctx: QueryCtx, slug: string): Promise<Doc<"projects">> {
-  const project = await ctx.db
-    .query("projects")
+async function threadNamed(ctx: QueryCtx, slug: string): Promise<Doc<"threads">> {
+  const thread = await ctx.db
+    .query("threads")
     .withIndex("by_slug", (q) => q.eq("slug", slug.trim().toLowerCase()))
     .unique();
-  if (!project) throw refuse("not_found", `There is no project with the slug "${slug}". Use list_projects to see them.`);
-  return project;
+  if (!thread) throw refuse("not_found", `There is no Thread with the slug "${slug}". Use list_threads to see them.`);
+  return thread;
 }
 
 export async function componentById(ctx: QueryCtx, given: string): Promise<Component> {
   const id = ctx.db.normalizeId("components", given);
   const found = id ? await ctx.db.get(id) : null;
-  if (!found) throw refuse("not_found", `There is no component with the id "${given}". Use get_project to see a project's components.`);
+  if (!found) throw refuse("not_found", `There is no component with the id "${given}". Use get_thread to see a Thread's components.`);
   return found;
 }
 
-export async function componentsOf(ctx: QueryCtx, projectId: Id<"projects">): Promise<Component[]> {
+export async function componentsOf(ctx: QueryCtx, threadId: Id<"threads">): Promise<Component[]> {
   return await ctx.db
     .query("components")
-    .withIndex("by_project", (q) => q.eq("projectId", projectId))
+    .withIndex("by_thread", (q) => q.eq("threadId", threadId))
     .collect();
 }
 
@@ -127,23 +127,23 @@ export function presentComponent(component: Component, timeZone: string) {
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-/** A project's components in order, and the budget their costs add up to. */
-export async function readComponents(ctx: QueryCtx, project: Doc<"projects">, timeZone: string) {
-  const all = (await componentsOf(ctx, project._id)).sort((a, b) => a.order - b.order || a._creationTime - b._creationTime);
+/** A Thread's components in order, and the budget their costs add up to. */
+export async function readComponents(ctx: QueryCtx, thread: Doc<"threads">, timeZone: string) {
+  const all = (await componentsOf(ctx, thread._id)).sort((a, b) => a.order - b.order || a._creationTime - b._creationTime);
   const counted = all.filter((component) => component.state !== "dropped");
   return {
     /** What the Thread is made of. A component with `parent` sits under that group. */
     components: all.map((component) => presentComponent(component, timeZone)),
     /** What its components cost: `total` is the amount to stay within, when one is set. */
     budget: {
-      total: project.budget,
+      total: thread.budget,
       planned: cents(counted.reduce((sum, component) => sum + (plannedCost(component) ?? 0), 0)),
       spent: cents(counted.reduce((sum, component) => sum + (component.spent ?? 0), 0)),
     },
   };
 }
 
-/** How a project's components stand, for a row in a list: how many are live, and how many wait on the owner. */
+/** How a Thread's components stand, for a row in a list: how many are live, and how many wait on the owner. */
 export function tally(components: Component[]) {
   const live = components.filter((component) => LIVE.includes(component.state) && !STILL.includes(component.kind));
   return {
@@ -153,7 +153,7 @@ export function tally(components: Component[]) {
   };
 }
 
-/** Every component waiting on the owner, across the active projects, oldest question first. */
+/** Every component waiting on the owner, across the active Threads, oldest question first. */
 export async function waitingOnOwner(ctx: QueryCtx) {
   const found: Component[] = [];
   for (const state of LIVE) {
@@ -165,12 +165,12 @@ export async function waitingOnOwner(ctx: QueryCtx) {
   }
   const waiting = [];
   for (const component of found) {
-    const project = await ctx.db.get(component.projectId);
-    if (!project || project.status === "archived" || project.status === "completed") continue;
+    const thread = await ctx.db.get(component.threadId);
+    if (!thread || thread.status === "archived" || thread.status === "completed") continue;
     waiting.push({
       id: component._id,
-      slug: project.slug,
-      project: project.title,
+      slug: thread.slug,
+      thread: thread.title,
       kind: component.kind,
       title: component.title,
       question: component.ask?.question,
@@ -183,8 +183,8 @@ export async function waitingOnOwner(ctx: QueryCtx) {
   return waiting.sort((a, b) => a.since.localeCompare(b.since));
 }
 
-const log = (ctx: MutationCtx, project: Doc<"projects">, by: By, at: number, activityType: string, summary: string) =>
-  logActivity(ctx, { entityType: "project", entityId: project._id, activityType, actor: by, at, summary });
+const log = (ctx: MutationCtx, thread: Doc<"threads">, by: By, at: number, activityType: string, summary: string) =>
+  logActivity(ctx, { entityType: "thread", entityId: thread._id, activityType, actor: by, at, summary });
 
 const withHistory = (component: Pick<Component, "history">, at: number, by: By, lines: string[]) =>
   lines.length === 0 ? {} : { history: [...(component.history ?? []), ...lines.map((text) => ({ at, by, text }))].slice(-KEEP_HISTORY) };
@@ -193,7 +193,7 @@ const withHistory = (component: Pick<Component, "history">, at: number, by: By, 
  * Keeps a set Event's calendar event in step: there while the component has a
  * time and is committed or done, called off when it steps back or is dropped.
  */
-async function syncEvent(ctx: MutationCtx, component: Component, project: Doc<"projects">, by: By): Promise<void> {
+async function syncEvent(ctx: MutationCtx, component: Component, thread: Doc<"threads">, by: By): Promise<void> {
   if (component.kind !== "event") return;
   const { timeZone } = await getSettings(ctx);
   const set = component.startAt !== undefined && (component.state === "committed" || component.state === "done");
@@ -215,14 +215,14 @@ async function syncEvent(ctx: MutationCtx, component: Component, project: Doc<"p
     allDay,
     location: component.location ?? null,
     status: "confirmed",
-    project: project.slug,
+    thread: thread.slug,
   });
   const eventId = (result as { event: { id: Id<"calendarEvents"> } }).event.id;
   if (eventId !== component.eventId) await ctx.db.patch(component._id, { eventId });
 }
 
-/** A made decision is saved to Memory, linked to the project; one opened again is archived there. */
-async function syncDecision(ctx: MutationCtx, before: Component | undefined, component: Component, project: Doc<"projects">, by: By) {
+/** A made decision is saved to Memory, linked to the Thread; one opened again is archived there. */
+async function syncDecision(ctx: MutationCtx, before: Component | undefined, component: Component, thread: Doc<"threads">, by: By) {
   if (component.kind !== "decision") return;
   const chosen = component.candidates?.find((candidate) => candidate.id === component.chosenId);
   if (component.state === "done" && chosen) {
@@ -237,7 +237,7 @@ async function syncDecision(ctx: MutationCtx, before: Component | undefined, com
         chosen: chosen.title,
         ...(component.why ? { rationale: component.why } : {}),
       },
-      about: [{ type: "project", id: project.slug }],
+      about: [{ type: "thread", id: thread.slug }],
     });
     const knowledgeId = (saved as { knowledge?: { id?: string } }).knowledge?.id;
     const key = knowledgeId ? ctx.db.normalizeId("knowledge", knowledgeId) : null;
@@ -250,7 +250,7 @@ async function syncDecision(ctx: MutationCtx, before: Component | undefined, com
 const ask = v.object({ question: v.string(), choices: v.optional(v.array(v.string())) });
 
 /**
- * Adds a component to a project, or changes one. Choosing a candidate settles
+ * Adds a component to a Thread, or changes one. Choosing a candidate settles
  * a decision or a question and commits anything else; taking the choice back
  * puts it before the owner again. `note` says why, and is kept in its history.
  */
@@ -258,7 +258,7 @@ export const upsert = internalMutation({
   args: {
     actor,
     id: v.optional(v.string()),
-    project: v.optional(v.string()),
+    thread: v.optional(v.string()),
     parent: nullable(v.string()),
     kind: v.optional(componentKind),
     title: v.optional(v.string()),
@@ -281,8 +281,8 @@ export const upsert = internalMutation({
     const now = Date.now();
     const settings = await getSettings(ctx);
     const existing = args.id === undefined ? undefined : await componentById(ctx, args.id);
-    if (!existing && args.project === undefined) throw refuse("invalid_arguments", "A new component needs a project.");
-    const project = existing ? (await ctx.db.get(existing.projectId))! : await projectNamed(ctx, args.project!);
+    if (!existing && args.thread === undefined) throw refuse("invalid_arguments", "A new component needs a Thread.");
+    const thread = existing ? (await ctx.db.get(existing.threadId))! : await threadNamed(ctx, args.thread!);
     const kind = existing?.kind ?? args.kind;
     if (!kind) throw refuse("invalid_arguments", "A new component needs a kind.");
     if (existing && args.kind !== undefined && args.kind !== existing.kind) {
@@ -293,7 +293,7 @@ export const upsert = internalMutation({
     if (args.parent === null) parentId = null;
     else if (args.parent !== undefined) {
       const parent = await componentById(ctx, args.parent);
-      if (parent.projectId !== project._id) throw refuse("invalid_arguments", "That group belongs to another project.");
+      if (parent.threadId !== thread._id) throw refuse("invalid_arguments", "That group belongs to another Thread.");
       if (!HOLDER_KINDS.includes(parent.kind)) {
         throw refuse("invalid_arguments", "Only a group, a parts list, a roster, a board or a routine holds other components.");
       }
@@ -365,10 +365,10 @@ export const upsert = internalMutation({
 
     if (!existing) {
       const title = requireText(args.title, "title");
-      const siblings = await componentsOf(ctx, project._id);
+      const siblings = await componentsOf(ctx, thread._id);
       const startsAs: ComponentState = fields.state ?? (STILL.includes(kind) ? "done" : "request");
       const id = await ctx.db.insert("components", {
-        projectId: project._id,
+        threadId: thread._id,
         kind,
         title,
         state: startsAs,
@@ -390,9 +390,9 @@ export const upsert = internalMutation({
         updatedAt: now,
       });
       const created = (await ctx.db.get(id))!;
-      await syncEvent(ctx, created, project, args.actor);
-      await log(ctx, project, args.actor, now, "component.added", `Added ${article(kind)} to "${project.title}": ${title}`);
-      await indexProject(ctx, project);
+      await syncEvent(ctx, created, thread, args.actor);
+      await log(ctx, thread, args.actor, now, "component.added", `Added ${article(kind)} to "${thread.title}": ${title}`);
+      await indexThread(ctx, thread);
       return { created: true, changed: true, component: presentComponent((await ctx.db.get(id))!, settings.timeZone) };
     }
 
@@ -412,14 +412,14 @@ export const upsert = internalMutation({
     const lines = said.length > 0 ? [said.join(". ")] : [];
     await ctx.db.patch(existing._id, { ...patch, ...withHistory(existing, now, args.actor, lines), updatedBy: args.actor, updatedAt: now });
     const updated = (await ctx.db.get(existing._id))!;
-    await syncEvent(ctx, updated, project, args.actor);
-    await syncDecision(ctx, existing, updated, project, args.actor);
+    await syncEvent(ctx, updated, thread, args.actor);
+    await syncDecision(ctx, existing, updated, thread, args.actor);
     const summary =
       patch.state !== undefined
-        ? `"${updated.title}" on "${project.title}" is now ${patch.state}`
-        : `Changed "${updated.title}" on "${project.title}": ${Object.keys(diff).join(", ") || "a note"}`;
-    await log(ctx, project, args.actor, now, patch.state !== undefined ? "component.moved" : "component.updated", summary);
-    await indexProject(ctx, project);
+        ? `"${updated.title}" on "${thread.title}" is now ${patch.state}`
+        : `Changed "${updated.title}" on "${thread.title}": ${Object.keys(diff).join(", ") || "a note"}`;
+    await log(ctx, thread, args.actor, now, patch.state !== undefined ? "component.moved" : "component.updated", summary);
+    await indexThread(ctx, thread);
     return { created: false, changed: true, component: presentComponent((await ctx.db.get(existing._id))!, settings.timeZone) };
   },
 });
@@ -445,7 +445,7 @@ export const upsertCandidate = internalMutation({
     const now = Date.now();
     const settings = await getSettings(ctx);
     const component = await componentById(ctx, args.component);
-    const project = (await ctx.db.get(component.projectId))!;
+    const thread = (await ctx.db.get(component.threadId))!;
     const candidates = component.candidates ?? [];
     const fields = {
       title: args.title === undefined ? undefined : requireText(args.title, "title"),
@@ -477,7 +477,7 @@ export const upsertCandidate = internalMutation({
         updatedBy: args.actor,
         updatedAt: now,
       });
-      await log(ctx, project, args.actor, now, "component.candidate_added", `Candidate for "${component.title}" on "${project.title}": ${title}`);
+      await log(ctx, thread, args.actor, now, "component.candidate_added", `Candidate for "${component.title}" on "${thread.title}": ${title}`);
       return { changed: true, candidate: id, component: await show() };
     }
 
@@ -486,7 +486,7 @@ export const upsertCandidate = internalMutation({
     if (args.remove) {
       if (component.chosenId === found.id) throw refuse("invalid_arguments", "That is the chosen one. Take the choice back first: pass chosen: null to upsert_component.");
       await ctx.db.patch(component._id, { candidates: candidates.filter((candidate) => candidate.id !== found.id), updatedBy: args.actor, updatedAt: now });
-      await log(ctx, project, args.actor, now, "component.candidate_removed", `Took "${found.title}" off "${component.title}" on "${project.title}"`);
+      await log(ctx, thread, args.actor, now, "component.candidate_removed", `Took "${found.title}" off "${component.title}" on "${thread.title}"`);
       return { changed: true, candidate: found.id, component: await show() };
     }
     const { patch } = buildPatch(found, fields);
@@ -496,7 +496,7 @@ export const upsertCandidate = internalMutation({
       updatedBy: args.actor,
       updatedAt: now,
     });
-    await log(ctx, project, args.actor, now, "component.candidate_updated", `Changed the candidate "${patch.title ?? found.title}" of "${component.title}"`);
+    await log(ctx, thread, args.actor, now, "component.candidate_updated", `Changed the candidate "${patch.title ?? found.title}" of "${component.title}"`);
     return { changed: true, candidate: found.id, component: await show() };
   },
 });
@@ -511,14 +511,14 @@ export const remove = internalMutation({
   handler: async (ctx, args) => {
     const now = Date.now();
     const component = await componentById(ctx, args.id);
-    const project = (await ctx.db.get(component.projectId))!;
-    for (const child of (await componentsOf(ctx, project._id)).filter((item) => item.parentId === component._id)) {
+    const thread = (await ctx.db.get(component.threadId))!;
+    for (const child of (await componentsOf(ctx, thread._id)).filter((item) => item.parentId === component._id)) {
       await ctx.db.patch(child._id, { parentId: undefined });
     }
-    await syncEvent(ctx, { ...component, state: "dropped" }, project, args.actor);
+    await syncEvent(ctx, { ...component, state: "dropped" }, thread, args.actor);
     await ctx.db.delete(component._id);
-    await log(ctx, project, args.actor, now, "component.removed", `Removed "${component.title}" from "${project.title}"`);
-    await indexProject(ctx, project);
+    await log(ctx, thread, args.actor, now, "component.removed", `Removed "${component.title}" from "${thread.title}"`);
+    await indexThread(ctx, thread);
     return { removed: true };
   },
 });
@@ -534,16 +534,16 @@ export const bringAcross = internalMutation({
   handler: async (ctx) => {
     const now = Date.now();
     const done = new Set((await ctx.db.query("components").collect()).map((component) => component.legacy?.id).filter(Boolean));
-    const next = new Map<Id<"projects">, number>();
-    const place = async (projectId: Id<"projects">) => {
-      const top = next.get(projectId) ?? (await componentsOf(ctx, projectId)).reduce((most, item) => Math.max(most, item.order), 0);
-      next.set(projectId, top + 1);
+    const next = new Map<Id<"threads">, number>();
+    const place = async (threadId: Id<"threads">) => {
+      const top = next.get(threadId) ?? (await componentsOf(ctx, threadId)).reduce((most, item) => Math.max(most, item.order), 0);
+      next.set(threadId, top + 1);
       return top + 1;
     };
     const made = { decisions: 0, purchases: 0 };
 
     for (const decision of await ctx.db.query("decisions").collect()) {
-      if (done.has(decision._id) || !(await ctx.db.get(decision.projectId))) continue;
+      if (done.has(decision._id) || !(await ctx.db.get(decision.threadId))) continue;
       const options = await ctx.db
         .query("decisionOptions")
         .withIndex("by_decision", (q) => q.eq("decisionId", decision._id))
@@ -551,7 +551,7 @@ export const bringAcross = internalMutation({
       const state: ComponentState =
         decision.status === "decided" ? "done" : decision.status === "dropped" ? "dropped" : options.length > 0 ? "proposed" : "request";
       await ctx.db.insert("components", {
-        projectId: decision.projectId,
+        threadId: decision.threadId,
         kind: "decision",
         title: decision.question,
         state,
@@ -567,7 +567,7 @@ export const bringAcross = internalMutation({
         ...(decision.why ? { why: decision.why } : {}),
         ...(decision.knowledgeId ? { knowledgeId: decision.knowledgeId } : {}),
         legacy: { table: "decisions", id: decision._id },
-        order: await place(decision.projectId),
+        order: await place(decision.threadId),
         createdBy: decision.createdBy,
         updatedBy: decision.updatedBy,
         updatedAt: decision.updatedAt,
@@ -577,9 +577,9 @@ export const bringAcross = internalMutation({
     }
 
     for (const line of await ctx.db.query("budgetLines").collect()) {
-      if (done.has(line._id) || !(await ctx.db.get(line.projectId))) continue;
+      if (done.has(line._id) || !(await ctx.db.get(line.threadId))) continue;
       await ctx.db.insert("components", {
-        projectId: line.projectId,
+        threadId: line.threadId,
         kind: "purchase",
         title: line.title,
         state: line.bought ? "done" : "committed",
@@ -588,7 +588,7 @@ export const bringAcross = internalMutation({
         ...(line.spent !== undefined ? { spent: line.spent } : {}),
         ...(line.url ? { url: line.url } : {}),
         legacy: { table: "budgetLines", id: line._id },
-        order: await place(line.projectId),
+        order: await place(line.threadId),
         createdBy: line.createdBy,
         updatedBy: line.updatedBy,
         updatedAt: line.updatedAt,

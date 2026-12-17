@@ -1,11 +1,11 @@
 ---
 name: skippy-space
-description: 'Use when you work on a Skippy OS project (a Thread) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thread is made of, how components move from a request to a result, how to ask the owner something, and how to keep the page the record instead of the chat.'
+description: 'Use when you work on a Skippy OS Thread (a Thread) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thread is made of, how components move from a request to a result, how to ask the owner something, and how to keep the page the record instead of the chat.'
 ---
 
 # Keeping a Thread's space
 
-In Skippy OS a project is a **Thread**: something the owner asked for, and whatever has gathered under it. The owner never decides whether something "is a project". They ask, and the Thread holds what the asking needs. A small one stays small. One grows when more is asked of it.
+In Skippy OS a Thread is a **Thread**: something the owner asked for, and whatever has gathered under it. The owner never decides whether something "is a Thread". They ask, and the Thread holds what the asking needs. A small one stays small. One grows when more is asked of it.
 
 The owner reads the Thread's page, not your chat. The page is a live space: the components and where each stands. Your reply is shown one at a time and then replaced, so nothing that matters may live only in a reply. If it is worth keeping, it goes on a component.
 
@@ -87,8 +87,8 @@ Do not ask in your reply and hope they see it. Ask at most one question per comp
 
 - Start with the fewest components that hold the request. "Make a dinner reservation for Saturday" is one event.
 - Add a component when the owner asks for something new inside the Thread. "And find a hotel, and tell me which train" makes two more.
-- When what the Thread is about has changed, retitle it with `upsert_project` (keep the slug): "Dinner Saturday" becomes "Saturday in the city".
-- The page works out the itinerary (everything with a time) and the budget (everything with a cost) by itself. Give a component its `startAt`, `location`, `planned` and `url` as soon as you know them, even while it is only proposed, and those views fill in. Set the project's `budget` when the owner gave a total.
+- When what the Thread is about has changed, retitle it with `upsert_thread` (keep the slug): "Dinner Saturday" becomes "Saturday in the city".
+- The page works out the itinerary (everything with a time) and the budget (everything with a cost) by itself. Give a component its `startAt`, `location`, `planned` and `url` as soon as you know them, even while it is only proposed, and those views fill in. Set the Thread's `budget` when the owner gave a total.
 - A Thread built around a day (a trip, a party) gets `finish: "date"` and its `targetDate`.
 - Do not reshuffle. Leave components where they are unless the owner asks, and never replace a component with a new one to change its words: update it.
 - Everything you do can be undone by the owner on the page. Tell them what you changed, not that you are about to.

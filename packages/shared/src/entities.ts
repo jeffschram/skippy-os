@@ -3,7 +3,7 @@
  * search. Convex and the MCP tools both read these lists.
  */
 export const ENTITY_TYPES = [
-  "project",
+  "thread",
   "phase",
   "task",
   "goal",
@@ -21,7 +21,7 @@ export const INGEST_SOURCES = ["google_calendar", "gmail", "imessage"] as const;
 export type IngestSource = (typeof INGEST_SOURCES)[number];
 
 /** The kinds that search covers. */
-export const SEARCHABLE_TYPES = ["project", "task", "person", "company", "knowledge", "event", "recurrence"] as const;
+export const SEARCHABLE_TYPES = ["thread", "task", "person", "company", "knowledge", "event", "recurrence"] as const;
 export type SearchableType = (typeof SEARCHABLE_TYPES)[number];
 
 export const KNOWLEDGE_KINDS = ["note", "link", "memory", "decision", "principle", "question"] as const;
@@ -45,7 +45,7 @@ export const RELATIONS = [
 export type Relation = (typeof RELATIONS)[number];
 
 /**
- * What a Thread (a project) is made of. A component is a noun with a life of
+ * What a Thread (a Thread) is made of. A component is a noun with a life of
  * its own: it starts as a request and is worked forward by its skill (see
  * plugin/skills/skippy-space/components). The first seven have cards of
  * their own; the rest are drawn with the plain card until theirs are built.

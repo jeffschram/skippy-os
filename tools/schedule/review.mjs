@@ -21,7 +21,7 @@ const session = await runSession({
   prompt: readFileSync(join(here, "review-prompt.txt"), "utf8"),
   tools: [
     "Skill",
-    ...skippyTools("get_skill", "list_projects", "get_project", "get_changes_since", "get_today", "get_agenda", "list_goals", "search", "record_briefing"),
+    ...skippyTools("get_skill", "list_threads", "get_thread", "get_changes_since", "get_today", "get_agenda", "list_goals", "search", "record_briefing"),
   ],
   cwd: work,
   transcript: join(work, "last-review.jsonl"),

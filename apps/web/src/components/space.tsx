@@ -52,7 +52,7 @@ import { PlaceLink } from "./place";
  * from everything with a time, and the budget, from everything with a cost.
  */
 
-type Page = NonNullable<FunctionReturnType<typeof api.viewer.project>>;
+type Page = NonNullable<FunctionReturnType<typeof api.viewer.thread>>;
 export type Component = Page["components"][number];
 type Candidate = Component["candidates"][number];
 
@@ -245,7 +245,7 @@ export function Space({
           <div className="mt-3">{cards(dropped, true)}</div>
         </details>
       ) : null}
-      <AddComponent project={page.project.slug} />
+      <AddComponent thread={page.thread.slug} />
     </div>
   );
 }
@@ -687,7 +687,7 @@ function Itinerary({ page }: { page: Page }) {
   const pending = page.components
     .filter((component) => component.start && !DUE_KINDS.includes(component.kind) && component.state !== "dropped" && component.state !== "done" && !(component.eventId && onCalendar.has(String(component.eventId))))
     .sort((a, b) => a.start!.at.localeCompare(b.start!.at));
-  const plan = page.project.finish === "date";
+  const plan = page.thread.finish === "date";
   const count = page.events.length + pending.length;
   if (count === 0 || (count < 2 && !plan && pending.length > 0)) return null;
   const days = new Map<string, Page["events"]>();
@@ -700,7 +700,7 @@ function Itinerary({ page }: { page: Page }) {
             <h3 className="mb-2 text-sm font-medium text-foreground/60">{showDay(day)}</h3>
             <ul className="space-y-2">
               {list.map((event) => (
-                <EventRow key={event.id} event={event} showProject={false} />
+                <EventRow key={event.id} event={event} showThread={false} />
               ))}
             </ul>
           </div>
@@ -761,7 +761,7 @@ function Budget({ page }: { page: Page }) {
 }
 
 /** One line to add a component by hand. Claude adds most of them; this is for the one you already know. */
-function AddComponent({ project }: { project: string }) {
+function AddComponent({ thread }: { thread: string }) {
   const save = useMutation(api.viewer.saveComponent);
   const { busy, error, attempt } = useAttempt();
   const [open, setOpen] = useState(false);
@@ -770,7 +770,7 @@ function AddComponent({ project }: { project: string }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (title.trim() && (await attempt(() => save({ project, kind, title })))) {
+    if (title.trim() && (await attempt(() => save({ thread, kind, title })))) {
       setTitle("");
       setOpen(false);
     }

@@ -86,7 +86,7 @@ export function WorkMark({ className = "size-4" }: { className?: string }) {
 /**
  * The small icon before an item's title: the work mark for a work meeting,
  * else one picked from its words, else its kind's own. Sized to sit in a line
- * of text, or as a `mark`: filled, in its project's `tone`, beside a card.
+ * of text, or as a `mark`: filled, in its Thread's `tone`, beside a card.
  */
 export function ItemIcon({
   kind,

@@ -49,19 +49,19 @@ describe("the MCP server", () => {
       "get_changes_since",
       "get_context_bundle",
       "get_importance_rubric",
-      "get_project",
       "get_skill",
+      "get_thread",
       "get_today",
       "get_ui_guide",
       "ingest_objects",
       "link_entities",
       "list_captures",
       "list_goals",
-      "list_projects",
+      "list_threads",
       "propose_promotion",
       "record_briefing",
       "record_ingestion_run",
-      "record_project_status",
+      "record_thread_status",
       "resolve_capture",
       "search",
       "show_ui",
@@ -72,11 +72,11 @@ describe("the MCP server", () => {
       "upsert_event",
       "upsert_knowledge",
       "upsert_person",
-      "upsert_project",
       "upsert_recurrence",
       "upsert_task",
+      "upsert_thread",
       "whoami",
-    ]);
+]);
   });
 
   it("never lists a write tool to a read-only caller", async () => {
@@ -85,16 +85,16 @@ describe("the MCP server", () => {
       "get_changes_since",
       "get_context_bundle",
       "get_importance_rubric",
-      "get_project",
       "get_skill",
+      "get_thread",
       "get_today",
       "get_ui_guide",
       "list_captures",
       "list_goals",
-      "list_projects",
+      "list_threads",
       "search",
       "whoami",
-    ]);
+]);
   });
 
   it("hands over a skill's instructions without asking Convex", async () => {
@@ -104,7 +104,7 @@ describe("the MCP server", () => {
       return {};
     });
     expect(calls).toEqual([]);
-    expect(reply.result?.content?.[0].text).toContain("record_project_status");
+    expect(reply.result?.content?.[0].text).toContain("record_thread_status");
   });
 
   it("compiles a screen's Express before Convex sees it, and refuses one outside the catalog", async () => {
@@ -198,8 +198,8 @@ describe("the MCP server", () => {
   });
 
   it("reports a refusal from Convex as a tool error the model can read", async () => {
-    const reply = await rpc(BOTH, "tools/call", { name: "get_project", arguments: { project: "missing" } }, async () => {
-      throw new GatewayRefusal("not_found", 'There is no project with the slug "missing".');
+    const reply = await rpc(BOTH, "tools/call", { name: "get_thread", arguments: { thread: "missing" } }, async () => {
+      throw new GatewayRefusal("not_found", 'There is no Thread with the slug "missing".');
     });
     const text = reply.result?.content?.[0].text ?? "";
     expect(reply.result?.isError).toBe(true);

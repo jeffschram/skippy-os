@@ -7,7 +7,7 @@ description: 'Costing: how the budget, what a Thread costs against what the owne
 
 The budget is what the Thread is expected to cost, against the amount the owner set.
 
-**Kept as:** nothing of its own. The page adds up every component with a cost. The owner's total is the Thread's `budget`, set with `upsert_project`.
+**Kept as:** nothing of its own. The page adds up every component with a cost. The owner's total is the Thread's `budget`, set with `upsert_thread`.
 
 ## Use it when
 
