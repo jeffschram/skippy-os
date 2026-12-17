@@ -101,7 +101,7 @@ function NewProject() {
         ...(kind === "code" ? { kind: "code" as const } : { kind: "general" as const, finish: kind }),
         ...(kind === "date" && date ? { targetDate: date } : {}),
       });
-      router.push(`/projects/${slug}`);
+      router.push(`/threads/${slug}`);
     } catch (caught) {
       setError(problem(caught));
       setBusy(false);
@@ -164,7 +164,7 @@ function Row({ project }: { project: Project }) {
       <Dot tone={toneOf(project.slug)} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link href={`/projects/${project.slug}`} className="font-semibold after:absolute after:inset-0 after:rounded-xl">
+          <Link href={`/threads/${project.slug}`} className="font-semibold after:absolute after:inset-0 after:rounded-xl">
             {project.title}
           </Link>
           {project.finish && project.finish !== "tasks" ? <Tag>{FINISHES[project.finish].label}</Tag> : null}

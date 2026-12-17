@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["@phosphor-icons/react"],
   },
   partialPrefetching: true,
+  // Threads lived at /projects until 2026-12-17; old links and bookmarks still land.
+  async redirects() {
+    return [
+      { source: "/projects", destination: "/threads", permanent: true },
+      { source: "/projects/:slug", destination: "/threads/:slug", permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

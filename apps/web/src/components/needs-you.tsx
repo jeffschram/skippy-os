@@ -83,7 +83,7 @@ export function NeedsYou() {
               return (
                 <Item key={`plan:${item.slug}`} tone={toneOf(item.slug)}>
                   <div className="min-w-0 flex-1">
-                  <Link href={`/projects/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
+                  <Link href={`/threads/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
                     {item.title}
                   </Link>{" "}
                   is {fromToday(item.date)}
@@ -99,7 +99,7 @@ export function NeedsYou() {
               return (
                 <Item key={`health:${item.slug}`} tone={toneOf(item.slug)}>
                   <div className="min-w-0 flex-1">
-                  <Link href={`/projects/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
+                  <Link href={`/threads/${item.slug}`} className="font-semibold underline-offset-2 hover:underline">
                     {item.title}
                   </Link>{" "}
                   is {item.health === "blocked" ? "blocked" : "at risk"}
@@ -114,7 +114,7 @@ export function NeedsYou() {
               return (
                 <Item key="quiet">
                   <div className="min-w-0 flex-1">
-                  <Link href="/projects" className="font-semibold underline-offset-2 hover:underline">
+                  <Link href="/threads" className="font-semibold underline-offset-2 hover:underline">
                     {item.count === 1 ? "A project has" : `${item.count} projects have`} gone quiet
                   </Link>
                   <p className="mt-1 text-sm text-muted">
@@ -164,7 +164,7 @@ function Waiting({ item }: { item: WaitingItem }) {
   const answer = useMutation(api.viewerChat.answerAsk);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const href = `/projects/${item.slug}#component-${item.id}`;
+  const href = `/threads/${item.slug}#component-${item.id}`;
 
   async function say(choice: string) {
     setBusy(true);

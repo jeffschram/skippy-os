@@ -112,7 +112,7 @@ export function TaskView({ details }: { details: TaskDetails }) {
           [
             "Project",
             task.project ? (
-              <Link href={`/projects/${task.project}`} className={link}>
+              <Link href={`/threads/${task.project}`} className={link}>
                 {details.projectTitle ?? task.project}
               </Link>
             ) : null,
@@ -258,7 +258,7 @@ export function EventView({ event }: { event: EventItem }) {
           [
             "Project",
             event.project ? (
-              <Link href={`/projects/${event.project}`} className={link}>
+              <Link href={`/threads/${event.project}`} className={link}>
                 {event.project}
               </Link>
             ) : null,

@@ -134,7 +134,7 @@ function TaskEntry({ task, today }: { task: Task; today: string }) {
       error={error}
     >
       {task.project ? (
-        <Link href={`/projects/${task.project}`} className="hover:underline">
+        <Link href={`/threads/${task.project}`} className="hover:underline">
           {task.project}
         </Link>
       ) : null}

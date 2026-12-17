@@ -66,7 +66,7 @@ export function HomeBox() {
       if (mode === "ask") {
         const { slug } = await begin({ text, ...(sent.length > 0 ? { files: sent } : {}) });
         // The box stays busy until the Thread's page has taken its place.
-        router.push(`/projects/${slug}`);
+        router.push(`/threads/${slug}`);
         return;
       }
       await add({

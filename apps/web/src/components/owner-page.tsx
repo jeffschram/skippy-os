@@ -27,7 +27,7 @@ import { TaskDetails } from "./task-details";
 
 const NAV = [
   { href: "/", label: "Home", icon: House },
-  { href: "/projects", label: THREAD.many, icon: Folders },
+  { href: "/threads", label: THREAD.many, icon: Folders },
   { href: "/agenda", label: "Agenda", icon: CalendarBlank },
   { href: "/memory", label: "Memory", icon: Brain },
   { href: "/activity", label: "Activity", icon: Pulse },
@@ -163,7 +163,7 @@ function Panes({ wide, foot, children }: Frame) {
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const pageLabel = path.startsWith("/projects/") ? THREAD.one : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
+  const pageLabel = path.startsWith("/threads/") ? THREAD.one : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
   return (
     <div
       ref={rail}

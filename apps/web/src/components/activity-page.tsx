@@ -123,7 +123,7 @@ function Log() {
                     {event.project ? (
                       <>
                         {" · "}
-                        <Link href={`/projects/${event.project}`} className="underline underline-offset-2">
+                        <Link href={`/threads/${event.project}`} className="underline underline-offset-2">
                           {event.project}
                         </Link>
                       </>

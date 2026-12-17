@@ -59,7 +59,7 @@ function Opened({ slug }: { slug: string }) {
         <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such {THREAD.one.toLowerCase()}</h1>
         <p className="mt-3">
           Nothing is filed under <code className="font-mono text-sm">{slug}</code>.{" "}
-          <Link href="/projects" className="underline underline-offset-2">
+          <Link href="/threads" className="underline underline-offset-2">
             See all {THREAD.many.toLowerCase()}
           </Link>
         </p>

@@ -70,7 +70,7 @@ export function TaskItem({ task, showProject }: { task: Task; showProject?: bool
         <p className="truncate text-sm text-foreground/60" title={details.join(" · ") || undefined}>
           {showProject && task.project ? (
             <>
-              <Link href={`/projects/${task.project}`} className="underline underline-offset-2">
+              <Link href={`/threads/${task.project}`} className="underline underline-offset-2">
                 {task.project}
               </Link>
               {details.length > 0 ? " · " : ""}
