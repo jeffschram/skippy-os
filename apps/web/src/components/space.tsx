@@ -41,7 +41,7 @@ import { button, card, Panel, primaryButton, problem, Quiet, showClock, showDay,
 import { PlaceLink } from "./place";
 
 /**
- * What a Thing is made of, as its page shows it: the dossier. Each component
+ * What a Thread is made of, as its page shows it: the space. Each component
  * is a card that says what it is, where it stands and what it is waiting on.
  * The ones waiting on the owner come first, with the question on the card and
  * the buttons to answer it; then what is being worked on; then what is
@@ -177,7 +177,7 @@ function useAttempt() {
   return { busy, error, attempt };
 }
 
-export function Dossier({
+export function Space({
   page,
   about,
   onAbout,
@@ -379,7 +379,7 @@ function Body({ text }: { text: string }) {
 
 /**
  * The question a component is asking. A choice is one press; anything else is
- * typed. The answer goes to the Thing's chat as the owner's next message, and
+ * typed. The answer goes to the Thread's chat as the owner's next message, and
  * the question comes off the card.
  */
 function Ask({ component }: { component: Component }) {
@@ -678,9 +678,9 @@ function EditComponent({ component, onDone }: { component: Component; onDone: ()
 }
 
 /**
- * Everything with a time, in order: the Thing's events that are set, by day,
+ * Everything with a time, in order: the Thread's events that are set, by day,
  * and under them what has a time in mind but is not settled yet. Shown once
- * there is more than one, or for a Thing that ends on a date.
+ * there is more than one, or for a Thread that ends on a date.
  */
 function Itinerary({ page }: { page: Page }) {
   const onCalendar = new Set(page.events.map((event) => String(event.id)));

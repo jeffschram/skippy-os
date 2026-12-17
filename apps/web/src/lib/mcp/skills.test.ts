@@ -13,7 +13,7 @@ describe("the skill text the MCP serves", () => {
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
-    const componentsDir = resolve(skillsDir, "skippy-dossier/components");
+    const componentsDir = resolve(skillsDir, "skippy-space/components");
     const components = readdirSync(componentsDir)
       .filter((file) => file.endsWith(".md"))
       .map((file) => file.slice(0, -3));

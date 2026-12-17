@@ -1,6 +1,6 @@
 ---
 name: component-roster
-description: 'Counting heads: how to work a roster component, the people in a Thing and where each stands.'
+description: 'Counting heads: how to work a roster component, the people in a Thread and where each stands.'
 ---
 
 # Counting heads: the roster

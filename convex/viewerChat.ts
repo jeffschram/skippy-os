@@ -40,21 +40,21 @@ export const start = mutation({
   },
 });
 
-/** What a new Thing's session is asked, on top of the owner's request. */
-const THING_REQUEST = (text: string) =>
+/** What a new Thread's session is asked, on top of the owner's request. */
+const THREAD_REQUEST = (text: string) =>
   [
-    "[The owner has just started this Thing from Home with the request below. Nothing has been made for it yet.",
-    "Give it a short, plain title with upsert_project, keeping its slug. Then add the components it needs, as the dossier rules in your instructions say, and start on them.]",
+    "[The owner has just started this Thread from Home with the request below. Nothing has been made for it yet.",
+    "Give it a short, plain title with upsert_project, keeping its slug. Then add the components it needs, as the space rules in your instructions say, and start on them.]",
     "",
     text,
   ].join("\n");
 
 /**
- * Starts a Thing from a request typed on Home: a project named after the
+ * Starts a Thread from a request typed on Home: a project named after the
  * request's first line, holding the request in the owner's words, with the
  * request sent to its chat. The session works out what it is made of.
  */
-export const startThing = mutation({
+export const startThread = mutation({
   args: { text: v.string(), files: v.optional(v.array(upload)) },
   handler: async (ctx, args): Promise<{ slug: string }> => {
     await requireOwner(ctx);
@@ -71,14 +71,14 @@ export const startThing = mutation({
     let slug = base;
     for (let n = 2; await taken(slug); n++) slug = `${base}-${n}`;
     await ctx.runMutation(internal.projects.upsert, { actor: OWNER, slug, title, request: text });
-    await startChat(ctx, { text, about: { type: "project", id: slug }, files: args.files, prompt: THING_REQUEST(text) });
+    await startChat(ctx, { text, about: { type: "project", id: slug }, files: args.files, prompt: THREAD_REQUEST(text) });
     return { slug };
   },
 });
 
 /**
  * The owner answers the question a component was asking. The answer goes to
- * the Thing's chat as their next message, with the question it answers, and
+ * the Thread's chat as their next message, with the question it answers, and
  * the question comes off the component.
  */
 export const answerAsk = mutation({

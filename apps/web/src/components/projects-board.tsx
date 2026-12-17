@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { OwnerPage } from "./owner-page";
-import { button, card, Dot, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, THING, toneOf, words } from "./parts";
+import { button, card, Dot, FINISHES, fromToday, PLAN_STAGES, problem, Quiet, showDay, staleNote, Tag, THREAD, toneOf, words } from "./parts";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -40,7 +40,7 @@ function Board() {
   const code = current.filter((project) => project.kind === "code");
   return (
     <div>
-      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{THING.many}</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">{THREAD.many}</h1>
       <NewProject />
       {projects.length === 0 ? (
         <div className="mt-6">

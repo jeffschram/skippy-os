@@ -1,17 +1,17 @@
 ---
 name: component-reference
-description: 'Filing: how to use a reference component, a link, file, photo or receipt kept with a Thing.'
+description: 'Filing: how to use a reference component, a link, file, photo or receipt kept with a Thread.'
 ---
 
 # Filing: the reference
 
-A reference is a link, a file, a photo or a receipt kept with the Thing so it can be found again: the booking confirmation, the manual, the inspiration photo, the receipt for a return.
+A reference is a link, a file, a photo or a receipt kept with the Thread so it can be found again: the booking confirmation, the manual, the inspiration photo, the receipt for a return.
 
 **Kept as:** `upsert_component` with `kind` "reference". It has no state. `url` is where it is; the title is what it is, in plain words, not the page's own title.
 
 ## Use it when
 
-The thing itself lives somewhere else and the Thing only needs to point at it. If the owner needs the words and not the page, it is a note; if they need one value from it, it is a spec.
+The thing itself lives somewhere else and the Thread only needs to point at it. If the owner needs the words and not the page, it is a note; if they need one value from it, it is a spec.
 
 ## How to keep it
 

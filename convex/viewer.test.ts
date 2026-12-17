@@ -178,7 +178,7 @@ describe("how a project ends", () => {
 
 describe("components", () => {
   type Made = { component: { id: string; state: string; candidates: { id: string; title: string; chosen: boolean }[] }; candidate?: string };
-  const thing = async (t: ReturnType<typeof start>, slug: string) => (await t.withIdentity({ subject: OWNER }).query(api.viewer.project, { slug, now: Date.now() }))!;
+  const thread = async (t: ReturnType<typeof start>, slug: string) => (await t.withIdentity({ subject: OWNER }).query(api.viewer.project, { slug, now: Date.now() }))!;
 
   it("move a decision from a request to decided as candidates come in and one is chosen, saving the choice to Memory", async () => {
     const t = start();
@@ -192,13 +192,13 @@ describe("components", () => {
     await asClaude(t, "upsert_candidate", { component: added.component.id, title: "Cliff Resort", price: 410, details: "Over budget, best view." });
     // Offering the same one again adds nothing.
     await asClaude(t, "upsert_candidate", { component: added.component.id, title: "Harbour Inn", price: 240, url: "https://example.com/inn" });
-    let page = await thing(t, "island-trip");
+    let page = await thread(t, "island-trip");
     expect(page.components[0]).toMatchObject({ kind: "decision", state: "exploring", waiting: false });
     expect(page.components[0].candidates.map((candidate) => candidate.title)).toEqual(["Harbour Inn", "Cliff Resort"]);
 
     // A shortlist put to the owner waits on them, and shows on Home.
     await asClaude(t, "upsert_component", { id: added.component.id, state: "proposed", note: "Two fit the dates." });
-    page = await thing(t, "island-trip");
+    page = await thread(t, "island-trip");
     expect(page.components[0]).toMatchObject({ state: "proposed", waiting: true });
     expect(page.project).toMatchObject({ components: 1, live: 1, waiting: 1, stage: "planning" });
     const home = (await owner.query(api.viewer.needsYou, { now: Date.now() })).items;
@@ -209,7 +209,7 @@ describe("components", () => {
     expect(await refusal(asClaude(t, "upsert_component", { id: added.component.id, chosen: "nope" }))).toBe("invalid_arguments");
 
     await owner.mutation(api.viewer.saveComponent, { id: added.component.id, chosen: inn.candidate!, why: "On the beach and in budget." });
-    page = await thing(t, "island-trip");
+    page = await thread(t, "island-trip");
     expect(page.components[0]).toMatchObject({ state: "done", chosenId: inn.candidate, why: "On the beach and in budget.", waiting: false });
     expect(page.project.stage).toBe("set");
     expect(page.components[0].history.map((entry) => entry.text)).toEqual([
@@ -224,7 +224,7 @@ describe("components", () => {
     // The chosen one cannot be taken off; taking the choice back reopens it and archives what was saved.
     expect(await refusal(owner.mutation(api.viewer.saveCandidate, { component: added.component.id, id: inn.candidate!, remove: true }))).toBe("invalid_arguments");
     await owner.mutation(api.viewer.saveComponent, { id: added.component.id, chosen: null });
-    page = await thing(t, "island-trip");
+    page = await thread(t, "island-trip");
     expect(page.components[0]).toMatchObject({ state: "proposed", waiting: true });
     expect(page.components[0].chosenId).toBeUndefined();
     expect((await t.run(async (ctx) => ctx.db.query("knowledge").collect()))[0].lifecycle).toBe("archived");
@@ -244,7 +244,7 @@ describe("components", () => {
     const lamp = (await asClaude(t, "upsert_component", { project: "office-remodel", kind: "purchase", title: "Lamp", planned: 80 })) as Made;
     await asClaude(t, "upsert_component", { id: lamp.component.id, state: "dropped" });
 
-    const page = await thing(t, "office-remodel");
+    const page = await thread(t, "office-remodel");
     expect(page.budget).toEqual({ total: 3000, planned: 1020.5, spent: 648.24 });
     expect(page.components.map((component) => [component.title, component.state])).toEqual([
       ["Paint", "done"],
@@ -254,7 +254,7 @@ describe("components", () => {
     ]);
     const owner = t.withIdentity({ subject: OWNER });
     await owner.mutation(api.viewer.removeComponent, { id: paint.component.id });
-    expect((await thing(t, "office-remodel")).components).toHaveLength(3);
+    expect((await thread(t, "office-remodel")).components).toHaveLength(3);
   });
 
   it("keep a calendar event for an event component while it is set, and call it off when it steps back", async () => {
@@ -273,26 +273,26 @@ describe("components", () => {
       (await owner.query(api.viewer.calendar, { now: Date.now() })).events.filter((event) => event.status !== "cancelled").map((event) => [event.title, event.status]);
     // A time that is only being looked at is not on the calendar.
     expect(await agenda()).toEqual([]);
-    expect((await thing(t, "saturday-in-the-city")).components[0].start).toMatchObject({ date: "2026-11-28", time: "19:30" });
+    expect((await thread(t, "saturday-in-the-city")).components[0].start).toMatchObject({ date: "2026-11-28", time: "19:30" });
 
     await asClaude(t, "upsert_component", { id: dinner.component.id, state: "committed", location: "Lupa, 170 Thompson St" });
     expect(await agenda()).toEqual([["Dinner", "confirmed"]]);
-    const page = await thing(t, "saturday-in-the-city");
+    const page = await thread(t, "saturday-in-the-city");
     expect(page.events.map((event) => event.title)).toEqual(["Dinner"]);
     expect(page.components[0].eventId).toBe(page.events[0].id);
 
     // A changed time moves the same event; stepping back calls it off.
     await asClaude(t, "upsert_component", { id: dinner.component.id, startAt: "2026-11-28T20:00" });
-    expect((await thing(t, "saturday-in-the-city")).events[0].start.time).toBe("20:00");
+    expect((await thread(t, "saturday-in-the-city")).events[0].start.time).toBe("20:00");
     await asClaude(t, "upsert_component", { id: dinner.component.id, state: "proposed", note: "The restaurant cancelled." });
-    expect((await thing(t, "saturday-in-the-city")).events).toEqual([]);
+    expect((await thread(t, "saturday-in-the-city")).events).toEqual([]);
     // Set again, it is the same event, confirmed once more.
     await asClaude(t, "upsert_component", { id: dinner.component.id, state: "committed" });
     expect(await agenda()).toEqual([["Dinner", "confirmed"]]);
     expect(await t.run(async (ctx) => (await ctx.db.query("calendarEvents").collect()).length)).toBe(1);
   });
 
-  it("put a question on a component, and send the owner's answer to the Thing's chat", async () => {
+  it("put a question on a component, and send the owner's answer to the Thread's chat", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
     await asClaude(t, "upsert_project", { title: "Weekend away" });
@@ -308,7 +308,7 @@ describe("components", () => {
     await owner.mutation(api.viewerChat.answerAsk, { id: trip.component.id, answer: "Dec 12" });
     home = (await owner.query(api.viewer.needsYou, { now: Date.now() })).items;
     expect(home).toEqual([]);
-    expect((await thing(t, "weekend-away")).components[0].history.at(-1)!.text).toBe("Question answered. Answered: Dec 12");
+    expect((await thread(t, "weekend-away")).components[0].history.at(-1)!.text).toBe("Question answered. Answered: Dec 12");
     const turn = await t.run(async (ctx) => (await ctx.db.query("chatTurns").collect())[0]);
     expect(turn.prompt).toContain('"Which weekend?"');
     expect(turn.prompt).toContain(trip.component.id);
@@ -316,17 +316,17 @@ describe("components", () => {
     expect(await refusal(owner.mutation(api.viewerChat.answerAsk, { id: trip.component.id, answer: "Dec 5" }))).toBe("invalid_arguments");
   });
 
-  it("start a Thing from a request on Home, with the request kept and sent to its chat", async () => {
+  it("start a Thread from a request on Home, with the request kept and sent to its chat", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });
-    const first = await owner.mutation(api.viewerChat.startThing, { text: "Find a desk for the office\nUnder $700, at least 60 inches wide." });
+    const first = await owner.mutation(api.viewerChat.startThread, { text: "Find a desk for the office\nUnder $700, at least 60 inches wide." });
     expect(first.slug).toBe("find-a-desk-for-the-office");
-    const page = await thing(t, first.slug);
+    const page = await thread(t, first.slug);
     expect(page.project).toMatchObject({ title: "Find a desk for the office", request: "Find a desk for the office\nUnder $700, at least 60 inches wide.", components: 0 });
     const chat = (await owner.query(api.viewerChat.itemChat, { type: "project", id: first.slug })).chat!;
     expect(chat.messages[0].content).toContain("Find a desk for the office");
-    // The same words again make a second Thing, not a clash.
-    const second = await owner.mutation(api.viewerChat.startThing, { text: "Find a desk for the office" });
+    // The same words again make a second Thread, not a clash.
+    const second = await owner.mutation(api.viewerChat.startThread, { text: "Find a desk for the office" });
     expect(second.slug).toBe("find-a-desk-for-the-office-2");
   });
 
@@ -337,9 +337,9 @@ describe("components", () => {
     const beds = (await asClaude(t, "upsert_component", { project: "bedroom", kind: "group", title: "Beds" })) as Made;
     const frame = (await asClaude(t, "upsert_component", { project: "bedroom", kind: "purchase", title: "Bed frames", parent: beds.component.id })) as Made;
     expect(await refusal(asClaude(t, "upsert_component", { project: "bedroom", kind: "purchase", title: "Sheets", parent: frame.component.id }))).toBe("invalid_arguments");
-    expect((await thing(t, "bedroom")).components[1]).toMatchObject({ title: "Bed frames", parent: beds.component.id });
+    expect((await thread(t, "bedroom")).components[1]).toMatchObject({ title: "Bed frames", parent: beds.component.id });
     await owner.mutation(api.viewer.removeComponent, { id: beds.component.id });
-    const left = (await thing(t, "bedroom")).components;
+    const left = (await thread(t, "bedroom")).components;
     expect(left).toHaveLength(1);
     expect(left[0].parent).toBeUndefined();
   });
@@ -355,7 +355,7 @@ describe("components", () => {
     expect(await refusal(asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "note", title: "Allergy", parent: dana.component.id }))).toBe("invalid_arguments");
     await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "follow_up", title: "Florist's quote", state: "committed", startAt: "2026-12-18" });
     await asClaude(t, "upsert_component", { project: "birthday-dinner", kind: "log", title: "Calls made" });
-    const page = await thing(t, "birthday-dinner");
+    const page = await thread(t, "birthday-dinner");
     expect(page.components.map((component) => [component.kind, component.state])).toEqual([
       ["roster", "exploring"],
       ["person", "request"],
@@ -382,7 +382,7 @@ describe("components", () => {
     });
     expect(await t.mutation(internal.components.bringAcross, {})).toEqual({ decisions: 1, purchases: 2 });
     expect(await t.mutation(internal.components.bringAcross, {})).toEqual({ decisions: 0, purchases: 0 });
-    const page = await thing(t, "old-trip");
+    const page = await thread(t, "old-trip");
     expect(page.components.map((component) => [component.kind, component.title, component.state])).toEqual([
       ["decision", "Which car?", "done"],
       ["purchase", "Fuel", "committed"],

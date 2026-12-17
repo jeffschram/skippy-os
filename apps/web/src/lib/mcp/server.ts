@@ -4,6 +4,9 @@ import { z } from "zod";
 import { chatUiGuide, compileChatUi } from "../a2ui";
 import { GatewayRefusal } from "./gateway";
 import { SKILLS, type SkillName } from "./skills.generated";
+
+/** Names a skill had before, still answered so a session holding older instructions is not refused. */
+const OLDER_NAMES: Record<string, SkillName> = { "skippy-dossier": "skippy-space" };
 import { TOOLS } from "./tools";
 
 const INSTRUCTIONS = [
@@ -11,7 +14,7 @@ const INSTRUCTIONS = [
   "Projects are named by slug; every other record by its id.",
   "Read with search, get_context_bundle, list_projects, get_project, get_today, get_agenda and get_changes_since.",
   "Write with upsert_project, create_phase, update_phase, upsert_task, complete_task, upsert_person, upsert_knowledge, upsert_event, upsert_recurrence, complete_recurrence and link_entities.",
-  "A project is a Thing: a request and whatever has gathered under it. It is made of components (a purchase, an event, a decision, a question, a message, a note, a group), each moving from request through exploring, proposed and committed to done. Work them with upsert_component and upsert_candidate, following the skippy-dossier skill; a question for the owner goes on the component as its ask.",
+  "A project is a Thread: a request and whatever has gathered under it. It is made of components (a purchase, an event, a decision, a question, a message, a note, a group), each moving from request through exploring, proposed and committed to done. Work them with upsert_component and upsert_candidate, following the skippy-space skill; a question for the owner goes on the component as its ask.",
   "Before saving a person or something to remember, search for it, so the same thing is not saved twice.",
   "The inbox holds quick captures waiting to be filed: capture adds one, list_captures reads them, and resolve_capture marks one as filed or discarded.",
   "When you work on a Skippy project, call record_project_status when a milestone is reached, a decision is made, something gets blocked, or the session ends.",
@@ -86,14 +89,14 @@ export function buildServer(principal: Pick<OAuthPrincipal, "scopes">, run: RunO
       {
         title: "Get skill",
         description:
-          "Returns the working instructions for a Skippy skill: skippy-status (when and how to report on a Skippy project), skippy-capture (what to save where), skippy-ingest (how to run an ingestion pass), skippy-nightly-sweep (how to write a report from unreported commits), skippy-weekly-review (how to write the weekly review), skippy-plan-project (how to turn a brief into phases and tasks), skippy-dossier (what a project is made of and how its components move from a request to a result), component-<name> (how to work one kind of component, such as component-purchase or component-follow-up; skippy-dossier lists them), skippy-delegate (how to work a task the owner handed over from the dashboard) or shopping (how to find, compare and source things to buy). Call it when instructions say to follow one of these skills and you do not already have its text loaded.",
+          "Returns the working instructions for a Skippy skill: skippy-status (when and how to report on a Skippy project), skippy-capture (what to save where), skippy-ingest (how to run an ingestion pass), skippy-nightly-sweep (how to write a report from unreported commits), skippy-weekly-review (how to write the weekly review), skippy-plan-project (how to turn a brief into phases and tasks), skippy-space (what a project is made of and how its components move from a request to a result), component-<name> (how to work one kind of component, such as component-purchase or component-follow-up; skippy-space lists them), skippy-delegate (how to work a task the owner handed over from the dashboard) or shopping (how to find, compare and source things to buy). Call it when instructions say to follow one of these skills and you do not already have its text loaded.",
         inputSchema: {
-          name: z.enum(Object.keys(SKILLS) as [SkillName, ...SkillName[]]).describe("The skill to read."),
+          name: z.enum([...(Object.keys(SKILLS) as [SkillName, ...SkillName[]]), ...Object.keys(OLDER_NAMES)]).describe("The skill to read."),
         },
         annotations: { readOnlyHint: true },
         _meta: securitySchemes(SCOPE_READ),
       },
-      ({ name }): CallToolResult => ({ content: [{ type: "text", text: SKILLS[name] }] }),
+      ({ name }): CallToolResult => ({ content: [{ type: "text", text: SKILLS[(OLDER_NAMES[name] ?? name) as SkillName] }] }),
     );
   }
 

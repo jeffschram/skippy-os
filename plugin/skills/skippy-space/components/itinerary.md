@@ -1,17 +1,17 @@
 ---
 name: component-itinerary
-description: 'Scheduling: how the itinerary, a Thing''s events laid out by day, gets filled and kept right.'
+description: 'Scheduling: how the itinerary, a Thread''s events laid out by day, gets filled and kept right.'
 ---
 
 # Scheduling: the itinerary
 
-The itinerary is the Thing's events laid out by day. On the day it is what the owner reads instead of the rest of the page.
+The itinerary is the Thread's events laid out by day. On the day it is what the owner reads instead of the rest of the page.
 
 **Kept as:** nothing of its own. The page works it out from every component that has a time. You shape it by what you put on those components.
 
 ## Use it when
 
-The Thing is built around days: a trip, a party, a move. Set the Thing's `finish` to "date" and its `targetDate` with `upsert_project`, and it shows from the first dated component.
+The Thread is built around days: a trip, a party, a move. Set the Thread's `finish` to "date" and its `targetDate` with `upsert_project`, and it shows from the first dated component.
 
 ## How it fills
 

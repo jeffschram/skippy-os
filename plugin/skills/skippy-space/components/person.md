@@ -1,17 +1,17 @@
 ---
 name: component-person
-description: 'Including: how to work a person component, someone''s part in a Thing.'
+description: 'Including: how to work a person component, someone''s part in a Thread.'
 ---
 
 # Including: the person
 
-A person component is someone's part in this Thing: who is coming, who decides, who is bringing what. It is not the person's record; that lives in People.
+A person component is someone's part in this Thread: who is coming, who decides, who is bringing what. It is not the person's record; that lives in People.
 
 **Kept as:** `upsert_component` with `kind` "person", usually under a roster through `parent`. The title is their name; `body` is their part and their answer.
 
 ## Use it when
 
-Something in the Thing depends on what a person says or does: a guest who may come, a housemate who must agree, a contractor who is doing one stage. Someone merely mentioned is not a component.
+Something in the Thread depends on what a person says or does: a guest who may come, a housemate who must agree, a contractor who is doing one stage. Someone merely mentioned is not a component.
 
 ## How it moves
 
@@ -24,4 +24,4 @@ Something in the Thing depends on what a person says or does: a guest who may co
 
 - Before adding someone, `search` for them in Skippy and use the name the owner uses.
 - You do not invite or ask anyone. If asking needs writing, add a message.
-- Keep private things about a person out of the body unless the Thing needs them.
+- Keep private things about a person out of the body unless the Thread needs them.

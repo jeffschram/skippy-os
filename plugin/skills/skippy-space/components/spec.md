@@ -1,11 +1,11 @@
 ---
 name: component-spec
-description: 'Recording: how to work a spec component, one fact or measurement a Thing depends on.'
+description: 'Recording: how to work a spec component, one fact or measurement a Thread depends on.'
 ---
 
 # Recording: the spec
 
-A spec is one recorded fact or measurement that other parts of the Thing depend on: the window is 34 by 58 inches, the car takes 0W-20, the wifi name, the paint is "Swiss Coffee".
+A spec is one recorded fact or measurement that other parts of the Thread depend on: the window is 34 by 58 inches, the car takes 0W-20, the wifi name, the paint is "Swiss Coffee".
 
 **Kept as:** `upsert_component` with `kind` "spec". The title is what is measured ("Window width"); the value is the first line of `body`, with its unit.
 

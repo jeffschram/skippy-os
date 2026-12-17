@@ -11,7 +11,7 @@ A checklist is a reusable list that resets each time it is used: packing for a t
 
 ## Use it when
 
-The same things have to be checked every time. Things to do once are tasks.
+The same things have to be checked every time. Threads to do once are tasks.
 
 ## How it moves
 

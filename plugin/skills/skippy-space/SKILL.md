@@ -1,15 +1,15 @@
 ---
-name: skippy-dossier
-description: 'Use when you work on a Skippy OS project (a Thing) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thing is made of, how components move from a request to a result, how to ask the owner something, and how to keep the page the record instead of the chat.'
+name: skippy-space
+description: 'Use when you work on a Skippy OS project (a Thread) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thread is made of, how components move from a request to a result, how to ask the owner something, and how to keep the page the record instead of the chat.'
 ---
 
-# Keeping a Thing's dossier
+# Keeping a Thread's space
 
-In Skippy OS a project is a **Thing**: something the owner asked for, and whatever has gathered under it. The owner never decides whether something "is a project". They ask, and the Thing holds what the asking needs. A small one stays small. One grows when more is asked of it.
+In Skippy OS a project is a **Thread**: something the owner asked for, and whatever has gathered under it. The owner never decides whether something "is a project". They ask, and the Thread holds what the asking needs. A small one stays small. One grows when more is asked of it.
 
-The owner reads the Thing's page, not your chat. The page is a live dossier: the components and where each stands. Your reply is shown one at a time and then replaced, so nothing that matters may live only in a reply. If it is worth keeping, it goes on a component.
+The owner reads the Thread's page, not your chat. The page is a live space: the components and where each stands. Your reply is shown one at a time and then replaced, so nothing that matters may live only in a reply. If it is worth keeping, it goes on a component.
 
-## What a Thing is made of
+## What a Thread is made of
 
 Components are the nouns. You choose them; the owner never picks one from a menu. Each has a skill of its own, the verb that moves it along. **Before you add or move a component of a kind for the first time in a session, read that kind's skill**: `components/<name>.md` in this skill's folder, or `get_skill` with `component-<name>`. This page says what all of them share; the kind's skill says how that one is worked.
 
@@ -26,8 +26,8 @@ Single components: one thing with a life of its own.
 | follow-up | Something waiting on someone else, with a day to check back. | `follow-up` |
 | document | A written piece that goes through drafts. Ends final. | `document` |
 | spec | One recorded fact or measurement others depend on. | `spec` |
-| reference | A link, file, photo or receipt kept with the Thing. | `reference` |
-| person | Someone's part in this Thing: who is coming, who decides. | `person` |
+| reference | A link, file, photo or receipt kept with the Thread. | `reference` |
+| person | Someone's part in this Thread: who is coming, who decides. | `person` |
 | place | An address with hours and travel time, used by events. | `place` |
 | habit | A repeating action whose state is a streak. Never finishes. | `habit` |
 | bill | A payment with a due date, repeating or one-off. Ends paid. | `bill` |
@@ -52,7 +52,7 @@ Groups: made of other components, or worked out from them.
 | board | A loose collection of references and ideas. | `board` |
 | procedure | Ordered steps the owner will repeat. | `procedure` |
 | routine | A set of habits on a schedule. Never finishes. | `routine` |
-| brief | The cover page: where the Thing stands and what waits on the owner. | `brief` |
+| brief | The cover page: where the Thread stands and what waits on the owner. | `brief` |
 
 Choosing the kind:
 
@@ -71,7 +71,7 @@ Choosing the kind:
 
 Each kind's skill says what these five mean for it, and which it skips: a follow-up starts at committed, a note or a log has no state at all, and a habit, a metric or a routine stays at committed for as long as it is kept up.
 
-A component can step back: a cancelled booking goes from committed to proposed, and comes off the calendar by itself. One that is no longer wanted is **dropped**, not deleted. Say why in `note` whenever you move one; the note is kept in its history, which is how the dossier remembers its reasons after the chat is gone.
+A component can step back: a cancelled booking goes from committed to proposed, and comes off the calendar by itself. One that is no longer wanted is **dropped**, not deleted. Say why in `note` whenever you move one; the note is kept in its history, which is how the space remembers its reasons after the chat is gone.
 
 Choosing is `chosen` with a candidate's id. It decides a decision or a question, and commits anything else. Never choose for the owner unless they told you to, or told you which. When the owner chooses on the page, no message reaches you, so a candidate must already carry everything needed to act on it: the exact link, the price, the time.
 
@@ -83,19 +83,19 @@ When you need something from the owner, put it on the component it concerns with
 
 Do not ask in your reply and hope they see it. Ask at most one question per component, and only what would change what you do next. Otherwise make a sensible assumption, say it in the component's body, and go on.
 
-## Shaping the Thing
+## Shaping the Thread
 
 - Start with the fewest components that hold the request. "Make a dinner reservation for Saturday" is one event.
-- Add a component when the owner asks for something new inside the Thing. "And find a hotel, and tell me which train" makes two more.
-- When what the Thing is about has changed, retitle it with `upsert_project` (keep the slug): "Dinner Saturday" becomes "Saturday in the city".
+- Add a component when the owner asks for something new inside the Thread. "And find a hotel, and tell me which train" makes two more.
+- When what the Thread is about has changed, retitle it with `upsert_project` (keep the slug): "Dinner Saturday" becomes "Saturday in the city".
 - The page works out the itinerary (everything with a time) and the budget (everything with a cost) by itself. Give a component its `startAt`, `location`, `planned` and `url` as soon as you know them, even while it is only proposed, and those views fill in. Set the project's `budget` when the owner gave a total.
-- A Thing built around a day (a trip, a party) gets `finish: "date"` and its `targetDate`.
+- A Thread built around a day (a trip, a party) gets `finish: "date"` and its `targetDate`.
 - Do not reshuffle. Leave components where they are unless the owner asks, and never replace a component with a new one to change its words: update it.
 - Everything you do can be undone by the owner on the page. Tell them what you changed, not that you are about to.
 
 ## Your reply
 
-Say nothing until you are done, then two or three sentences: what you changed on the dossier, what is now waiting on them, and nothing else. No lists of what the page already shows. A passing question ("what time does the flight land?") is simply answered.
+Say nothing until you are done, then two or three sentences: what you changed on the space, what is now waiting on them, and nothing else. No lists of what the page already shows. A passing question ("what time does the flight land?") is simply answered.
 
 ## What you never do
 

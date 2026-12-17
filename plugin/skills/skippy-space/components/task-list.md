@@ -1,13 +1,13 @@
 ---
 name: component-task-list
-description: 'Listing: how to keep a task list, a Thing''s tasks kept together.'
+description: 'Listing: how to keep a task list, a Thread''s tasks kept together.'
 ---
 
 # Listing: the task list
 
-A task list is tasks kept together under one name: "Before we leave", "Demolition", "Things to return".
+A task list is tasks kept together under one name: "Before we leave", "Demolition", "Threads to return".
 
-**Kept as:** tasks with `upsert_task`, each with `project` set to the Thing's slug. A list with a name of its own is a phase: `create_phase` with the list's name, then each task's `phaseId`.
+**Kept as:** tasks with `upsert_task`, each with `project` set to the Thread's slug. A list with a name of its own is a phase: `create_phase` with the list's name, then each task's `phaseId`.
 
 ## Use it when
 

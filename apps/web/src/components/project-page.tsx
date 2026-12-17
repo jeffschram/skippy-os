@@ -8,12 +8,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ChatBox, Messages, replyIsComing, Status, useAway } from "./chat-thread";
-import { Dossier } from "./dossier";
+import { Space } from "./space";
 import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
-import { button, card, Dot, FINISHES, pinnedFoot, THING, toneOf } from "./parts";
+import { button, card, Dot, FINISHES, pinnedFoot, THREAD, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
 import { ClaudeHome } from "./projects-board";
 import { AddTask, TaskList, type Task } from "./tasks";
@@ -21,8 +21,8 @@ import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
 /**
- * One Thing: a request and whatever has gathered under it. The page is its
- * dossier: the components and where each stands, the itinerary and budget
+ * One Thread: a request and whatever has gathered under it. The page is its
+ * space: the components and where each stands, the itinerary and budget
  * worked out from them, and its tasks. What a long-running project also keeps
  * (status reports, phases, files, notes) is folded below. There is no chat
  * beside it: the box at the foot is where the owner asks, and above it is
@@ -56,11 +56,11 @@ function Opened({ slug }: { slug: string }) {
   if (page === null) {
     return (
       <div>
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such {THING.one.toLowerCase()}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-3xl">No such {THREAD.one.toLowerCase()}</h1>
         <p className="mt-3">
           Nothing is filed under <code className="font-mono text-sm">{slug}</code>.{" "}
           <Link href="/projects" className="underline underline-offset-2">
-            See all {THING.many.toLowerCase()}
+            See all {THREAD.many.toLowerCase()}
           </Link>
         </p>
       </div>
@@ -72,7 +72,7 @@ function Opened({ slug }: { slug: string }) {
   const plan = project.finish === "date";
   const stage = project.stage ? PLAN_STAGES[project.stage] : undefined;
   const pointed = page.components.find((component) => component.id === about);
-  // The record behind the dossier: what a long-running project keeps. Shown open only where there is something in it.
+  // The record behind the space: what a long-running project keeps. Shown open only where there is something in it.
   const hasRecord = page.recentUpdates.length > 0 || page.phases.length > 0 || Boolean(project.description) || Boolean(project.notesPad);
   return (
     <div className="flex min-h-[calc(100dvh-6rem)] flex-col">
@@ -119,7 +119,7 @@ function Opened({ slug }: { slug: string }) {
           )}
         </div>
 
-        <Dossier page={page} about={about} onAbout={setAbout} />
+        <Space page={page} about={about} onAbout={setAbout} />
 
         {page.openTasks.length > 0 || page.closedTaskCount > 0 || page.components.length === 0 ? (
           <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
@@ -180,7 +180,7 @@ function Opened({ slug }: { slug: string }) {
 }
 
 /**
- * The foot of a Thing's page: the box to write in, and above it the one
+ * The foot of a Thread's page: the box to write in, and above it the one
  * latest reply. This is not a chat to read back through: the page is the
  * record, and the reply is only what was just said about it. The whole
  * exchange is still there, folded away, for when it is wanted.

@@ -5,7 +5,7 @@ import { OpenChat } from "./chat-side";
 import { OwnerPage } from "./owner-page";
 
 /**
- * One older chat, at `/chat/<id>`: an idea chat from before Things, or an
+ * One older chat, at `/chat/<id>`: an idea chat from before Threads, or an
  * earlier chat about a record. It fills the page, its box at the foot.
  */
 export function ChatPage() {

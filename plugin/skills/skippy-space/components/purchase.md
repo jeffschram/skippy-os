@@ -23,7 +23,7 @@ The owner wants to own or pay for one thing and someone has to pick which. Not f
 
 ## What goes on it
 
-`planned` only when you know roughly what it will cost before there are candidates. `startAt` only when delivery day matters to the Thing.
+`planned` only when you know roughly what it will cost before there are candidates. `startAt` only when delivery day matters to the Thread.
 
 ## Ask the owner
 

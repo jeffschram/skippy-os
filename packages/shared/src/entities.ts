@@ -45,9 +45,9 @@ export const RELATIONS = [
 export type Relation = (typeof RELATIONS)[number];
 
 /**
- * What a Thing (a project) is made of. A component is a noun with a life of
+ * What a Thread (a project) is made of. A component is a noun with a life of
  * its own: it starts as a request and is worked forward by its skill (see
- * plugin/skills/skippy-dossier/components). The first seven have cards of
+ * plugin/skills/skippy-space/components). The first seven have cards of
  * their own; the rest are drawn with the plain card until theirs are built.
  * A task, a task list, a plan, the itinerary, the budget and the brief are
  * components to the owner too, but are kept as tasks, phases, status reports

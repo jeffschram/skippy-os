@@ -9,7 +9,7 @@ import { indexProject } from "./lib/searchIndex";
 import { actor, componentKind, componentState } from "./schema";
 
 /**
- * What a Thing is made of. A Thing is a project seen as a request and
+ * What a Thread is made of. A Thread is a project seen as a request and
  * whatever has gathered under it; its components are the nouns in it: a
  * purchase, an event, a decision, a question, a message, a note, or a group
  * holding others. Skills are the verbs that move a component along.
@@ -22,7 +22,7 @@ import { actor, componentKind, componentState } from "./schema";
  *
  * Other views read a component's time, place and cost without knowing its
  * kind: a set Event keeps a calendar event, so Today and the Agenda show it,
- * and the Thing's budget is the sum of what its components cost.
+ * and the Thread's budget is the sum of what its components cost.
  *
  * Changes are logged against the project, and the last few moves are kept on
  * the component itself, so it can say how it got where it is.
@@ -132,7 +132,7 @@ export async function readComponents(ctx: QueryCtx, project: Doc<"projects">, ti
   const all = (await componentsOf(ctx, project._id)).sort((a, b) => a.order - b.order || a._creationTime - b._creationTime);
   const counted = all.filter((component) => component.state !== "dropped");
   return {
-    /** What the Thing is made of. A component with `parent` sits under that group. */
+    /** What the Thread is made of. A component with `parent` sits under that group. */
     components: all.map((component) => presentComponent(component, timeZone)),
     /** What its components cost: `total` is the amount to stay within, when one is set. */
     budget: {

@@ -33,7 +33,7 @@ const MODES: { id: Mode; label: string; send: string }[] = [
 
 /**
  * The box pinned to the foot of Home. A switch says what sending does. Ask
- * is the usual one: whatever is typed becomes a Thing, with the words kept
+ * is the usual one: whatever is typed becomes a Thread, with the words kept
  * as its request, and its page opens while Claude works out what it is made
  * of. There is no deciding first whether it is a project: a small one stays
  * small. Capture saves for the inbox; Hold keeps for seven days. It goes
@@ -41,7 +41,7 @@ const MODES: { id: Mode; label: string; send: string }[] = [
  */
 export function HomeBox() {
   const add = useMutation(api.viewer.addCapture);
-  const begin = useMutation(api.viewerChat.startThing);
+  const begin = useMutation(api.viewerChat.startThread);
   const router = useRouter();
   const upload = useUpload();
   const [mode, setMode] = useState<Mode>("ask");
@@ -65,7 +65,7 @@ export function HomeBox() {
       const sent = await Promise.all(files.map((file) => upload(file)));
       if (mode === "ask") {
         const { slug } = await begin({ text, ...(sent.length > 0 ? { files: sent } : {}) });
-        // The box stays busy until the Thing's page has taken its place.
+        // The box stays busy until the Thread's page has taken its place.
         router.push(`/projects/${slug}`);
         return;
       }

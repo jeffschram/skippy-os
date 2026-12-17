@@ -11,7 +11,7 @@ A message is an email or a text to send to someone. It ends sent, or replied to.
 
 ## Use it when
 
-Something in the Thing needs another person to know, agree or answer. The title says who and what: "Ask Dana to watch Biscuit".
+Something in the Thread needs another person to know, agree or answer. The title says who and what: "Ask Dana to watch Biscuit".
 
 ## How it moves
 

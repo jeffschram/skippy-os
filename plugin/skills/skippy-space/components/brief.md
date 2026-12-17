@@ -1,11 +1,11 @@
 ---
 name: component-brief
-description: 'Summing up: how to keep the brief, a Thing''s cover page: where it stands, what is next, what waits on the owner.'
+description: 'Summing up: how to keep the brief, a Thread''s cover page: where it stands, what is next, what waits on the owner.'
 ---
 
 # Summing up: the brief
 
-The brief is the Thing's cover page: where it stands, what is next, and what waits on the owner. It is what they read when they have ten seconds.
+The brief is the Thread's cover page: where it stands, what is next, and what waits on the owner. It is what they read when they have ten seconds.
 
 **Kept as:** nothing of its own. It is made of two things you already keep: the questions waiting on the owner (the `ask` on each component) and your latest status report (`record_project_status`, following the skippy-status skill).
 
@@ -17,6 +17,6 @@ The brief is the Thing's cover page: where it stands, what is next, and what wai
 
 ## Rules
 
-- Record a new report whenever where the Thing stands has changed. A short paragraph, no lists, nothing the page already shows as a number.
+- Record a new report whenever where the Thread stands has changed. A short paragraph, no lists, nothing the page already shows as a number.
 - It must be true without the chat: someone who reads only the brief should know whether they are needed.
 - Never say "in progress" or "on track". Say what is done and what is next.

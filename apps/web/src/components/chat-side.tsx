@@ -12,7 +12,7 @@ import { Loading } from "./loading-screen";
 /**
  * What is left of the chat that used to sit beside every page: the bar at the
  * top of a page on a phone, and one older chat opened at `/chat/<id>`. New
- * asks start a Thing from Home, and a Thing's exchange is at the foot of its
+ * asks start a Thread from Home, and a Thread's exchange is at the foot of its
  * page; the chats from before are listed, folded, at the bottom of Home.
  */
 
@@ -75,7 +75,7 @@ export function PaneBar({
   );
 }
 
-/** The chats started on Home before Things, newest first, folded away. Shows nothing when there are none. */
+/** The chats started on Home before Threads, newest first, folded away. Shows nothing when there are none. */
 export function EarlierChats() {
   const data = useQuery(api.viewerChat.chats, { limit: 30 });
   if (!data || data.chats.length === 0) return null;

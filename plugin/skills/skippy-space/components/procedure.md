@@ -11,7 +11,7 @@ A procedure is ordered steps the owner will repeat: winterising the boat, the mo
 
 ## Use it when
 
-The order matters and it will be done again. Things to check in any order are a checklist; steps done once are a task list.
+The order matters and it will be done again. Threads to check in any order are a checklist; steps done once are a task list.
 
 ## How it moves
 

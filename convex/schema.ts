@@ -244,7 +244,7 @@ export default defineSchema({
     .index("by_slug", ["slug"])
     .index("by_status", ["status"]),
 
-  // What a Thing is made of. Each component is worked from a request to a
+  // What a Thread is made of. Each component is worked from a request to a
   // result, and says what it is waiting on. See components.ts.
   components: defineTable({
     projectId: v.id("projects"),

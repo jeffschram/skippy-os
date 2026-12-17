@@ -16,7 +16,7 @@ The owner muses instead of asking, or you notice something worth offering that t
 ## How it moves
 
 - **request** (an idea): just the thought. No work is owed on it.
-- **proposed** (ready to become something): it now matters, because a date is close or the rest of the Thing has taken shape around it. Put what it would take in `body` (a price, a time) and an `ask` on it: "Add the boat tour?" with "Add it" and "Skip".
+- **proposed** (ready to become something): it now matters, because a date is close or the rest of the Thread has taken shape around it. Put what it would take in `body` (a price, a time) and an `ask` on it: "Add the boat tour?" with "Add it" and "Skip".
 - **done** (became something): the owner took it up. Add the real component (a purchase, an event, a task), say in the idea's `body` what it became, and set it done.
 - **dropped**: they passed. Do not raise it again.
 

@@ -19,7 +19,7 @@ export const chip = (on: boolean) =>
  * gathered under it, so "project" says too much; the name is kept here, in
  * one place, until a better one is settled.
  */
-export const THING = { one: "Thing", many: "Things" } as const;
+export const THREAD = { one: "Thread", many: "Threads" } as const;
 
 /** The foot of a page that pins its own box to write in: it stays at the bottom of the screen, over what scrolls under it. */
 export const pinnedFoot =

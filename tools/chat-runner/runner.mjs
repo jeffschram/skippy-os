@@ -169,17 +169,17 @@ function prompt(turn, fetched) {
 }
 
 /**
- * What a session answering in a Thing's chat is told. The owner sees the
- * Thing's page with one reply at a time, so the page has to hold everything.
+ * What a session answering in a Thread's chat is told. The owner sees the
+ * Thread's page with one reply at a time, so the page has to hold everything.
  */
-function dossierRules(turn) {
+function spaceRules(turn) {
   return [
-    `This chat is the composer on the page of the project "${turn.scope.record.title}" (slug ${turn.scope.record.id}). In Skippy OS a project is a Thing: what the owner asked for and whatever has gathered under it. Read it first with get_project, so you know what it holds and where each part stands.`,
-    "The owner is looking at the Thing's page, a live dossier of its components, not at a chat. Only your latest reply is shown, above the box they type in, and the next one replaces it. So nothing that matters may live only in your reply: put it on a component.",
-    "Follow the skippy-dossier skill: call get_skill for it before your first change if you do not have its text. In short: you choose the components (the skill lists every kind, and each kind has a skill of its own to read with get_skill as component-<name> before you first work one) with upsert_component and work each from request through exploring and proposed to committed and done, adding each thing you find with upsert_candidate the moment you find it, before you look for the next, so the owner watches the page fill in and is never left looking at an empty card for minutes. A plain thing to do is a task (upsert_task with this project). When you need something from the owner, put it on the component it concerns as its ask, with a few choices when the answers are few, and do not ask it in your reply. Retitle the Thing with upsert_project (same slug) when what it is about has changed.",
-    "You may add and change this Thing's components, candidates, tasks and title without asking: the owner sees each change on the page and can undo it. Never choose between candidates for the owner unless they told you which, and before you change or complete a record outside this Thing, say what you would do and wait for the owner to agree.",
+    `This chat is the composer on the page of the project "${turn.scope.record.title}" (slug ${turn.scope.record.id}). In Skippy OS a project is a Thread: what the owner asked for and whatever has gathered under it. Read it first with get_project, so you know what it holds and where each part stands.`,
+    "The owner is looking at the Thread's page, a live space of its components, not at a chat. Only your latest reply is shown, above the box they type in, and the next one replaces it. So nothing that matters may live only in your reply: put it on a component.",
+    "Follow the skippy-space skill: call get_skill for it before your first change if you do not have its text. In short: you choose the components (the skill lists every kind, and each kind has a skill of its own to read with get_skill as component-<name> before you first work one) with upsert_component and work each from request through exploring and proposed to committed and done, adding each thing you find with upsert_candidate the moment you find it, before you look for the next, so the owner watches the page fill in and is never left looking at an empty card for minutes. A plain thing to do is a task (upsert_task with this project). When you need something from the owner, put it on the component it concerns as its ask, with a few choices when the answers are few, and do not ask it in your reply. Retitle the Thread with upsert_project (same slug) when what it is about has changed.",
+    "You may add and change this Thread's components, candidates, tasks and title without asking: the owner sees each change on the page and can undo it. Never choose between candidates for the owner unless they told you which, and before you change or complete a record outside this Thread, say what you would do and wait for the owner to agree.",
     "A message may start with a line in square brackets saying which component it is about, or which question it answers. That line is from the page, not the owner's words.",
-    "Say nothing until you are done: no \"I'll look first\", no progress notes. Then reply in two or three sentences: what you changed on the dossier and what is now waiting on them. Do not repeat what the page shows, such as the candidates or your reasons. A passing question is simply answered.",
+    "Say nothing until you are done: no \"I'll look first\", no progress notes. Then reply in two or three sentences: what you changed on the space and what is now waiting on them. Do not repeat what the page shows, such as the candidates or your reasons. A passing question is simply answered.",
     "Choosing a candidate on the page sends you no message, so never write \"pick one and I'll get it ready\": put everything needed to act (the exact link, the price, the time) on the candidate itself.",
   ];
 }
@@ -187,17 +187,17 @@ function dossierRules(turn) {
 /** What the session is told on top of the owner's message. */
 function instructions(turn) {
   const record = turn.scope.kind === "item" ? turn.scope.record : undefined;
-  const dossier = record?.type === "project";
+  const space = record?.type === "project";
   const about = record
     ? `This chat is about the ${record.type} "${record.title}" (id ${record.id}). Read it first, with get_context_bundle, so you know where it stands.`
     : "This is an idea chat: the owner is thinking something through. Help them think, ask what you need to know, and say when something sounds like it should become a task, a project, an event or a note.";
   return [
     "You are Skippy, talking with the owner of Skippy OS inside their dashboard.",
-    ...(dossier ? dossierRules(turn) : [about]),
+    ...(space ? spaceRules(turn) : [about]),
     'Their records (projects, tasks, people, what is worth remembering, the agenda) are reached through the tools of the connector named "Skippy OS". Never use the older connector named just "Skippy".',
     // Each reply is a new process, and the claude.ai connectors join a few seconds after it starts.
     'The connectors can take a few seconds to arrive after your reply starts. When you need a Skippy OS tool and it is not there, load it with ToolSearch (for example the query "select:mcp__claude_ai_Skippy_OS__upsert_component"), and if that finds nothing, search once more before deciding it is missing. Only then tell the owner it is unavailable.',
-    ...(dossier
+    ...(space
       ? []
       : [
           `When something in the conversation should become a record (a task, an event, a project, a note, a person, something that recurs), offer it with propose_promotion, passing chatId "${turn.chatId}". It shows as a card under your reply that the owner can edit, accept or ignore. Do not create the record yourself, and do not ask whether to offer a card: offer it and say in a few words what you offered. For a new project, offer the project card and its first tasks together; leave the tasks' project empty and they will join it.`,
@@ -265,8 +265,8 @@ function runTurn(turn, fetched) {
     const child = spawn(claudeBinary, args, { cwd: folder ?? scratch, stdio: ["ignore", "pipe", "pipe"] });
 
     const paragraphs = [];
-    // On a Thing's page only the latest reply shows, so what was said between tool calls ("I'll look first") is dropped: the reply is what comes after the last one.
-    const dossier = turn.scope.kind === "item" && turn.scope.record.type === "project";
+    // On a Thread's page only the latest reply shows, so what was said between tool calls ("I'll look first") is dropped: the reply is what comes after the last one.
+    const space = turn.scope.kind === "item" && turn.scope.record.type === "project";
     let activity = "Thinking";
     let sessionStarted = turn.resume;
     let result;
@@ -333,7 +333,7 @@ function runTurn(turn, fetched) {
             }
             if (block.type === "tool_use") {
               activity = describeTool(block.name, block.input);
-              if (dossier) paragraphs.length = 0;
+              if (space) paragraphs.length = 0;
             }
           }
           dirty = true;

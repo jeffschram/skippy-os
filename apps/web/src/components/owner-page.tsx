@@ -12,7 +12,7 @@ import { ItemDetails } from "./item-details";
 import { LoadingScreen } from "./loading-screen";
 import { Logo } from "./logo";
 import { ServiceWorker } from "./notifications";
-import { button, THING } from "./parts";
+import { button, THREAD } from "./parts";
 import { TaskDetails } from "./task-details";
 
 /**
@@ -27,7 +27,7 @@ import { TaskDetails } from "./task-details";
 
 const NAV = [
   { href: "/", label: "Home", icon: House },
-  { href: "/projects", label: THING.many, icon: Folders },
+  { href: "/projects", label: THREAD.many, icon: Folders },
   { href: "/agenda", label: "Agenda", icon: CalendarBlank },
   { href: "/memory", label: "Memory", icon: Brain },
   { href: "/activity", label: "Activity", icon: Pulse },
@@ -37,7 +37,7 @@ const NAV = [
 type Frame = {
   /** For list pages; reading pages use the narrower column. */
   wide?: boolean;
-  /** A page that pins its own box to write in at its foot, as Home and a Thing's do: the frame leaves no room under it. */
+  /** A page that pins its own box to write in at its foot, as Home and a Thread's do: the frame leaves no room under it. */
   foot?: boolean;
   children: ReactNode;
 };
@@ -111,7 +111,7 @@ const DARKEST = 0.55;
  * the page scrolls up and down in a scroller of its own, so the browser locks
  * each swipe to one direction. A bar at the top names the page and opens the
  * sheet, for anyone who does not swipe. There is no chat beside a page: Home
- * and a Thing pin their own box to the foot.
+ * and a Thread pin their own box to the foot.
  *
  * The page darkens with the sheet's slide, frame by frame, set straight on
  * the shade so a swipe re-renders nothing. While the keyboard is up the row
@@ -163,7 +163,7 @@ function Panes({ wide, foot, children }: Frame) {
   }
 
   const here = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const pageLabel = path.startsWith("/projects/") ? THING.one : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
+  const pageLabel = path.startsWith("/projects/") ? THREAD.one : (NAV.find((item) => here(item.href))?.label ?? "Skippy OS");
   return (
     <div
       ref={rail}

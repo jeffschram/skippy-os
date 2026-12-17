@@ -51,12 +51,12 @@ Read the page; do not guess a price, a stock level or a delivery date. Prices ch
 
 ## Keep it in Skippy
 
-A purchase is a component of a project (a Thing). Follow the skippy-dossier skill for how components work; for shopping in particular:
+A purchase is a component of a project (a Thread). Follow the skippy-space skill for how components work; for shopping in particular:
 
-- Work on the purchase component the request made, or add one with `upsert_component` (`kind` "purchase", the owner's words in `request`). A one-off request with no project still gets one: the owner's ask becomes a small Thing.
+- Work on the purchase component the request made, or add one with `upsert_component` (`kind` "purchase", the owner's words in `request`). A one-off request with no project still gets one: the owner's ask becomes a small Thread.
 - Put each option you would stand behind on it with `upsert_candidate` as you find it: the name and model as the title, the total `price`, the `url` of the exact product page, and in `details` when it would arrive, who sells it and the one thing that sets it apart.
 - When two to four are there, set the component to "proposed", and say in its `body` which you would pick and why, the day you read the prices, and what you could not check. Do not choose for the owner.
-- When the owner picks one, set `chosen` to that candidate: the purchase is then committed and its price counts in the Thing's budget. If it must be ordered by a day, add a task for that.
+- When the owner picks one, set `chosen` to that candidate: the purchase is then committed and its price counts in the Thread's budget. If it must be ordered by a day, add a task for that.
 - When the owner says they bought it, set it to "done" with what it cost in `spent`.
 - When you learn a lasting preference (a size, a brand to avoid, a favourite shop), offer once to save it to Memory, following the skippy-capture skill.
 
