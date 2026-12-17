@@ -835,15 +835,4 @@ export default defineSchema({
   })
     .index("by_nonce", ["nonce"])
     .index("by_expiry", ["expiresAt"]),
-
-  // Until 2026-12-17 a Thread was a "project". These two hold the rows from
-  // then, only so maintenance.renameProjectsToThreads can read and empty them.
-  // Take them out once that has run in production.
-  projects: defineTable(v.any()),
-  projectUpdates: defineTable(v.any()),
-},
-// Off while the rename runs: rows written before it still say "project"
-// (projectId, an entityType of "project"), which the tables above no longer
-// allow. Turn it back on once maintenance.renameProgress reports nothing left;
-// the push that does so checks every row.
-{ schemaValidation: false });
+});
