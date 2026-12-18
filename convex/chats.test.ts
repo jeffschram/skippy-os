@@ -56,9 +56,39 @@ async function refusal(run: Promise<unknown>): Promise<string> {
   return "accepted";
 }
 
-type Claimed = { turnId: Id<"chatTurns">; sessionId: string; resume: boolean; text: string; scope: { kind: string }; folder?: string };
+type Claimed = { turnId: Id<"chatTurns">; chatId: string; sessionId: string; resume: boolean; text: string; scope: { kind: string }; folder?: string };
 
 describe("a chat", () => {
+  it("lets the owner answer a second question while the first answer is still being worked on", async () => {
+    const t = start();
+    const owner = t.withIdentity({ subject: OWNER });
+    await asClaude(t, "upsert_thread", { title: "Ski trip" });
+    type Made = { component: { id: string } };
+    const who = await asClaude<Made>(t, "upsert_component", { thread: "ski-trip", kind: "question", title: "Who?", ask: { question: "Who is going?" } });
+    const when = await asClaude<Made>(t, "upsert_component", { thread: "ski-trip", kind: "question", title: "When?", ask: { question: "When?" } });
+
+    await owner.mutation(api.viewerChat.answerAsk, { id: who.component.id, answer: "Two of us" });
+    await t.mutation(api.runner.heartbeat, { ...mini, version: "1" });
+    const first = (await t.mutation(api.runner.claim, mini)) as Claimed;
+    expect(first.text).toContain("Two of us");
+    // The second answer goes in behind the first instead of being refused.
+    vi.advanceTimersByTime(1000);
+    await owner.mutation(api.viewerChat.answerAsk, { id: when.component.id, answer: "February" });
+    const chat = async () => (await owner.query(api.viewerChat.itemChat, { type: "thread", id: "ski-trip" }))!.chat!;
+    // The page still speaks of the one being worked on, and a typed message still waits.
+    expect((await chat()).turn).toMatchObject({ status: "claimed" });
+    expect(await refusal(owner.mutation(api.viewerChat.send, { chatId: first.chatId, text: "Hello?" }))).toBe("chat_busy");
+    // The second is not handed out while the first is running: both would write to one session.
+    expect(await t.mutation(api.runner.claim, mini)).toBeNull();
+
+    await t.mutation(api.runner.finish, { ...mini, turnId: first.turnId, status: "done", text: "Noted." });
+    expect((await chat()).turn).toMatchObject({ status: "queued" });
+    const second = (await t.mutation(api.runner.claim, mini)) as Claimed;
+    expect(second.text).toContain("February");
+    await t.mutation(api.runner.finish, { ...mini, turnId: second.turnId, status: "done", text: "Noted." });
+    expect((await chat()).messages.map((message) => message.content)).toEqual(["Two of us", "Noted.", "February", "Noted."]);
+  });
+
   it("queues the owner's message, and the mini claims it, writes the reply and finishes", async () => {
     const t = start();
     const owner = t.withIdentity({ subject: OWNER });

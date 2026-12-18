@@ -140,16 +140,32 @@ export const sweepDone = mutation({
   },
 });
 
-/** Takes the oldest waiting turn, if there is one, and holds it for a short lease. */
+/**
+ * Takes the oldest waiting turn, if there is one, and holds it for a short
+ * lease. A turn waits while an earlier one in the same chat is still being
+ * worked on, since both would write to one session.
+ */
 export const claim = mutation({
   args: runner,
   handler: async (ctx, args) => {
     await requireRunner(args.token);
     const now = Date.now();
-    const turn = await ctx.db
+    const queued = await ctx.db
       .query("chatTurns")
       .withIndex("by_status", (q) => q.eq("status", "queued"))
-      .first();
+      .take(20);
+    let turn: (typeof queued)[number] | undefined;
+    for (const candidate of queued) {
+      const earlier = await ctx.db
+        .query("chatTurns")
+        .withIndex("by_chat", (q) => q.eq("chatId", candidate.chatId))
+        .order("desc")
+        .take(20);
+      if (!earlier.some((other) => other.status === "claimed" || other.status === "running")) {
+        turn = candidate;
+        break;
+      }
+    }
     if (!turn) return null;
     const chat = await ctx.db.get(turn.chatId);
     const message = await ctx.db.get(turn.userMessageId);

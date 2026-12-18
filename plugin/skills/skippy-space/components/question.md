@@ -27,6 +27,7 @@ Add it with an `ask` on it: the question, and up to six short `choices` when the
 ## Rules for asking
 
 - Ask only what changes what you do next. If a sensible assumption will do, make it and say so on the component it affects.
-- Ask everything the Thread depends on first, together, before you start work that the answers would change.
-- Do not come back with a second round you could have asked in the first.
+- Ask what the current step depends on, before you start work the answers would change. What a later step depends on is asked when that step arrives: the skippy-space skill says how a Thread is worked in steps.
+- Within one step, ask together. Do not come back with a second round you could have asked in the first.
+- Never more than three questions waiting on the owner at once.
 - One question per component. Never ask in your reply.

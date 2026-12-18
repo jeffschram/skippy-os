@@ -24,30 +24,43 @@ export type Scope = Doc<"chats">["scope"];
 
 export type Upload = { storageId: Id<"_storage">; fileName: string };
 
+/** A turn that is waiting or being worked on. */
+export const inFlight = (turn: Doc<"chatTurns">) => turn.status === "queued" || turn.status === "claimed" || turn.status === "running";
+
+/** How many turns may wait in one chat behind the one being answered. */
+const MAX_WAITING = 8;
+
 /**
  * Saves the owner's message, with the reply it is waiting for and the turn
  * that will write it. Images and PDFs sent with it are kept on the message; a
  * message that is only files needs no words.
+ *
+ * A chat takes one typed message at a time. An answer given on a component
+ * (`behind`) is different: the owner may answer several questions while the
+ * first answer is still being worked on, so it waits its turn in the queue.
  */
 export async function queueTurn(
   ctx: MutationCtx,
   chatId: Id<"chats">,
   text: string,
-  options: { kind?: "brief" | "delegate"; files?: Upload[]; prompt?: string } = {},
+  options: { kind?: "brief" | "delegate"; files?: Upload[]; prompt?: string; behind?: boolean } = {},
 ): Promise<Id<"chatTurns">> {
   const now = Date.now();
   const files = options.files ?? [];
   if (files.length > MAX_CHAT_FILES) throw refuse("invalid_arguments", `A message takes up to ${MAX_CHAT_FILES} files.`);
   const content = files.length > 0 ? text.trim() : requireText(text, "text");
   if (content.length > MAX_MESSAGE) throw refuse("invalid_arguments", `A message holds up to ${MAX_MESSAGE} characters.`);
-  const busy = await ctx.db
-    .query("chatTurns")
-    .withIndex("by_chat", (q) => q.eq("chatId", chatId))
-    .order("desc")
-    .first();
-  if (busy && ["queued", "claimed", "running"].includes(busy.status)) {
+  const waiting = (
+    await ctx.db
+      .query("chatTurns")
+      .withIndex("by_chat", (q) => q.eq("chatId", chatId))
+      .order("desc")
+      .take(MAX_WAITING + 1)
+  ).filter(inFlight);
+  if (waiting.length > 0 && !options.behind) {
     throw refuse("chat_busy", "The last message is still being answered. Wait for it, or cancel it.");
   }
+  if (waiting.length > MAX_WAITING) throw refuse("chat_busy", "A lot is already waiting to be answered here. Give it a moment.");
   const userMessageId = await ctx.db.insert("chatMessages", { chatId, role: "user", content, status: "done", createdAt: now });
   // A file sent in a chat about a record is also one of that record's files, listed with the rest.
   const scope = (await ctx.db.get(chatId))?.scope;
@@ -99,9 +112,9 @@ export async function chatOfRecord(ctx: QueryCtx, ref: Extract<Scope, { kind: "i
  */
 export async function startChat(
   ctx: MutationCtx,
-  args: { text: string; about?: { type: EntityType; id: string }; files?: Upload[]; kind?: "delegate"; prompt?: string },
+  args: { text: string; about?: { type: EntityType; id: string }; files?: Upload[]; kind?: "delegate"; prompt?: string; behind?: boolean },
 ) {
-  const turn = { files: args.files, ...(args.kind ? { kind: args.kind } : {}), ...(args.prompt ? { prompt: args.prompt } : {}) };
+  const turn = { files: args.files, ...(args.kind ? { kind: args.kind } : {}), ...(args.prompt ? { prompt: args.prompt } : {}), ...(args.behind ? { behind: true } : {}) };
   const now = Date.now();
   const files = args.files ?? [];
   const text = files.length > 0 ? args.text.trim() : requireText(args.text, "text");

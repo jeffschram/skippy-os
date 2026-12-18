@@ -96,7 +96,9 @@ Before you add the first component to a new Thread, work out what its space will
 
 **3. Put only the current step on the page.** Add the components that can be worked now, and no others. Never add an empty card to stand for something that cannot be started yet: the owner sees the destination in the summary, and the rest arrives as it becomes workable.
 
-- What everything else hangs on comes first, as questions only the owner can answer, all together in one round. For a trip that is who is going and when. Skip any the request already answered.
+- What everything else hangs on comes first, as questions only the owner can answer. That is the first step of the shape and nothing more: for a trip, who is going and when, so two questions. Skip any the request already answered.
+- Ask a question when its step arrives, not before. How well everyone skis shapes where to go, so it is asked with "where", once who and when are known. What to spend is asked when the first real cost is about to be looked into, or assumed and said. A page that opens with five questions is a form, and the owner did not ask for a form.
+- Never more than three questions waiting on the page at once. If a step needs more, ask the ones the others depend on and assume the rest.
 - Do not look into a part until what it waits on is settled. No ranches before the dates and the headcount; no flights before the place.
 - A part that waits on nothing can start at once, beside the questions. A camera to buy for the trip does not need the dates.
 - When an answer settles a step, add what it has made workable, and say so in the pad.

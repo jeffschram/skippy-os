@@ -33,6 +33,9 @@ New things the app could do, or do differently. Things already set aside on purp
 
 ## Done or decided
 
+- [x] **Answer a question while Skippy is still working.** Asked and built 2026-12-18. Answering a second component used to be refused with "The last message is still being answered". An answer on a component now waits in line behind the one being worked on and is dealt with next.
+- [x] **Only who and when first.** Asked and built 2026-12-18. A new trip opened with four questions. The skill now asks only what the first step needs, saves each later question for its own step, and keeps no more than three waiting.
+
 - [x] **A Thread works towards an end state.** Asked and built 2026-12-18. A trip Thread had started with a ranch shortlist before who was going or when. The skippy-space skill now names what the finished space will hold before adding anything, keeps that in the summary ("Ends in: ...") and the notes pad, asks first for what everything else hangs on, and adds each later part only once what it waits on is settled. The page shows the current step only, the owner's choice over showing every part as an empty card.
 
 - [x] **The space is components and nothing else.** Asked and built 2026-12-18. A Thread's page no longer has the "Waiting on you", "In the works", "Settled" and "Notes" headings, "Add something by hand", the form to add a task, or the hint on an empty page. The components are one list and each shows where it stands. The reply is no longer shown above the box: while Skippy works the box shows only what it is doing, and "Everything said" still opens the whole exchange.

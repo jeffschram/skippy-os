@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { findEntity, mention, type Ref } from "./lib/entities";
-import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describeScope, failTurn, queueTurn, startChat, surfaceRequest } from "./chats";
+import { BRIEF_REQUEST, chatOfRecord, DELEGATE_REQUEST, DELEGATE_SHOWN, describeScope, failTurn, inFlight, queueTurn, startChat, surfaceRequest } from "./chats";
 import { filesOnMessage, presentFile } from "./files";
 import { componentById } from "./components";
 import { refuse, requireText } from "./lib/common";
@@ -89,9 +89,10 @@ export const answerAsk = mutation({
     if (!component.ask) throw refuse("invalid_arguments", "That question has been answered.");
     const answer = requireText(args.answer, "answer");
     const thread = (await ctx.db.get(component.threadId))!;
-    // Queued first: if the last message is still being answered this refuses, and the question stays.
+    // An answer never has to wait for the last one to be dealt with: it joins the queue behind it.
     await startChat(ctx, {
       text: answer,
+      behind: true,
       about: { type: "thread", id: thread.slug },
       prompt: `[The owner's answer to the question on the ${component.kind} component "${component.title}" (id ${component._id}): "${component.ask.question}"]\n\n${answer}`,
     });
@@ -168,12 +169,13 @@ export const cancel = mutation({
     await requireOwner(ctx);
     const id = ctx.db.normalizeId("chats", args.chatId);
     if (!id) return null;
-    const turn = await ctx.db
+    // Everything waiting in the chat stops, not only the one being worked on.
+    const turns = await ctx.db
       .query("chatTurns")
       .withIndex("by_chat", (q) => q.eq("chatId", id))
       .order("desc")
-      .first();
-    if (turn && ["queued", "claimed", "running"].includes(turn.status)) {
+      .take(20);
+    for (const turn of turns.filter(inFlight)) {
       await failTurn(ctx, turn, "You stopped this one.");
       await ctx.db.patch(turn._id, { status: "cancelled" });
     }
@@ -224,11 +226,13 @@ async function presentChat(ctx: QueryCtx, found: Doc<"chats">) {
     .query("chatMessages")
     .withIndex("by_chat", (q) => q.eq("chatId", found._id))
     .take(400);
-  const turn = await ctx.db
+  // The turn the page speaks of is the one being worked on: the oldest still in flight, or else the newest.
+  const recent = await ctx.db
     .query("chatTurns")
     .withIndex("by_chat", (q) => q.eq("chatId", found._id))
     .order("desc")
-    .first();
+    .take(20);
+  const turn = recent.filter(inFlight).at(-1) ?? recent[0];
   const hosts = await ctx.db.query("agentHosts").collect();
   return {
     id: found._id,
