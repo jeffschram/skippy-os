@@ -288,7 +288,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
       details: clearable(z.string().max(4000)).describe("Short Markdown: what sets it apart, pros and cons, when it would arrive."),
       url: clearable(z.string().max(2000)).describe("A link to the exact page."),
       price: clearable(z.number().min(0)).describe("What it costs in total, in the owner's currency."),
-      image: clearable(z.string().max(2000)).describe("A picture of it, as an https address, when the page it comes from has one."),
+      image: clearable(z.string().max(2000)).describe("A picture of it: the https address of the main photo on the page it comes from (its og:image or the main product photo). Pass it for anything the owner would choose by sight, a product or a place. Never a guessed address."),
       remove: z.boolean().optional().describe("Take it off instead."),
     },
     kind: "write",

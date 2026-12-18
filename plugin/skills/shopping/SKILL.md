@@ -39,6 +39,7 @@ Ask at most one short round of questions, and only for what would change the ans
 - **Who sells it**: the retailer itself, or a third-party seller on a marketplace. Prefer the first. Be wary of a price far below everyone else's or a seller with few ratings: it may be fake or never ship.
 - **That it fits**: same model number, size and compatibility as needed. Compare like with like across shops.
 - **Returns and warranty**, in a few words, when the thing might not work out.
+- **Its picture**: the address of the main product photo, to save with the option.
 
 Read the page; do not guess a price, a stock level or a delivery date. Prices change, so say the day you read them.
 
@@ -54,7 +55,8 @@ Read the page; do not guess a price, a stock level or a delivery date. Prices ch
 A purchase is a component of a Thread (a Thread). Follow the skippy-space skill for how components work; for shopping in particular:
 
 - Work on the purchase component the request made, or add one with `upsert_component` (`kind` "purchase", the owner's words in `request`). A one-off request with no Thread still gets one: the owner's ask becomes a small Thread.
-- Put each option you would stand behind on it with `upsert_candidate` as you find it: the name and model as the title, the total `price`, the `url` of the exact product page, and in `details` when it would arrive, who sells it and the one thing that sets it apart.
+- Put each option you would stand behind on it with `upsert_candidate` as you find it: the name and model as the title, the total `price`, the `url` of the exact product page, the `image`, and in `details` when it would arrive, who sells it and the one thing that sets it apart.
+- **Save the picture.** The page shows each option's photo beside its name, and the owner picks faster by sight. While you have the product page open, take the address of its main photo (the page's `og:image`, or the first large product photo) and pass it as `image`: a full `https` address that ends in the picture itself, not a page. Skippy OS tries to fetch one by itself from the link, but many shops refuse it, so the one you saw is the one that counts. Never make up or guess an address; when you could not see one, leave `image` out.
 - When two to four are there, set the component to "proposed", and say in its `body` which you would pick and why, the day you read the prices, and what you could not check. Do not choose for the owner.
 - When the owner picks one, set `chosen` to that candidate: the purchase is then committed and its price counts in the Thread's budget. If it must be ordered by a day, add a task for that.
 - When the owner says they bought it, set it to "done" with what it cost in `spent`.

@@ -64,7 +64,7 @@ Choosing the kind:
 ## Every component has the same life
 
 1. **request**: asked for, nothing found yet. Keep the owner's words in `request`.
-2. **exploring**: you are looking. Put each real find on it with `upsert_candidate` the moment you find it, before you look for the next, so the page shows the work while it happens and the owner is not left looking at an empty card. The first candidate moves it here by itself.
+2. **exploring**: you are looking. Put each real find on it with `upsert_candidate` the moment you find it, before you look for the next, so the page shows the work while it happens and the owner is not left looking at an empty card. The first candidate moves it here by itself. A candidate that is a thing or a place to look at (a product, a hotel, a restaurant, a venue) gets its `image` too: the address of the main photo on the page you read it from, a full `https` address of the picture itself. Never guess one; leave it out when you did not see one.
 3. **proposed**: a shortlist of two to four, or a draft, is ready and the next move is the owner's. Say in `body` which you would pick and why, in a short paragraph: what sets each candidate apart belongs in that candidate's `details`, not repeated in the body.
 4. **committed**: chosen, booked or approved. For a purchase, chosen and still to buy. For an event, set: it goes on the owner's calendar by itself once it has a `startAt`.
 5. **done**: bought (with `spent`), happened, decided, answered, sent.

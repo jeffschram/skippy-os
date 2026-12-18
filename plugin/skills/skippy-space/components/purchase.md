@@ -7,7 +7,7 @@ description: 'Shopping: how to work a purchase component, something to buy, from
 
 A purchase is something to buy: a part, a gift, tickets, a service. It ends bought.
 
-**Kept as:** `upsert_component` with `kind` "purchase". The full method is the **shopping** skill; follow it. This page says only how the component moves. Give each candidate its `image` when the product page has one: the page shows it beside the name.
+**Kept as:** `upsert_component` with `kind` "purchase". The full method is the **shopping** skill; follow it. This page says only how the component moves. Give every candidate its `image`: the address of the product's main photo, taken from the product page while you have it open. The page shows it beside the name.
 
 ## Use it when
 
@@ -16,7 +16,7 @@ The owner wants to own or pay for one thing and someone has to pick which. Not f
 ## How it moves
 
 1. **request**: the owner's words in `request`. Nothing else.
-2. **exploring**: each option you would stand behind goes on with `upsert_candidate` as you find it: name and model as the title, the total `price`, the `url` of the exact product page, and in `details` who sells it, when it arrives and the one thing that sets it apart.
+2. **exploring**: each option you would stand behind goes on with `upsert_candidate` as you find it: name and model as the title, the total `price`, the `url` of the exact product page, the `image` of the product, and in `details` who sells it, when it arrives and the one thing that sets it apart.
 3. **proposed**: two to four candidates are there. Say in `body` which you would pick and why, and the day you read the prices.
 4. **committed** (to buy): the owner chose, or you set `chosen` because they told you which. The price now counts in the budget. If it must be ordered by a day, leave a task for that.
 5. **done** (bought): the owner says they bought it. Set `spent` to what it cost.
