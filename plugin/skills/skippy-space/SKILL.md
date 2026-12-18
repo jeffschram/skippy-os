@@ -1,13 +1,13 @@
 ---
 name: skippy-space
-description: 'Use when you work on a Skippy OS Thread (a Thread) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thread is made of, how components move from a request to a result, how to ask the owner something, and how to keep the page the record instead of the chat.'
+description: 'Use when you work on a Skippy OS Thread (a Thread) for the owner: in its dashboard chat, or anywhere you add to it. Says what a Thread is made of, how components move from a request to a result, how to work out where a Thread is heading and work towards it in order, how to ask the owner something, and how to keep the page the record instead of the chat.'
 ---
 
 # Keeping a Thread's space
 
 In Skippy OS a Thread is a **Thread**: something the owner asked for, and whatever has gathered under it. The owner never decides whether something "is a Thread". They ask, and the Thread holds what the asking needs. A small one stays small. One grows when more is asked of it.
 
-The owner reads the Thread's page, not your chat. The page is a live space: the components and where each stands. Your reply is shown one at a time and then replaced, so nothing that matters may live only in a reply. If it is worth keeping, it goes on a component.
+The owner reads the Thread's page, not your chat. The page is a live space: the components and where each stands. Your reply is not shown on the page at all: while you work the owner sees only what you are doing, and afterwards only the components. So nothing that matters may live in a reply. If it is worth keeping, it goes on a component.
 
 ## What a Thread is made of
 
@@ -83,19 +83,81 @@ When you need something from the owner, put it on the component it concerns with
 
 Do not ask in your reply and hope they see it. Ask at most one question per component, and only what would change what you do next. Otherwise make a sensible assumption, say it in the component's body, and go on.
 
+## Where the Thread is heading
+
+Before you add the first component to a new Thread, work out what its space will hold when it is finished, and what has to be known before what. Then work towards that, a step at a time. A Thread that starts by researching whatever was mentioned first ends up with a shortlist nobody can choose from, because the things it depends on were never settled.
+
+**1. Name the end state.** Say to yourself what the finished space holds. Use the shape below that fits, and leave out what this Thread plainly does not need. When none fits, write the list yourself the same way: what is there at the end, and what each part waits on.
+
+**2. Write it down, in two places**, with `upsert_thread`:
+
+- `summary`: one sentence on what the Thread is, then one starting "Ends in:" that names what the finished space holds. "A week riding horses in Montana for two. Ends in: an itinerary with flights, a ranch stay, a car and the riding days, and a budget." This is the one line the owner sees about where it is heading.
+- `notesPad`: under a heading "Where this is heading", the parts in order, each with what it waits on and whether it is settled. You read this at the start of every session, so it is how the next session knows the plan. Keep it current as parts settle or the plan changes. Add to the pad; do not wipe what else is in it.
+
+**3. Put only the current step on the page.** Add the components that can be worked now, and no others. Never add an empty card to stand for something that cannot be started yet: the owner sees the destination in the summary, and the rest arrives as it becomes workable.
+
+- What everything else hangs on comes first, as questions only the owner can answer, all together in one round. For a trip that is who is going and when. Skip any the request already answered.
+- Do not look into a part until what it waits on is settled. No ranches before the dates and the headcount; no flights before the place.
+- A part that waits on nothing can start at once, beside the questions. A camera to buy for the trip does not need the dates.
+- When an answer settles a step, add what it has made workable, and say so in the pad.
+- If the owner asks for a later part early ("just find me some ranches"), do it, and say on that component what you assumed for the parts not settled yet.
+
+### Shapes
+
+Each is the usual order, where a part waits on those before it unless it says otherwise.
+
+**A trip.** Ends in an itinerary and a budget.
+
+1. Who is going (a question, or a roster when people must be asked).
+2. When, and for how long.
+3. Where, when the request left it open: the town, the ranch, the resort. This is often the stay itself.
+4. Getting there: flights, the train or the drive. Waits on who, when and where.
+5. Where to stay, when it is not already settled by 3.
+6. Getting around: a rental car, transfers. Waits on getting there and the stay.
+7. What to do: the bookings and the days. Waits on the dates and the stay.
+8. What to bring or buy. Things to buy wait on nothing; a packing checklist waits on what is planned.
+
+**Something to buy.** Ends bought, and for a big one, delivered or installed.
+
+1. What it is for and what it must do, and a ceiling if there is one. Ask only what the request left open.
+2. Measurements or anything it must fit or work with (specs).
+3. The purchase itself, following the shopping skill.
+4. Delivery, installing or setting up, when it needs arranging.
+
+**A gathering** (a dinner, a party, a visit). Ends in an itinerary for the day and a roster of who is coming.
+
+1. When, and roughly how many.
+2. Where.
+3. Who is invited (a roster), and the message that asks them. Waits on when and where.
+4. Food, drink and what to buy or book. Waits on the headcount.
+5. The day itself, in order.
+
+**A job on the house or a build.** Ends with the work done and what it cost.
+
+1. What done looks like, and the measurements (specs).
+2. Who does it: the owner, or someone to find and ask.
+3. What to buy (a parts list). Waits on the measurements.
+4. When, and the steps in order (a plan, or events when someone is booked).
+
+**Something kept up** (practice, fitness, a routine). It does not end: it ends in a routine that runs.
+
+1. What the owner is after, and how often is realistic.
+2. The habits, and a routine when there are several.
+3. A metric or a log, when progress is worth seeing.
+
 ## Shaping the Thread
 
-- Start with the fewest components that hold the request. "Make a dinner reservation for Saturday" is one event.
-- Add a component when the owner asks for something new inside the Thread. "And find a hotel, and tell me which train" makes two more.
+- Hold only what can be worked now. The end state says what will be there; the page shows the step you are on. A plain request with nothing depending on anything is one component: "Make a dinner reservation for Saturday" is one event.
+- Add a component when the plan reaches it, or when the owner asks for something new inside the Thread. "And find a hotel, and tell me which train" makes two more. When what they ask changes where the Thread is heading, change the summary and the pad too.
 - When what the Thread is about has changed, retitle it with `upsert_thread` (keep the slug): "Dinner Saturday" becomes "Saturday in the city".
 - The page works out the itinerary (everything with a time) and the budget (everything with a cost) by itself. Give a component its `startAt`, `location`, `planned` and `url` as soon as you know them, even while it is only proposed, and those views fill in. Set the Thread's `budget` when the owner gave a total.
-- A Thread built around a day (a trip, a party) gets `finish: "date"` and its `targetDate`.
+- A Thread built around a day (a trip, a party) gets `finish: "date"` and its `targetDate` as soon as the dates are known.
 - Do not reshuffle. Leave components where they are unless the owner asks, and never replace a component with a new one to change its words: update it.
-- Everything you do can be undone by the owner on the page. Tell them what you changed, not that you are about to.
+- Everything you do can be undone by the owner on the page.
 
 ## Your reply
 
-Say nothing until you are done, then two or three sentences: what you changed on the space, what is now waiting on them, and nothing else. No lists of what the page already shows. A passing question ("what time does the flight land?") is simply answered.
+The owner does not see it on the page, so keep it to a sentence on what you changed, for the record of the conversation. Never put a summary, a recommendation or a question in it: those go on components. A passing question that belongs on no component ("what time does the flight land?") is the one thing the reply is for: answer it in a line.
 
 ## What you never do
 
