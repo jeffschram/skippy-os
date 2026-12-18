@@ -252,18 +252,21 @@ const Bubble = ({ children, className = "" }: { children: ReactNode; className?:
   <div className={`rounded-[10px] bg-background px-3 py-2.5 ${className}`}>{children}</div>
 );
 
-/** What is known so far, cut to a few lines until asked for. */
-function Body({ text, plain }: { text: string; plain?: boolean }) {
+/**
+ * What is known so far, cut to about a line until asked for. A draft to be
+ * approved (`roomy`) shows a screenful first, since it has to be read.
+ */
+function Body({ text, plain, roomy }: { text: string; plain?: boolean; roomy?: boolean }) {
   const [all, setAll] = useState(false);
-  const long = text.length > 500 || text.split("\n").length > 8;
+  const long = roomy ? text.length > 500 || text.split("\n").length > 8 : text.trim().length > 90 || text.trim().includes("\n");
   return (
     <div>
-      <div className={long && !all ? "max-h-40 overflow-hidden" : undefined}>
+      <div className={long && !all ? `${roomy ? "max-h-40" : "max-h-6"} overflow-hidden` : undefined}>
         <MarkdownText text={text} className={`text-sm leading-6 ${plain ? "text-foreground" : "text-foreground/85"}`} />
       </div>
       {long ? (
-        <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${quiet}`}>
-          {all ? "Show less" : "Show all"}
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`mt-1 ${quiet}`}>
+          {all ? "Show less" : "Show more"}
         </button>
       ) : null}
     </div>
@@ -694,12 +697,12 @@ function DocumentCard({ component, save, busy, attempt, onEdit }: KindProps) {
               </span>
             </summary>
             <Bubble className="mt-2">
-              <Body text={component.body} />
+              <Body text={component.body} roomy />
             </Bubble>
           </details>
         ) : (
           <Bubble>
-            <Body text={component.body} />
+            <Body text={component.body} roomy />
           </Bubble>
         )
       ) : null}
