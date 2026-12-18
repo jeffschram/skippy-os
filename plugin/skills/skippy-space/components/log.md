@@ -7,7 +7,7 @@ description: 'Recording as it happens: how to keep a log component, dated entrie
 
 A log is dated entries that grow: a build diary, what was tried on the car, each visit from the contractor.
 
-**Kept as:** `upsert_component` with `kind` "log". The entries are in `body`, newest first. It has no state and never finishes.
+**Kept as:** `upsert_component` with `kind` "log". Each entry is a line in `items`; the page dates it and shows the newest first. Add one by sending the lines already there, each with its `id`, and the new one; give `at` only when it is from another day. `body` is for what the log is for. It has no state and never finishes.
 
 ## Use it when
 

@@ -7,7 +7,7 @@ description: 'Recording: how to work a spec component, one fact or measurement a
 
 A spec is one recorded fact or measurement that other parts of the Thread depend on: the window is 34 by 58 inches, the car takes 0W-20, the wifi name, the paint is "Swiss Coffee".
 
-**Kept as:** `upsert_component` with `kind` "spec". The title is what is measured ("Window width"); the value is the first line of `body`, with its unit.
+**Kept as:** `upsert_component` with `kind` "spec". The title is what is measured ("Window width"); the value, with its unit, is `value` ("43 mm"), and `body` says where it came from. While it is needed, the page shows a box for the owner to type it.
 
 ## Use it when
 

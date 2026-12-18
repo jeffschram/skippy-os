@@ -7,7 +7,7 @@ description: 'Locating: how to work a place component, an address with hours and
 
 A place is an address with its hours and how long it takes to get there, kept once so the events that happen there can use it: the hotel, the venue, the trailhead, the storage unit.
 
-**Kept as:** `upsert_component` with `kind` "place". `location` is the full address.
+**Kept as:** `upsert_component` with `kind` "place". `location` is the full address. `image` is a picture of it, when the page it comes from has one.
 
 ## Use it when
 

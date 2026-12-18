@@ -7,7 +7,7 @@ description: 'Walking through: how to work a procedure component, ordered steps 
 
 A procedure is ordered steps the owner will repeat: winterising the boat, the monthly backup, setting up the PA.
 
-**Kept as:** `upsert_component` with `kind` "procedure". The steps are a numbered list in `body`.
+**Kept as:** `upsert_component` with `kind` "procedure". The steps go in `items`, in order, one each; the page numbers them. `body` is for what applies to the whole of it. During a run (exploring) the page ticks them off one at a time through `done`.
 
 ## Use it when
 

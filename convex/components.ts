@@ -1,5 +1,5 @@
 import { actorLabel, HOLDER_KINDS, localDate, STILL_KINDS, type ComponentKind, type ComponentState } from "@skippy/shared";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -36,6 +36,9 @@ const MAX_BODY = 20_000;
 const MAX_DETAILS = 4000;
 const MAX_CANDIDATES = 12;
 const MAX_CHOICES = 6;
+const MAX_ITEMS = 100;
+const MAX_STAGES = 8;
+const KEEP_MARKS = 400;
 const KEEP_HISTORY = 20;
 
 /** The states in which a component is still being worked on. */
@@ -118,6 +121,17 @@ export function presentComponent(component: Component, timeZone: string) {
     planned: plannedCost(component),
     spent: component.spent,
     url: component.url,
+    who: component.who,
+    value: component.value,
+    repeats: component.repeats,
+    reply: component.reply,
+    image: component.image,
+    nudgedAt: showMoment(component.nudgedAt, timeZone),
+    doneAt: showMoment(component.doneAt, timeZone),
+    pausedUntil: component.pausedUntil,
+    marks: component.marks ?? [],
+    stages: component.stages ?? [],
+    items: (component.items ?? []).map((item) => ({ ...item, at: showMoment(item.at, timeZone) })),
     /** The calendar event it keeps while it is set, which is what Today and the Agenda show. */
     eventId: component.eventId,
     history: (component.history ?? []).map((entry) => ({ at: iso(entry.at)!, by: actorLabel(entry.by), text: entry.text })),
@@ -249,6 +263,43 @@ async function syncDecision(ctx: MutationCtx, before: Component | undefined, com
 
 const ask = v.object({ question: v.string(), choices: v.optional(v.array(v.string())) });
 
+/** A line as a caller sends it: `id` names one already there, and `at` is a day or a time in words the owner's zone reads. */
+const itemGiven = v.object({
+  id: v.optional(v.string()),
+  text: v.string(),
+  done: v.optional(v.boolean()),
+  at: v.optional(v.string()),
+  value: v.optional(v.number()),
+  stage: v.optional(v.string()),
+});
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The lines as kept: trimmed, each with an id, and a time on any that came with one or already had one. */
+function keptItems(given: Infer<typeof itemGiven>[], before: Component["items"], timeZone: string, now: number, stamp: boolean): NonNullable<Component["items"]> {
+  if (given.length > MAX_ITEMS) throw refuse("invalid_arguments", `A component holds up to ${MAX_ITEMS} lines.`);
+  const old = new Map((before ?? []).map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  return given.map((item) => {
+    const text = requireText(item.text, "items.text");
+    if (text.length > 1000) throw refuse("invalid_arguments", "A line is limited to 1000 characters.");
+    const was = item.id ? old.get(item.id) : undefined;
+    let id = was?.id ?? crypto.randomUUID().slice(0, 8);
+    while (seen.has(id)) id = crypto.randomUUID().slice(0, 8);
+    seen.add(id);
+    const given = item.at === undefined ? undefined : when(item.at, timeZone, "start", "items.at");
+    const at = typeof given === "number" ? given : (was?.at ?? (stamp ? now : undefined));
+    const stage = cleanText(item.stage) ?? undefined;
+    return {
+      id,
+      text,
+      ...(item.done ? { done: true } : {}),
+      ...(at !== undefined ? { at } : {}),
+      ...(item.value !== undefined && Number.isFinite(item.value) ? { value: item.value } : {}),
+      ...(stage ? { stage } : {}),
+    };
+  });
+}
+
 /**
  * Adds a component to a Thread, or changes one. Choosing a candidate settles
  * a decision or a question and commits anything else; taking the choice back
@@ -275,6 +326,16 @@ export const upsert = internalMutation({
     ask: nullable(ask),
     chosen: nullable(v.string()),
     why: nullable(v.string()),
+    who: nullable(v.string()),
+    value: nullable(v.string()),
+    repeats: nullable(v.string()),
+    reply: nullable(v.string()),
+    image: nullable(v.string()),
+    pausedUntil: nullable(v.string()),
+    nudged: v.optional(v.boolean()),
+    marks: nullable(v.array(v.string())),
+    stages: nullable(v.array(v.string())),
+    items: nullable(v.array(itemGiven)),
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -343,7 +404,38 @@ export const upsert = internalMutation({
       throw refuse("invalid_arguments", "Choose one of its candidates to decide it: pass chosen with the candidate's id.");
     }
 
+    let marks: string[] | null | undefined;
+    if (args.marks === null) marks = null;
+    else if (args.marks !== undefined) {
+      if (args.marks.some((day) => !DAY.test(day))) throw refuse("invalid_arguments", "marks are days written as YYYY-MM-DD.");
+      marks = [...new Set(args.marks)].sort().slice(-KEEP_MARKS);
+    }
+    let stages: string[] | null | undefined;
+    if (args.stages === null) stages = null;
+    else if (args.stages !== undefined) {
+      stages = [...new Set(args.stages.map((stage) => stage.trim()).filter(Boolean))];
+      if (stages.length > MAX_STAGES) throw refuse("invalid_arguments", `A pipeline has up to ${MAX_STAGES} stages.`);
+    }
+    // A log's entries and a metric's readings are dated; a checklist's lines are not.
+    const items =
+      args.items === null || args.items === undefined ? args.items : keptItems(args.items, existing?.items, settings.timeZone, now, kind === "log" || kind === "metric");
+    const pausedUntil = limited(args.pausedUntil, "pausedUntil", 10);
+    if (pausedUntil && !DAY.test(pausedUntil)) throw refuse("invalid_arguments", "pausedUntil is a day written as YYYY-MM-DD.");
+    const finalState = state ?? existing?.state;
+
     const fields = {
+      who: limited(args.who, "who", 200),
+      value: limited(args.value, "value", 200),
+      repeats: limited(args.repeats, "repeats", 100),
+      reply: limited(args.reply, "reply", MAX_DETAILS),
+      image: webAddress(args.image),
+      pausedUntil,
+      marks,
+      stages,
+      items,
+      nudgedAt: args.nudged ? now : undefined,
+      // The moment it became done is kept, and forgotten if it steps back.
+      doneAt: existing && state !== undefined && state !== existing.state ? (finalState === "done" ? now : existing.doneAt !== undefined ? null : undefined) : undefined,
       title: args.title === undefined ? undefined : requireText(args.title, "title"),
       parentId,
       request: limited(args.request, "request", 2000),
@@ -383,6 +475,16 @@ export const upsert = internalMutation({
         ...(typeof fields.spent === "number" ? { spent: fields.spent } : {}),
         ...(fields.url ? { url: fields.url } : {}),
         ...(question ? { ask: question } : {}),
+        ...(fields.who ? { who: fields.who } : {}),
+        ...(fields.value ? { value: fields.value } : {}),
+        ...(fields.repeats ? { repeats: fields.repeats } : {}),
+        ...(fields.reply ? { reply: fields.reply } : {}),
+        ...(fields.image ? { image: fields.image } : {}),
+        ...(pausedUntil ? { pausedUntil } : {}),
+        ...(marks ? { marks } : {}),
+        ...(stages ? { stages } : {}),
+        ...(items ? { items } : {}),
+        ...(startsAs === "done" && !STILL.includes(kind) ? { doneAt: now } : {}),
         ...(note ? { history: [{ at: now, by: args.actor, text: note }] } : {}),
         order: siblings.reduce((top, item) => Math.max(top, item.order), 0) + 1,
         createdBy: args.actor,
@@ -439,6 +541,7 @@ export const upsertCandidate = internalMutation({
     details: nullable(v.string()),
     url: nullable(v.string()),
     price: nullable(v.number()),
+    image: nullable(v.string()),
     remove: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -452,6 +555,7 @@ export const upsertCandidate = internalMutation({
       details: limited(args.details, "details", MAX_DETAILS),
       url: webAddress(args.url),
       price: amount(args.price, "price"),
+      image: webAddress(args.image),
     };
     const show = async () => presentComponent((await ctx.db.get(component._id))!, settings.timeZone);
 
@@ -469,6 +573,7 @@ export const upsertCandidate = internalMutation({
         ...(fields.details ? { details: fields.details } : {}),
         ...(fields.url ? { url: fields.url } : {}),
         ...(typeof fields.price === "number" ? { price: fields.price } : {}),
+        ...(fields.image ? { image: fields.image } : {}),
       };
       const started = component.state === "request";
       await ctx.db.patch(component._id, {

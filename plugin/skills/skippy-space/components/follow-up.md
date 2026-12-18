@@ -7,7 +7,7 @@ description: 'Chasing: how to work a follow-up component, something waiting on s
 
 A follow-up is something waiting on someone else, with a date to check back: a quote the plumber promised, a refund, an answer from a landlord.
 
-**Kept as:** `upsert_component` with `kind` "follow_up". The title says who and what: "Plumber's quote". `startAt` is the day to check back.
+**Kept as:** `upsert_component` with `kind` "follow_up". The title says who and what: "Plumber's quote". `startAt` is the day to check back. `who` is the person waited on. The owner can press Nudge on the page when the day comes, which notes it and moves the day on. What was heard goes in `reply`.
 
 ## Use it when
 

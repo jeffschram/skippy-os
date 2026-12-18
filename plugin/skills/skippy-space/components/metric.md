@@ -7,7 +7,7 @@ description: 'Tracking: how to work a metric component, one number followed over
 
 A metric is one number tracked over time: weight, miles run this week, the savings balance, the moisture reading in the crawl space.
 
-**Kept as:** `upsert_component` with `kind` "metric". The title is what is measured. It never finishes by itself.
+**Kept as:** `upsert_component` with `kind` "metric". The title is what is measured. It never finishes by itself. `value` is the unit ("lb"). Each reading is a line in `items` with its number in `value`, and `at` when it is not from today; the page shows the latest, a line of the trend, and a box for the owner to log the next.
 
 ## Use it when
 

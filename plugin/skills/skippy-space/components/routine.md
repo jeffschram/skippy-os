@@ -7,7 +7,7 @@ description: 'Keeping a rhythm: how to work a routine component, a set of habits
 
 A routine is a set of habits on a schedule: a morning routine, a weekly training plan, the Sunday reset.
 
-**Kept as:** `upsert_component` with `kind` "routine". Each habit is a habit component under it through `parent`. It never finishes by itself.
+**Kept as:** `upsert_component` with `kind` "routine". Each habit is a habit component under it through `parent`. It never finishes by itself. `repeats` says how often; `pausedUntil` puts the whole routine on hold.
 
 ## Use it when
 

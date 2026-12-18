@@ -7,7 +7,7 @@ description: 'Moving along: how to work a pipeline component, parts of one kind 
 
 A pipeline is parts of one kind moving through stages the owner names: songs through demo, recorded, mixed; rooms through cleared, painted, furnished; applications through sent, interview, offer.
 
-**Kept as:** `upsert_component` with `kind` "pipeline". `body` is a heading for each stage, in order, with the parts in that stage listed under it.
+**Kept as:** `upsert_component` with `kind` "pipeline". `stages` names the stages in order; each thing moving through is a line in `items` with the `stage` it is in. The page draws the stages as columns, and the owner moves a line on by pressing it.
 
 ## Use it when
 

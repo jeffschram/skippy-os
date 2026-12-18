@@ -70,6 +70,24 @@ export const candidate = v.object({
   details: v.optional(v.string()),
   url: v.optional(v.string()),
   price: v.optional(v.number()),
+  /** A picture of it, as a web address. */
+  image: v.optional(v.string()),
+});
+/**
+ * One line of a component that is a list: a step, a thing to pack, a day's
+ * entry, a track in a pipeline. Which fields it uses depends on the kind.
+ */
+export const componentItem = v.object({
+  id: v.string(),
+  text: v.string(),
+  /** Ticked: a checklist line, a step in a run. */
+  done: v.optional(v.boolean()),
+  /** When it was written or measured: a log entry, a metric's reading. */
+  at: v.optional(v.number()),
+  /** A metric's reading. */
+  value: v.optional(v.number()),
+  /** Which stage of a pipeline it is in. */
+  stage: v.optional(v.string()),
 });
 export const decisionStatus = v.union(v.literal("open"), v.literal("decided"), v.literal("dropped"));
 /** Where a Thread's work happens in Claude. */
@@ -277,6 +295,29 @@ export default defineSchema({
     knowledgeId: v.optional(v.id("knowledge")),
     /** The decision or budget line it was made from, when it came across from the older parts. */
     legacy: v.optional(v.object({ table: v.union(v.literal("decisions"), v.literal("budgetLines")), id: v.string() })),
+    // What some kinds keep besides. Each is left out by the kinds that have no use for it.
+    /** A person: who a message is to, who a follow-up waits on, who a bill is paid to, a person's part ("Guest"). */
+    who: v.optional(v.string()),
+    /** A spec's value with its unit ("43 mm"); a metric's unit ("lb"). */
+    value: v.optional(v.string()),
+    /** How often it comes round, in words: "Monthly", "Daily". */
+    repeats: v.optional(v.string()),
+    /** What came back: the reply to a message, what a follow-up heard. */
+    reply: v.optional(v.string()),
+    /** A picture of it, as a web address. */
+    image: v.optional(v.string()),
+    /** When a follow-up was last nudged. */
+    nudgedAt: v.optional(v.number()),
+    /** When it became done: sent, paid, bought, final. */
+    doneAt: v.optional(v.number()),
+    /** A habit or routine put on hold until this day (YYYY-MM-DD). */
+    pausedUntil: v.optional(v.string()),
+    /** The days a habit was done (YYYY-MM-DD), newest last. */
+    marks: v.optional(v.array(v.string())),
+    /** A pipeline's stages, in order. */
+    stages: v.optional(v.array(v.string())),
+    /** The lines of a checklist, procedure, log, metric or pipeline. */
+    items: v.optional(v.array(componentItem)),
     /** The latest moves, oldest first: who changed its state or said why. */
     history: v.optional(v.array(v.object({ at: v.number(), by: actor, text: v.string() }))),
     order: v.number(),

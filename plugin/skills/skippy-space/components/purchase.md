@@ -7,7 +7,7 @@ description: 'Shopping: how to work a purchase component, something to buy, from
 
 A purchase is something to buy: a part, a gift, tickets, a service. It ends bought.
 
-**Kept as:** `upsert_component` with `kind` "purchase". The full method is the **shopping** skill; follow it. This page says only how the component moves.
+**Kept as:** `upsert_component` with `kind` "purchase". The full method is the **shopping** skill; follow it. This page says only how the component moves. Give each candidate its `image` when the product page has one: the page shows it beside the name.
 
 ## Use it when
 

@@ -250,6 +250,28 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
       ).describe("A question for the owner. It waits on the component until they answer; their answer comes to you as their next message. Null takes it off."),
       chosen: clearable(z.string()).describe("The id of the chosen candidate. Null takes the choice back and puts it before the owner again."),
       why: clearable(z.string().max(4000)).describe("Why the chosen one won."),
+      who: clearable(z.string().max(200)).describe("A person, by name: who a message is to, who a follow-up waits on, who a bill is paid to, where a reference came from, a person's part (\"Guest\")."),
+      value: clearable(z.string().max(200)).describe('A spec\'s value with its unit ("43 mm"). For a metric, the unit alone ("lb").'),
+      repeats: clearable(z.string().max(100)).describe('How often a bill, habit or routine comes round, in a word or two: "Monthly", "Daily".'),
+      reply: clearable(z.string().max(4000)).describe("What came back: the reply to a message, what a follow-up heard."),
+      image: clearable(z.string().max(2000)).describe("A picture of it, as an https address: a reference photo, a board's image, a place."),
+      pausedUntil: clearable(z.string()).describe("Puts a habit or routine on hold until this day, YYYY-MM-DD. Null starts it again."),
+      marks: clearable(z.array(z.string()).max(400)).describe("The days a habit was done, each YYYY-MM-DD. Replaces the list: send the days already there with the new one."),
+      stages: clearable(z.array(z.string().max(40)).max(8)).describe("A pipeline's stages, in order."),
+      items: clearable(
+        z
+          .array(
+            z.object({
+              id: z.string().optional().describe("The line's id, from get_thread, to keep it the same line."),
+              text: z.string().trim().min(1).max(1000),
+              done: z.boolean().optional().describe("Ticked: a checklist line, a step in a run."),
+              at: z.string().optional().describe("When a log entry or a metric's reading is from, as a date or a date and time. Left out, it is now."),
+              value: z.number().optional().describe("A metric's reading."),
+              stage: z.string().max(40).optional().describe("Which stage of the pipeline it is in."),
+            }),
+          )
+          .max(100),
+      ).describe("The lines of a checklist, the steps of a procedure, the entries of a log, the readings of a metric, the tracks of a pipeline. Replaces the list: send every line, each with its id, and the page draws them as rows to tick, number, date or move."),
       note: z.string().max(500).optional().describe("Why this change, in a sentence. Kept in the component's history."),
     },
     kind: "write",
@@ -266,6 +288,7 @@ export const TOOLS: Record<OperationName, ToolDefinition> = {
       details: clearable(z.string().max(4000)).describe("Short Markdown: what sets it apart, pros and cons, when it would arrive."),
       url: clearable(z.string().max(2000)).describe("A link to the exact page."),
       price: clearable(z.number().min(0)).describe("What it costs in total, in the owner's currency."),
+      image: clearable(z.string().max(2000)).describe("A picture of it, as an https address, when the page it comes from has one."),
       remove: z.boolean().optional().describe("Take it off instead."),
     },
     kind: "write",

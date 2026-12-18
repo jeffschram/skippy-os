@@ -7,7 +7,7 @@ description: 'Including: how to work a person component, someone''s part in a Th
 
 A person component is someone's part in this Thread: who is coming, who decides, who is bringing what. It is not the person's record; that lives in People.
 
-**Kept as:** `upsert_component` with `kind` "person", usually under a roster through `parent`. The title is their name; `body` is their part and their answer.
+**Kept as:** `upsert_component` with `kind` "person", usually under a roster through `parent`. The title is their name; `body` is their part and their answer. Their part ("Guest", "Bringing dessert") can go in `who`, which shows beside their name in the roster.
 
 ## Use it when
 

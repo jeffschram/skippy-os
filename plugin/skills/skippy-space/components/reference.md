@@ -7,7 +7,7 @@ description: 'Filing: how to use a reference component, a link, file, photo or r
 
 A reference is a link, a file, a photo or a receipt kept with the Thread so it can be found again: the booking confirmation, the manual, the inspiration photo, the receipt for a return.
 
-**Kept as:** `upsert_component` with `kind` "reference". It has no state. `url` is where it is; the title is what it is, in plain words, not the page's own title.
+**Kept as:** `upsert_component` with `kind` "reference". It has no state. `url` is where it is; the title is what it is, in plain words, not the page's own title. `image` is a picture of it when it is one to look at; `who` is where it came from; `spent` is the amount when it is a receipt.
 
 ## Use it when
 

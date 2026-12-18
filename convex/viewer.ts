@@ -555,6 +555,26 @@ export const saveComponent = mutation({
     url: nullable(v.string()),
     chosen: nullable(v.string()),
     why: nullable(v.string()),
+    who: nullable(v.string()),
+    value: nullable(v.string()),
+    repeats: nullable(v.string()),
+    reply: nullable(v.string()),
+    pausedUntil: nullable(v.string()),
+    nudged: v.optional(v.boolean()),
+    marks: nullable(v.array(v.string())),
+    stages: nullable(v.array(v.string())),
+    items: nullable(
+      v.array(
+        v.object({
+          id: v.optional(v.string()),
+          text: v.string(),
+          done: v.optional(v.boolean()),
+          at: v.optional(v.string()),
+          value: v.optional(v.number()),
+          stage: v.optional(v.string()),
+        }),
+      ),
+    ),
   },
   handler: async (ctx, args): Promise<{ id: string }> => {
     await requireOwner(ctx);

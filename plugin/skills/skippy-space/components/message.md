@@ -7,7 +7,7 @@ description: 'Writing to someone: how to work a message component, an email or t
 
 A message is an email or a text to send to someone. It ends sent, or replied to.
 
-**Kept as:** `upsert_component` with `kind` "message". The draft is its `body`.
+**Kept as:** `upsert_component` with `kind` "message". The draft is its `body`. `who` is the person it is to. When an answer comes, put it in `reply`.
 
 ## Use it when
 
@@ -19,7 +19,7 @@ Something in the Thread needs another person to know, agree or answer. The title
 2. **exploring** (drafting): only when you must find something out first: the address, the facts the message depends on.
 3. **proposed** (draft ready): the full draft in `body`, ready to send as it stands. First line: who it goes to and how (email or text). Write it the way the owner writes: short, and in their voice, not yours.
 4. **committed** (sent, waiting): the owner says they sent it. If a reply matters, say in `body` what you are waiting to hear and by when.
-5. **done**: the reply came, or none was needed. Put what they said in `body`, and move on whatever depended on it.
+5. **done**: the reply came, or none was needed. Put what they said in `reply`, and move on whatever depended on it.
 
 ## Never
 

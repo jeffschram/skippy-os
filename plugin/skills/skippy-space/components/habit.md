@@ -7,7 +7,7 @@ description: 'Keeping up: how to work a habit component, a repeating action whos
 
 A habit is a repeating action whose state is a streak, not an ending: stretch every morning, practise guitar four times a week, water the plants on Sundays.
 
-**Kept as:** `upsert_component` with `kind` "habit", often under a routine. It never finishes by itself.
+**Kept as:** `upsert_component` with `kind` "habit", often under a routine. It never finishes by itself. `repeats` says how often ("Daily"). The days it was done are in `marks`, which the owner adds to by ticking it on the page; `pausedUntil` puts it on hold.
 
 ## Use it when
 
