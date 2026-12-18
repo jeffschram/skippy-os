@@ -29,6 +29,7 @@ import type * as lib_mentions from "../lib/mentions.js";
 import type * as lib_remove from "../lib/remove.js";
 import type * as lib_searchIndex from "../lib/searchIndex.js";
 import type * as lib_sources from "../lib/sources.js";
+import type * as linkPictures from "../linkPictures.js";
 import type * as links from "../links.js";
 import type * as maintenance from "../maintenance.js";
 import type * as operations from "../operations.js";
@@ -72,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   "lib/remove": typeof lib_remove;
   "lib/searchIndex": typeof lib_searchIndex;
   "lib/sources": typeof lib_sources;
+  linkPictures: typeof linkPictures;
   links: typeof links;
   maintenance: typeof maintenance;
   operations: typeof operations;

@@ -127,6 +127,8 @@ export function presentComponent(component: Component, timeZone: string) {
     reply: component.reply,
     image: component.image,
     nudgedAt: showMoment(component.nudgedAt, timeZone),
+    /** What the owner answered, while Claude has not yet dealt with it. */
+    answered: component.answered,
     doneAt: showMoment(component.doneAt, timeZone),
     pausedUntil: component.pausedUntil,
     marks: component.marks ?? [],
@@ -499,7 +501,10 @@ export const upsert = internalMutation({
     }
 
     const { patch, diff } = buildPatch(existing, fields);
+    // Claude touching a component is it dealing with the owner's answer, so the answer comes off the card.
+    const dealt = existing.answered !== undefined && args.actor.kind !== "user" ? { answered: undefined } : {};
     if (Object.keys(patch).length === 0 && !note) {
+      if ("answered" in dealt) await ctx.db.patch(existing._id, dealt);
       return { created: false, changed: false, component: presentComponent(existing, settings.timeZone) };
     }
     const moves: string[] = [];
@@ -512,7 +517,7 @@ export const upsert = internalMutation({
     // One line a change: what moved, then why.
     const said = [...moves, ...(note ? [note] : [])];
     const lines = said.length > 0 ? [said.join(". ")] : [];
-    await ctx.db.patch(existing._id, { ...patch, ...withHistory(existing, now, args.actor, lines), updatedBy: args.actor, updatedAt: now });
+    await ctx.db.patch(existing._id, { ...patch, ...dealt, ...withHistory(existing, now, args.actor, lines), updatedBy: args.actor, updatedAt: now });
     const updated = (await ctx.db.get(existing._id))!;
     await syncEvent(ctx, updated, thread, args.actor);
     await syncDecision(ctx, existing, updated, thread, args.actor);
@@ -582,6 +587,7 @@ export const upsertCandidate = internalMutation({
         updatedBy: args.actor,
         updatedAt: now,
       });
+      if (added.url && !added.image) await ctx.scheduler.runAfter(0, internal.linkPictures.find, { component: component._id, candidate: id, url: added.url });
       await log(ctx, thread, args.actor, now, "component.candidate_added", `Candidate for "${component.title}" on "${thread.title}": ${title}`);
       return { changed: true, candidate: id, component: await show() };
     }
@@ -596,11 +602,18 @@ export const upsertCandidate = internalMutation({
     }
     const { patch } = buildPatch(found, fields);
     if (Object.keys(patch).length === 0) return { changed: false, candidate: found.id, component: await show() };
+    const changed = { ...found, ...patch };
+    // A new link has a new picture and icon: the old ones go unless a picture was given with it.
+    if ("url" in patch) {
+      delete changed.icon;
+      if (!("image" in patch)) delete changed.image;
+    }
     await ctx.db.patch(component._id, {
-      candidates: candidates.map((candidate) => (candidate.id === found.id ? { ...candidate, ...patch } : candidate)),
+      candidates: candidates.map((candidate) => (candidate.id === found.id ? changed : candidate)),
       updatedBy: args.actor,
       updatedAt: now,
     });
+    if ("url" in patch && changed.url && !changed.image) await ctx.scheduler.runAfter(0, internal.linkPictures.find, { component: component._id, candidate: found.id, url: changed.url });
     await log(ctx, thread, args.actor, now, "component.candidate_updated", `Changed the candidate "${patch.title ?? found.title}" of "${component.title}"`);
     return { changed: true, candidate: found.id, component: await show() };
   },

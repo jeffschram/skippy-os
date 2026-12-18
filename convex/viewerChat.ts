@@ -97,6 +97,8 @@ export const answerAsk = mutation({
       prompt: `[The owner's answer to the question on the ${component.kind} component "${component.title}" (id ${component._id}): "${component.ask.question}"]\n\n${answer}`,
     });
     await ctx.runMutation(internal.components.upsert, { actor: OWNER, id: component._id, ask: null, note: `Answered: ${answer}`.slice(0, 500) });
+    // Shown on the card until Claude gets to it, so the owner can see their answer went in.
+    await ctx.db.patch(component._id, { answered: answer.slice(0, 500) });
     return null;
   },
 });

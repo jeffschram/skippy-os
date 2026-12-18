@@ -70,8 +70,10 @@ export const candidate = v.object({
   details: v.optional(v.string()),
   url: v.optional(v.string()),
   price: v.optional(v.number()),
-  /** A picture of it, as a web address. */
+  /** A picture of it, as a web address: given, or read from the page its link points to. */
   image: v.optional(v.string()),
+  /** The icon of the site its link points to, read from that page. */
+  icon: v.optional(v.string()),
 });
 /**
  * One line of a component that is a list: a step, a thing to pack, a day's
@@ -304,6 +306,8 @@ export default defineSchema({
     repeats: v.optional(v.string()),
     /** What came back: the reply to a message, what a follow-up heard. */
     reply: v.optional(v.string()),
+    /** What the owner answered to its question, kept until Claude has dealt with it. */
+    answered: v.optional(v.string()),
     /** A picture of it, as a web address. */
     image: v.optional(v.string()),
     /** When a follow-up was last nudged. */

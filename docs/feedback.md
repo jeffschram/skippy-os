@@ -33,6 +33,9 @@ New things the app could do, or do differently. Things already set aside on purp
 
 ## Done or decided
 
+- [x] **Show what I answered.** Asked and built 2026-12-18. After an answer is pressed the card shows "You answered: ..." until Skippy has dealt with it.
+- [x] **Real pictures on candidate rows.** Asked and built 2026-12-18. The square on a candidate row was always the kind's icon. It now shows the picture the linked page names for itself, or the site's icon when there is none.
+
 - [x] **Answer a question while Skippy is still working.** Asked and built 2026-12-18. Answering a second component used to be refused with "The last message is still being answered". An answer on a component now waits in line behind the one being worked on and is dealt with next.
 - [x] **Only who and when first.** Asked and built 2026-12-18. A new trip opened with four questions. The skill now asks only what the first step needs, saves each later question for its own step, and keeps no more than three waiting.
 

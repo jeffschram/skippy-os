@@ -221,15 +221,35 @@ function Face({ name, faded }: { name: string; faded?: boolean }) {
   );
 }
 
-/** The picture of a thing, or a grey square holding its place. */
-function Thumb({ image, icon: Glyph = ImageIcon, large }: { image?: string; icon?: Icon; large?: boolean }) {
+/**
+ * The picture of a thing; failing that the icon of the site it is from, set
+ * small in the square; failing that a grey square with the kind's icon. A
+ * picture that will not load steps down the same way.
+ */
+function Thumb({ image, site, icon: Glyph = ImageIcon, large }: { image?: string; site?: string; icon?: Icon; large?: boolean }) {
+  const [broken, setBroken] = useState<string[]>([]);
   const size = large ? "aspect-[2/1] w-full" : "size-10";
-  return image ? (
-    // eslint-disable-next-line @next/next/no-img-element -- pictures come from any site, so they cannot go through the image optimiser
-    <img src={image} alt="" className={`${size} shrink-0 rounded-lg bg-foreground/[0.08] object-cover`} />
-  ) : (
-    <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-lg bg-foreground/[0.08] text-foreground/45`}>
-      <Glyph size={17} />
+  const picture = image && !broken.includes(image) ? image : undefined;
+  const mark = !picture && site && !broken.includes(site) ? site : undefined;
+  const shown = picture ?? mark;
+  if (!shown) {
+    return (
+      <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-lg bg-foreground/[0.08] text-foreground/45`}>
+        <Glyph size={17} />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className={`${size} grid shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/[0.08]`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- pictures come from any site, so they cannot go through the image optimiser */}
+      <img
+        src={shown}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken((list) => [...list, shown])}
+        className={picture ? "size-full object-cover" : "size-5 rounded-[3px] object-contain"}
+      />
     </span>
   );
 }
@@ -295,7 +315,15 @@ function Tick({ done, onChange, label, disabled }: { done: boolean; onChange?: (
 // ---------------------------------------------------------------------------
 
 /** The first line of a candidate's details, for the line under its name. */
-const gistOf = (text: string | undefined) => text?.split("\n").find((line) => line.trim())?.replace(/^[-*#>\s]+/, "").trim();
+const gistOf = (text: string | undefined) =>
+  text
+    ?.split("\n")
+    .find((line) => line.trim())
+    ?.replace(/^[-*#>\s]+/, "")
+    // The line is shown as plain words, so the Markdown marks come off.
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|`)/g, "")
+    .trim();
 
 function CandidateRow({ component, candidate, busy, onChoose, onRemove }: { component: Component; candidate: Candidate; busy: boolean; onChoose?: () => void; onRemove?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -303,7 +331,7 @@ function CandidateRow({ component, candidate, busy, onChoose, onRemove }: { comp
   return (
     <li className={`rounded-[10px] py-2 pr-2.5 pl-2 ${candidate.chosen ? "bg-background" : "border border-line"}`}>
       <div className="flex items-center gap-2.5">
-        <Thumb image={candidate.image} icon={KINDS[component.kind].icon} />
+        <Thumb image={candidate.image} site={candidate.icon} icon={KINDS[component.kind].icon} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[0.8125rem] leading-[1.125rem] font-semibold">
             <SourceBadge url={candidate.url} />
@@ -563,7 +591,7 @@ function Decision({ component }: KindProps) {
 function QuestionCard({ component, save, busy, attempt }: KindProps) {
   return (
     <>
-      {component.state === "request" && !component.ask ? <Asked component={component} /> : null}
+      {component.state === "request" && !component.ask && !component.answered ? <Asked component={component} /> : null}
       {component.state === "exploring" && component.candidates.length === 0 ? <Working /> : null}
       {component.body ? <Body text={component.body} plain /> : null}
       <Candidates component={component} />
@@ -1425,6 +1453,11 @@ export function ComponentCard({
               {dropped ? null : (
                 <>
                   {component.ask ? <Ask component={component} /> : null}
+                  {component.answered && !component.ask ? (
+                    <p className="text-sm">
+                      <span className="text-muted">You answered:</span> <span className="font-semibold">{component.answered}</span>
+                    </p>
+                  ) : null}
                   {holds(component) ? (
                     <>
                       {component.body ? <Body text={component.body} /> : parts.length === 0 ? <Asked component={component} /> : null}
