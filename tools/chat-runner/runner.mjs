@@ -27,7 +27,7 @@ import { dirname, join } from "node:path";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
 
-const VERSION = "8";
+const VERSION = "9";
 const HEARTBEAT_MS = 30_000;
 const IDLE_POLL_MS = 2_000;
 const REPORT_MS = 800;
@@ -394,12 +394,88 @@ async function work(turn) {
   log("turn", turn.turnId, outcome.ok ? "done" : `failed: ${outcome.error}`);
 }
 
+/*
+ * Pictures for candidates. Skippy OS looks up the picture a candidate's page
+ * names for itself, but many shops refuse a read from a data centre and answer
+ * this computer. So the runner asks which links still have no picture, reads
+ * each page's head from here, and hands back its meta and link tags. Each link
+ * is tried once per run of the runner. Only public web addresses are read:
+ * never this computer or the network it is on.
+ */
+const PICTURE_TIMEOUT_MS = 10_000;
+const PICTURES_A_PASS = 6;
+const triedPictures = new Set();
+let lookingForPictures = false;
+
+function publicAddress(text) {
+  try {
+    const address = new URL(text);
+    const host = address.hostname.toLowerCase();
+    if (address.protocol !== "https:" && address.protocol !== "http:") return undefined;
+    if (address.username || address.password || (address.port && address.port !== "443" && address.port !== "80")) return undefined;
+    // A bare name, an address in numbers, or a name that only means something on this network.
+    if (!host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[")) return undefined;
+    if (/(^|\.)(localhost|local|internal|lan|home|arpa|test|invalid)$/.test(host)) return undefined;
+    return address;
+  } catch {
+    return undefined;
+  }
+}
+
+async function readHead(url) {
+  let address = publicAddress(url);
+  for (let hop = 0; address && hop < 5; hop++) {
+    const response = await fetch(address, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS),
+      headers: {
+        accept: "text/html,application/xhtml+xml",
+        "accept-language": "en-US,en;q=0.9",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+      },
+    });
+    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
+      address = publicAddress(new URL(response.headers.get("location"), address).toString());
+      continue;
+    }
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("html")) return undefined;
+    const html = (await response.text()).slice(0, 600_000);
+    const tags = (html.match(/<(?:meta|link)\b[^>]*>/gi) ?? []).join("\n").slice(0, 100_000);
+    return { page: address.toString(), tags };
+  }
+  return undefined;
+}
+
+async function lookForPictures() {
+  if (lookingForPictures) return;
+  lookingForPictures = true;
+  try {
+    const wanted = (await call("picturesWanted")).filter((one) => !triedPictures.has(one.url)).slice(0, PICTURES_A_PASS);
+    for (const one of wanted) {
+      triedPictures.add(one.url);
+      try {
+        const head = await readHead(one.url);
+        if (!head) continue;
+        const kept = await call("picturesFound", { component: one.component, candidate: one.candidate, url: one.url, ...head });
+        log("picture", kept.image ? "found for" : "not named by", new URL(one.url).host);
+      } catch (error) {
+        log("picture lookup failed for", new URL(one.url).host, error.message);
+      }
+    }
+  } catch (error) {
+    log("picture pass failed:", error.message);
+  } finally {
+    lookingForPictures = false;
+  }
+}
+
 let running = true;
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => (running = false));
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 log("chat runner", VERSION, "on", identity.host, "talking to", new URL(config.CONVEX_URL).host, browser ? "with a browser for chats" : "without a browser for chats");
 clearOldFiles();
+void lookForPictures();
 let lastBeat = 0;
 while (running) {
   try {
@@ -410,11 +486,16 @@ while (running) {
     const turn = await call("claim");
     if (turn) {
       // Keep saying "alive" while a long turn runs.
-      const beat = setInterval(() => call("heartbeat", { version: VERSION }).catch(() => {}), HEARTBEAT_MS);
+      const beat = setInterval(() => {
+        call("heartbeat", { version: VERSION }).catch(() => {});
+        // Candidates arrive while the turn runs: give each its picture as it lands.
+        void lookForPictures();
+      }, HEARTBEAT_MS);
       try {
         await work(turn);
       } finally {
         clearInterval(beat);
+        await lookForPictures();
       }
       continue;
     }

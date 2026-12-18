@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalAction, internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 
 /**
  * A picture for a candidate, read from the page its link points to. A page
@@ -9,8 +10,10 @@ import { internalAction, internalMutation } from "./_generated/server";
  * beside it, so a row can show the thing itself or at least where it is from.
  *
  * Only the page's own address is fetched, without the owner's cookies or
- * anything about them. A site that refuses is left alone: the row keeps its
- * plain icon.
+ * anything about them. Many shops refuse a read from a data centre, so when
+ * this finds no picture the chat runner on the mini reads the page too, from
+ * the owner's own connection (see `picturesWanted` in runner.ts). A site that
+ * refuses both is left alone: the row keeps its plain icon.
  */
 
 const TIMEOUT_MS = 8000;
@@ -23,7 +26,10 @@ function absolute(found: string | undefined, page: string): string | undefined {
   if (!found) return undefined;
   try {
     const address = new URL(found.replace(/&amp;/g, "&").trim(), page);
-    return address.protocol === "https:" || address.protocol === "http:" ? address.toString().slice(0, 2000) : undefined;
+    if (address.protocol !== "https:" && address.protocol !== "http:") return undefined;
+    // A secure page that names a plain-http picture (many shops do) still serves it securely, and a browser will not show the plain one.
+    if (address.protocol === "http:" && page.startsWith("https:")) address.protocol = "https:";
+    return address.toString().slice(0, 2000);
   } catch {
     return undefined;
   }
@@ -70,15 +76,21 @@ export const find = internalAction({
   },
 });
 
+export type Found = { component: Id<"components">; candidate: string; url: string; image?: string; icon?: string };
+
 /** Puts what was found on the candidate, unless it has since gone, moved to another link, or been given a picture. */
+export async function keepPictures(ctx: MutationCtx, args: Found): Promise<void> {
+  const component = await ctx.db.get(args.component);
+  const candidate = component?.candidates?.find((one) => one.id === args.candidate);
+  if (!component || !candidate || candidate.url !== args.url) return;
+  const next = { ...candidate, ...(candidate.image || !args.image ? {} : { image: args.image }), ...(args.icon ? { icon: args.icon } : {}) };
+  await ctx.db.patch(component._id, { candidates: component.candidates!.map((one) => (one.id === candidate.id ? next : one)) });
+}
+
 export const keep = internalMutation({
   args: { component: v.id("components"), candidate: v.string(), url: v.string(), image: v.optional(v.string()), icon: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const component = await ctx.db.get(args.component);
-    const candidate = component?.candidates?.find((one) => one.id === args.candidate);
-    if (!component || !candidate || candidate.url !== args.url) return null;
-    const next = { ...candidate, ...(candidate.image || !args.image ? {} : { image: args.image }), ...(args.icon ? { icon: args.icon } : {}) };
-    await ctx.db.patch(component._id, { candidates: component.candidates!.map((one) => (one.id === candidate.id ? next : one)) });
+    await keepPictures(ctx, args);
     return null;
   },
 });

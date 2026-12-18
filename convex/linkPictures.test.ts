@@ -20,6 +20,11 @@ describe("the picture for a link", () => {
     expect(picturesIn("<p>nothing</p>", "https://a.example/x")).toEqual({ image: undefined, icon: "https://a.example/favicon.ico" });
   });
 
+  it("asks for a plain-http picture securely when the page itself is secure", () => {
+    const html = `<meta property="og:image" content="http://shop.example.com/cdn/cooler.png?width=1200">`;
+    expect(picturesIn(html, "https://shop.example.com/p/cooler").image).toBe("https://shop.example.com/cdn/cooler.png?width=1200");
+  });
+
   it("keeps nothing that is not a web address", () => {
     expect(picturesIn(`<meta property="og:image" content="javascript:alert(1)">`, "https://a.example/").image).toBeUndefined();
   });

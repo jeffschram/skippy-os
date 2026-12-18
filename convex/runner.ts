@@ -5,6 +5,7 @@ import { mutation } from "./_generated/server";
 import { describeScope, failTurn, keepBrief, LEASE_MS } from "./chats";
 import { filesOnMessage } from "./files";
 import { getSettings } from "./lib/common";
+import { keepPictures, picturesIn } from "./linkPictures";
 import { notify } from "./push";
 
 /**
@@ -17,7 +18,9 @@ import { notify } from "./push";
  * waiting turn, report progress on a turn it holds, and finish it. The
  * ingestion job, which holds the same token, can do one: report that a pass
  * failed. The nightly sweep can ask which code Threads there are and where
- * their folders are, and note how far it has swept. None of them can read the
+ * their folders are, and note how far it has swept. The chat runner can also
+ * ask which candidates have a link and no picture, and hand back what the
+ * linked page says its picture is. None of them can read the
  * owner's tasks, people or memory. The one thing of the owner's the runner is
  * handed is what a chat message carries: its words, and the files sent with it.
  */
@@ -258,5 +261,37 @@ export const finish = mutation({
       });
     }
     return null;
+  },
+});
+
+/**
+ * The candidates that have a link and no picture yet. The lookup this
+ * deployment does by itself is refused by many shops, which answer the mini
+ * because it asks from a home connection. Only links are handed over: nothing
+ * else about the candidate or its Thread.
+ */
+export const picturesWanted = mutation({
+  args: runner,
+  handler: async (ctx, args) => {
+    await requireRunner(args.token);
+    const wanted: { component: Id<"components">; candidate: string; url: string }[] = [];
+    for (const component of await ctx.db.query("components").collect()) {
+      if (component.state === "dropped") continue;
+      for (const candidate of component.candidates ?? []) {
+        if (candidate.url && !candidate.image && wanted.length < 200) wanted.push({ component: component._id, candidate: candidate.id, url: candidate.url });
+      }
+    }
+    return wanted;
+  },
+});
+
+/** What the mini read from a candidate's page: the page's own meta and link tags, which are read here the same way as this deployment's own lookup. */
+export const picturesFound = mutation({
+  args: { ...runner, component: v.id("components"), candidate: v.string(), url: v.string(), page: v.string(), tags: v.string() },
+  handler: async (ctx, args) => {
+    await requireRunner(args.token);
+    const found = picturesIn(args.tags.slice(0, 100_000), /^https?:\/\//i.test(args.page) ? args.page : args.url);
+    if (found.image || found.icon) await keepPictures(ctx, { component: args.component, candidate: args.candidate, url: args.url, ...found });
+    return { image: Boolean(found.image) };
   },
 });
