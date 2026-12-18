@@ -2,13 +2,13 @@
 
 import { CaretRight, Check, Clock, MapPin } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
-import { COMPONENT_KINDS, DUE_KINDS, type ComponentKind } from "@skippy/shared";
+import { DUE_KINDS } from "@skippy/shared";
 import type { FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ComponentCard, ThreadSlug, field, holds, KINDS, quiet, settled, stateWord, still, useAttempt, whenText, type Component } from "./component-card";
-import { button, card, Panel, Quiet, showClock, showLongDay, showMoney } from "./parts";
+import { button, card, Panel, showClock, showLongDay, showMoney } from "./parts";
 import { PlaceLink } from "./place";
 
 export type { Component } from "./component-card";
@@ -16,11 +16,12 @@ export type { Component } from "./component-card";
 /**
  * What a Thread is made of, as its page shows it: the space. Each component
  * is a card drawn the way its kind calls for, with the next move on it as a
- * button. The ones waiting on the owner come first; then what is being worked
- * on; then what is settled, folded to a line each. What sits under a group, a
- * parts list, a roster, a board or a routine shows inside that card, a row
- * each. Claude chooses and moves the components; everything it does can be
- * changed or undone here.
+ * button. They are one list with no headings over it: where each stands shows
+ * on its own card, and one that is settled folds to a line. What sits under a
+ * group, a parts list, a roster, a board or a routine shows inside that card,
+ * a row each. Components come from the conversation, never from a form here:
+ * Claude adds and moves them, and what it does can be changed or undone on
+ * the card.
  *
  * Two views are worked out from the components and never kept: the itinerary,
  * from everything with a time, and the budget, from everything with a cost.
@@ -52,16 +53,14 @@ export function Space({
   // A holder waits on the owner when one of its parts does.
   const waits = (component: Component) => component.waiting || parts(component).some((part) => part.waiting);
   const live = top.filter((component) => component.state !== "dropped");
-  const waiting = live.filter(waits);
-  const working = live.filter((component) => !waits(component) && !still(component) && !settled(component));
-  const done = live.filter((component) => !waits(component) && !still(component) && settled(component));
-  const notes = live.filter((component) => still(component) && !waits(component));
   const dropped = top.filter((component) => component.state === "dropped");
+  // One that is finished, or only kept, and wants nothing from the owner shows as a line until opened.
+  const folds = (component: Component) => !waits(component) && (still(component) || settled(component)) && parts(component).length === 0;
   const cards = (list: Component[], folded?: boolean) => (
     <ul className="space-y-2.5">
       {list.map((component) => (
         <li key={component.id}>
-          <ComponentCard component={component} parts={parts(component)} folded={folded && parts(component).length === 0} pointed={about === component.id} onAbout={onAbout} />
+          <ComponentCard component={component} parts={parts(component)} folded={folded || folds(component)} pointed={about === component.id} onAbout={onAbout} />
         </li>
       ))}
     </ul>
@@ -69,42 +68,17 @@ export function Space({
 
   return (
     <ThreadSlug value={page.thread.slug}>
-    <div className="space-y-10">
-      {waiting.length > 0 ? (
-        <Panel title="Waiting on you" note={`${waiting.length}`} bare>
-          {cards(waiting)}
-        </Panel>
-      ) : null}
-      {working.length > 0 ? (
-        <Panel title="In the works" bare>
-          {cards(working)}
-        </Panel>
-      ) : null}
-      {page.components.length === 0 ? (
-        <Panel title="In the works" bare>
-          <Quiet>Nothing here yet. Say what you need in the box below, and what it takes will gather here.</Quiet>
-        </Panel>
-      ) : null}
-      <Itinerary page={page} />
-      <Budget page={page} />
-      {done.length > 0 ? (
-        <Panel title="Settled" note={`${done.length}`} bare>
-          {cards(done, true)}
-        </Panel>
-      ) : null}
-      {notes.length > 0 ? (
-        <Panel title="Notes" bare>
-          {cards(notes, true)}
-        </Panel>
-      ) : null}
-      {dropped.length > 0 ? (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium text-muted">{dropped.length} dropped</summary>
-          <div className="mt-3">{cards(dropped, true)}</div>
-        </details>
-      ) : null}
-      <AddComponent thread={page.thread.slug} />
-    </div>
+      <div className="space-y-10">
+        {live.length > 0 ? cards(live) : null}
+        <Itinerary page={page} />
+        <Budget page={page} />
+        {dropped.length > 0 ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-muted">{dropped.length} dropped</summary>
+            <div className="mt-3">{cards(dropped, true)}</div>
+          </details>
+        ) : null}
+      </div>
     </ThreadSlug>
   );
 }
@@ -266,51 +240,5 @@ function Budget({ page }: { page: Page }) {
         </ul>
       ) : null}
     </Panel>
-  );
-}
-
-/** One line to add a component by hand. Claude adds most of them; this is for the one you already know. */
-function AddComponent({ thread }: { thread: string }) {
-  const save = useMutation(api.viewer.saveComponent);
-  const { busy, error, attempt } = useAttempt();
-  const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<ComponentKind>("purchase");
-  const [title, setTitle] = useState("");
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (title.trim() && (await attempt(() => save({ thread, kind, title })))) {
-      setTitle("");
-      setOpen(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className={quiet}>
-        Add something by hand
-      </button>
-    );
-  }
-  return (
-    <form onSubmit={submit}>
-      <div className="flex flex-wrap gap-2">
-        <select value={kind} onChange={(event) => setKind(event.target.value as ComponentKind)} aria-label="Kind" className={field}>
-          {COMPONENT_KINDS.map((value) => (
-            <option key={value} value={value}>
-              {KINDS[value].label}
-            </option>
-          ))}
-        </select>
-        <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What it is" aria-label="Title" autoFocus className={`min-w-48 flex-1 ${field}`} />
-        <button type="submit" disabled={busy || !title.trim()} className={button}>
-          Add
-        </button>
-        <button type="button" onClick={() => setOpen(false)} className={button}>
-          Cancel
-        </button>
-      </div>
-      {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
-    </form>
   );
 }

@@ -13,10 +13,10 @@ import { ToggleButton } from "./details-window";
 import { Files } from "./files";
 import { MarkdownText } from "./markdown";
 import { OwnerPage } from "./owner-page";
-import { button, card, Dot, FINISHES, pinnedFoot, THREAD, toneOf } from "./parts";
+import { button, Dot, FINISHES, pinnedFoot, THREAD, toneOf } from "./parts";
 import { fromToday, Panel, PLAN_STAGES, problem, Quiet, showDay, showTime, staleNote, Tag, words } from "./parts";
 import { ClaudeHome } from "./threads-board";
-import { AddTask, TaskList, type Task } from "./tasks";
+import { TaskList, type Task } from "./tasks";
 import { useNow } from "./use-now";
 import { Loading } from "./loading-screen";
 
@@ -26,7 +26,7 @@ import { Loading } from "./loading-screen";
  * worked out from them, and its tasks. What a long-running Thread also keeps
  * (status reports, phases, files, notes) is folded below. There is no chat
  * beside it: the box at the foot is where the owner asks, and above it is
- * only the latest reply.
+ * only what Skippy is doing while it works.
  */
 
 type Page = NonNullable<FunctionReturnType<typeof api.viewer.thread>>;
@@ -121,10 +121,10 @@ function Opened({ slug }: { slug: string }) {
 
         <Space page={page} about={about} onAbout={setAbout} />
 
-        {page.openTasks.length > 0 || page.closedTaskCount > 0 || page.components.length === 0 ? (
+        {/* Tasks show once there are some. They are added by asking, not from a form here. */}
+        {page.openTasks.length > 0 || page.closedTaskCount > 0 ? (
           <Panel title={plan ? "To arrange" : "Tasks"} note={`${page.openTasks.length} open`}>
             {page.openTasks.length === 0 ? <Quiet>Nothing open.</Quiet> : <ByPhase tasks={page.openTasks} phases={page.phases} />}
-            <AddTask thread={thread.slug} />
             {page.recentlyClosedTasks.length > 0 ? (
               <details className="mt-6">
                 <summary className="cursor-pointer text-sm text-foreground/60">
@@ -137,9 +137,7 @@ function Opened({ slug }: { slug: string }) {
               </details>
             ) : null}
           </Panel>
-        ) : (
-          <AddTask thread={thread.slug} />
-        )}
+        ) : null}
 
         <details open={hasRecord && page.components.length === 0} className="group">
           <summary className="cursor-pointer text-sm font-semibold text-muted">Status, phases, files and notes</summary>
@@ -180,49 +178,35 @@ function Opened({ slug }: { slug: string }) {
 }
 
 /**
- * The foot of a Thread's page: the box to write in, and above it the one
- * latest reply. This is not a chat to read back through: the page is the
- * record, and the reply is only what was just said about it. The whole
- * exchange is still there, folded away, for when it is wanted.
+ * The foot of a Thread's page: the box to write in, and above it only what
+ * Skippy is doing right now (waiting, working, which tool) or why it failed.
+ * What it said in reply is not shown: the components are the answer. The
+ * whole exchange is still there, folded away, for when it is wanted.
  */
 function ReplyStrip({ slug, pointed, onUnpoint }: { slug: string; pointed?: { id: string; title: string }; onUnpoint: () => void }) {
   const data = useQuery(api.viewerChat.itemChat, { type: "thread", id: slug });
   const chat = data?.chat ?? null;
   const away = useAway(chat);
   const [all, setAll] = useState(false);
-  const [hidden, setHidden] = useState<string>();
-  const last = chat?.messages.at(-1);
-  const reply = last?.role === "assistant" ? last : undefined;
-  const asked = chat ? [...chat.messages].reverse().find((message) => message.role === "user") : undefined;
-  const coming = replyIsComing(chat);
-  const show = chat && reply && (coming || hidden !== reply.id);
+  const turn = chat?.turn;
+  const failed = turn?.status === "failed" || turn?.status === "cancelled";
+  const busy = replyIsComing(chat) || failed;
   return (
     <div className={pinnedFoot}>
       {chat && all ? (
         <div className="mb-3 flex max-h-[50dvh] flex-col">
           <Messages chat={chat} boxed />
         </div>
-      ) : show ? (
-        <div aria-live="polite" className={`mb-3 ${card} px-4 py-3`}>
-          {asked ? <p className="mb-1 truncate text-sm text-muted">You: {asked.content}</p> : null}
-          {reply.content ? (
-            <div className="max-h-36 overflow-y-auto">
-              <MarkdownText text={reply.content} className="text-base leading-7 text-foreground/85" />
-            </div>
-          ) : null}
+      ) : chat && busy ? (
+        <div aria-live="polite" className="mb-2 px-1">
           <Status chat={chat} away={away} />
         </div>
       ) : null}
       {chat && chat.messages.length > 0 ? (
         <p className="mb-2 flex gap-4 px-1 text-sm">
           <button type="button" onClick={() => setAll(!all)} className="text-muted underline underline-offset-2">
-            {all ? "Show only the latest" : "Everything said"}
+            {all ? "Put it away" : "Everything said"}
           </button>
-          {show && !all && !coming ? (
-            <button type="button" onClick={() => setHidden(reply.id)} className="text-muted underline underline-offset-2">
-              Put the reply away
-            </button>
-          ) : null}
         </p>
       ) : null}
       {pointed ? (
